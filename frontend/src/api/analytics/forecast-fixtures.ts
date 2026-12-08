@@ -344,7 +344,7 @@ export const auditFixtures = createFixtureCollection<AuditView>(() => [
     actorEmail: 'owner@nowak.example',
     action: 'SETTINGS_UPDATED',
     productId: null,
-    details: { serviceLevel: { before: '0.900', after: '0.950' } },
+    details: { before: { serviceLevel: '0.900', reviewWeeks: 2 }, after: { serviceLevel: '0.950', reviewWeeks: 2 } },
   },
 ]);
 

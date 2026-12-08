@@ -63,6 +63,212 @@
         "title": "Purchase prices and costs",
         "subtitle": "Price history from PZ receipts, spend per supplier, costs and margins"
       }
+    },
+    "replenishment": {
+      "close": "Close",
+      "tiles": {
+        "label": "Filter by status"
+      },
+      "status": {
+        "ORDER_NOW": "Order now",
+        "ORDER_SOON": "Soon",
+        "OVERSTOCK": "Too much",
+        "DEAD": "Dead stock",
+        "OK": "OK",
+        "NO_HISTORY": "Too little history",
+        "EXCLUDED": "Excluded from the forecast"
+      },
+      "columns": {
+        "product": "Product",
+        "status": "Status",
+        "forecast": "Forecast / wk",
+        "error": "Error (WAPE)",
+        "lead": "Lead time",
+        "rop": "Reorder point (ROP)",
+        "stock": "Available",
+        "suggested": "To order",
+        "cover": "Cover (wk)"
+      },
+      "demand": {
+        "SMOOTH": "Smooth",
+        "ERRATIC": "Erratic",
+        "INTERMITTENT": "Intermittent",
+        "LUMPY": "Lumpy",
+        "NO_DEMAND": "No demand"
+      },
+      "method": {
+        "MA4": "4-week average",
+        "SES": "Exponential smoothing",
+        "SBA": "Croston–SBA",
+        "SES_SEASONAL": "Smoothing + seasonality"
+      },
+      "quality": {
+        "GOOD": "good",
+        "MODERATE": "moderate",
+        "LOW": "low"
+      },
+      "leadSource": {
+        "OVERRIDE": "set by hand",
+        "OBSERVED_PRODUCT": "from the product's deliveries",
+        "OBSERVED_SUPPLIER": "from the supplier's deliveries",
+        "DEFAULT": "default"
+      },
+      "verdict": {
+        "TOO_MUCH": "We buy too much",
+        "TOO_LITTLE": "We buy too little",
+        "BALANCED": "Purchases in line",
+        "formula": "bought {{bought}} / sold {{sold}} (26 wk)"
+      },
+      "excess": "Excess: {{available}} − {{threshold}} = {{excess}} · {{value}}",
+      "days_one": "{{formatted}} day",
+      "days_other": "{{formatted}} days",
+      "ropCurrent": "in warehouses: {{current}}",
+      "ropFormula": "{{dlt}} + SS {{ss}}",
+      "onOrder": "+ on order {{qty}}",
+      "suggestedFormula": "S {{level}} − {{position}}",
+      "positionVsRop": "{{position}} {{op}} ROP {{rop}}",
+      "coverFormula": "{{available}} ÷ {{d}}",
+      "actions": {
+        "order": "Order",
+        "setRop": "Set reorder point",
+        "openCard": "Product card and calculation",
+        "more": "More"
+      },
+      "filters": {
+        "status": "Status",
+        "supplier": "Supplier",
+        "supplierAll": "All suppliers",
+        "search": "Search by name or SKU"
+      },
+      "run": {
+        "by": "by {{email}}",
+        "automatic": "automatically",
+        "line": "Recalculated: {{at}} ({{who}})",
+        "now": "Recalculate now",
+        "done": "Forecast recalculated",
+        "trigger": {
+          "NIGHTLY": "Nightly recalculation",
+          "MANUAL": "Manual recalculation",
+          "SETTINGS": "After a settings change",
+          "PRODUCT": "After a product settings change"
+        }
+      },
+      "runs": {
+        "title": "Recalculation history",
+        "description": "The last 20 forecast runs of the company",
+        "empty": "The forecast has not been calculated yet",
+        "open": "Recalculation history",
+        "products_one": "{{formatted}} product",
+        "products_other": "{{formatted}} products",
+        "status": {
+          "OK": "Done",
+          "FAILED": "Failed",
+          "RUNNING": "Running"
+        },
+        "failedHint": "The recalculation failed. Try again or tell your administrator."
+      },
+      "csv": "Export CSV",
+      "settings": "Forecast settings",
+      "createOrders": "Create orders",
+      "createOrdersCount_one": "Create orders ({{count}} product)",
+      "createOrdersCount_other": "Create orders ({{count}} products)",
+      "tableLabel": "Replenishment recommendations",
+      "filteredEmpty": "No products for these filters",
+      "clearFilters": "Clear filters",
+      "empty": {
+        "title": "No products in the forecast",
+        "text": "Products appear here after the first sale or goods receipt."
+      },
+      "noRun": {
+        "title": "The forecast has not been calculated yet",
+        "text": "A recalculation takes a few seconds. Then you will see what to order and how much."
+      },
+      "velocity": "4 / 13 wk: {{v4}} / {{v13}}",
+      "ssOnly": "SS {{ss}}",
+      "ropFormulaHint": "Reorder point = demand over the lead time (forecast × lead time ÷ 7) + safety stock (SS), rounded up",
+      "suggestedFormulaHint": "To order = order-up-to level S − (available + on order)",
+      "coverFormulaHint": "Cover = available ÷ weekly forecast"
+    },
+    "reorderPoint": {
+      "title": "Set reorder point",
+      "description": "{{product}} ({{sku}})",
+      "save": "Save reorder point",
+      "saved": "Reorder point saved in warehouse {{warehouse}}",
+      "companyWide": "The recommendation covers the whole company; you set it in the warehouse you choose.",
+      "loading": "Loading the product's warehouses…",
+      "noLevels": {
+        "title": "The product has no levels in any warehouse yet",
+        "text": "Set the first level in the stock view, then come back here."
+      },
+      "warehouse": "Warehouse",
+      "warehousePlaceholder": "Choose a warehouse",
+      "warehouseRequired": "Choose a warehouse",
+      "recommended": "Recommended reorder point (company)",
+      "currentTotal": "Now in warehouses (total)",
+      "currentHere": "Now in this warehouse",
+      "min": "Reorder point",
+      "minHint": "Low-stock alert from this value",
+      "minInvalid": "Enter a whole number from 0",
+      "max": "Maximum",
+      "maxHint": "Stays as is unless it is below the point",
+      "maxBelowMin": "Maximum cannot be lower than the reorder point ({{min}})",
+      "numberInvalid": "Enter a whole number",
+      "qty": "Order quantity",
+      "qtyHint": "Stays as is",
+      "qtyInvalid": "Enter a number above 0",
+      "maxRaised": "Changed: must be ≥ the reorder point. The maximum was {{previous}}, set to the order-up-to level S = {{level}}."
+    },
+    "settings": {
+      "title": "Forecast settings",
+      "description": "Apply to the whole company. Saving starts a forecast recalculation.",
+      "save": "Save and recalculate",
+      "savedAndRun": "Settings saved, forecast recalculated",
+      "range": "Allowed values: {{min}} to {{max}}",
+      "serviceLevel": "Service level",
+      "serviceLevelHint": "Chance that stock lasts through the lead time",
+      "reviewWeeks": "How often you order (wk)",
+      "reviewWeeksHint": "Review period, {{min}}–{{max}} weeks",
+      "overstockWeeks": "Overstock threshold (wk)",
+      "overstockWeeksHint": "More weeks of stock than this: \"Too much\", {{min}}–{{max}}",
+      "deadStockDays": "Dead stock after (days)",
+      "deadStockDaysHint": "No sales for this many days, {{min}}–{{max}}",
+      "defaultLeadTimeDays": "Default lead time (days)",
+      "defaultLeadTimeDaysHint": "When there are no own deliveries, {{min}}–{{max}} days",
+      "deferred": {
+        "title": "Settings saved, recalculation later",
+        "text": "The last recalculation was a moment ago (limit: once every 10 minutes). Use \"Recalculate now\" shortly.",
+        "textAt": "The last recalculation was a moment ago (limit: once every 10 minutes). Recalculate after {{time}} with \"Recalculate now\"."
+      },
+      "history": {
+        "title": "Change history",
+        "empty": "The settings have not been changed yet",
+        "system": "system"
+      }
+    },
+    "draft": {
+      "title": "Create supplier orders",
+      "description": "Drafts are created, one per supplier and warehouse. Nothing is sent.",
+      "submit_one": "Create {{count}} draft",
+      "submit_other": "Create {{count}} drafts",
+      "failed": "Created {{done}} of {{total}} drafts",
+      "skipped_one": "Skipped {{count}} product with nothing to order.",
+      "skipped_other": "Skipped {{count}} products with nothing to order.",
+      "pickWarehouse_one": "Choose a warehouse for {{count}} product",
+      "pickWarehouse_other": "Choose a warehouse for {{count}} products",
+      "pickWarehouseHint": "There is no receipt to read the warehouse from.",
+      "warehouse": "Delivery warehouse",
+      "warehousePlaceholder": "Choose a warehouse",
+      "warehouseLastReceipt": "warehouse of the last receipt",
+      "groupMeta": "warehouse: {{warehouse}}",
+      "expected": "due {{date}}",
+      "noSupplier": {
+        "title_one": "{{count}} product without a supplier",
+        "title_other": "{{count}} products without a supplier",
+        "text": "Choose a supplier: open an empty order draft and add these lines by hand.",
+        "link": "Choose a supplier"
+      },
+      "neverSent": "The price is the supplier's last purchase price. You can edit the draft and send it only from the order.",
+      "submitNone": "Create drafts"
     }
   }
 }

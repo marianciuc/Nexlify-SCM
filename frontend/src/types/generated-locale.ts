@@ -2052,11 +2052,279 @@ export interface TranslationKeys_Analysis_Screens {
   prices: TranslationKeys_Analysis_Screens_Prices;
 }
 
+export interface TranslationKeys_Analysis_Replenishment_Tiles {
+  label: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Status {
+  ORDER_NOW: string;
+  ORDER_SOON: string;
+  OVERSTOCK: string;
+  DEAD: string;
+  OK: string;
+  NO_HISTORY: string;
+  EXCLUDED: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Columns {
+  product: string;
+  status: string;
+  forecast: string;
+  error: string;
+  lead: string;
+  rop: string;
+  stock: string;
+  suggested: string;
+  cover: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Demand {
+  SMOOTH: string;
+  ERRATIC: string;
+  INTERMITTENT: string;
+  LUMPY: string;
+  NO_DEMAND: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Method {
+  MA4: string;
+  SES: string;
+  SBA: string;
+  SES_SEASONAL: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Quality {
+  GOOD: string;
+  MODERATE: string;
+  LOW: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_LeadSource {
+  OVERRIDE: string;
+  OBSERVED_PRODUCT: string;
+  OBSERVED_SUPPLIER: string;
+  DEFAULT: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Verdict {
+  TOO_MUCH: string;
+  TOO_LITTLE: string;
+  BALANCED: string;
+  formula: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Actions {
+  order: string;
+  setRop: string;
+  openCard: string;
+  more: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Filters {
+  status: string;
+  supplier: string;
+  supplierAll: string;
+  search: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Run_Trigger {
+  NIGHTLY: string;
+  MANUAL: string;
+  SETTINGS: string;
+  PRODUCT: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Run {
+  by: string;
+  automatic: string;
+  line: string;
+  now: string;
+  done: string;
+  trigger: TranslationKeys_Analysis_Replenishment_Run_Trigger;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Runs_Status {
+  OK: string;
+  FAILED: string;
+  RUNNING: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Runs {
+  title: string;
+  description: string;
+  empty: string;
+  open: string;
+  products_one: string;
+  products_few: string;
+  products_many: string;
+  products_other: string;
+  status: TranslationKeys_Analysis_Replenishment_Runs_Status;
+  failedHint: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Empty {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_NoRun {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment {
+  close: string;
+  tiles: TranslationKeys_Analysis_Replenishment_Tiles;
+  status: TranslationKeys_Analysis_Replenishment_Status;
+  columns: TranslationKeys_Analysis_Replenishment_Columns;
+  demand: TranslationKeys_Analysis_Replenishment_Demand;
+  method: TranslationKeys_Analysis_Replenishment_Method;
+  quality: TranslationKeys_Analysis_Replenishment_Quality;
+  leadSource: TranslationKeys_Analysis_Replenishment_LeadSource;
+  verdict: TranslationKeys_Analysis_Replenishment_Verdict;
+  excess: string;
+  days_one: string;
+  days_few: string;
+  days_many: string;
+  days_other: string;
+  ropCurrent: string;
+  ropFormula: string;
+  onOrder: string;
+  suggestedFormula: string;
+  positionVsRop: string;
+  coverFormula: string;
+  actions: TranslationKeys_Analysis_Replenishment_Actions;
+  filters: TranslationKeys_Analysis_Replenishment_Filters;
+  run: TranslationKeys_Analysis_Replenishment_Run;
+  runs: TranslationKeys_Analysis_Replenishment_Runs;
+  csv: string;
+  settings: string;
+  createOrders: string;
+  createOrdersCount_one: string;
+  createOrdersCount_few: string;
+  createOrdersCount_many: string;
+  createOrdersCount_other: string;
+  tableLabel: string;
+  filteredEmpty: string;
+  clearFilters: string;
+  empty: TranslationKeys_Analysis_Replenishment_Empty;
+  noRun: TranslationKeys_Analysis_Replenishment_NoRun;
+  velocity: string;
+  ssOnly: string;
+  ropFormulaHint: string;
+  suggestedFormulaHint: string;
+  coverFormulaHint: string;
+}
+
+export interface TranslationKeys_Analysis_ReorderPoint_NoLevels {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Analysis_ReorderPoint {
+  title: string;
+  description: string;
+  save: string;
+  saved: string;
+  companyWide: string;
+  loading: string;
+  noLevels: TranslationKeys_Analysis_ReorderPoint_NoLevels;
+  warehouse: string;
+  warehousePlaceholder: string;
+  warehouseRequired: string;
+  recommended: string;
+  currentTotal: string;
+  currentHere: string;
+  min: string;
+  minHint: string;
+  minInvalid: string;
+  max: string;
+  maxHint: string;
+  maxBelowMin: string;
+  numberInvalid: string;
+  qty: string;
+  qtyHint: string;
+  qtyInvalid: string;
+  maxRaised: string;
+}
+
+export interface TranslationKeys_Analysis_Settings_Deferred {
+  title: string;
+  text: string;
+  textAt: string;
+}
+
+export interface TranslationKeys_Analysis_Settings_History {
+  title: string;
+  empty: string;
+  system: string;
+}
+
+export interface TranslationKeys_Analysis_Settings {
+  title: string;
+  description: string;
+  save: string;
+  savedAndRun: string;
+  range: string;
+  serviceLevel: string;
+  serviceLevelHint: string;
+  reviewWeeks: string;
+  reviewWeeksHint: string;
+  overstockWeeks: string;
+  overstockWeeksHint: string;
+  deadStockDays: string;
+  deadStockDaysHint: string;
+  defaultLeadTimeDays: string;
+  defaultLeadTimeDaysHint: string;
+  deferred: TranslationKeys_Analysis_Settings_Deferred;
+  history: TranslationKeys_Analysis_Settings_History;
+}
+
+export interface TranslationKeys_Analysis_Draft_NoSupplier {
+  title_one: string;
+  title_few: string;
+  title_many: string;
+  title_other: string;
+  text: string;
+  link: string;
+}
+
+export interface TranslationKeys_Analysis_Draft {
+  title: string;
+  description: string;
+  submit_one: string;
+  submit_few: string;
+  submit_many: string;
+  submit_other: string;
+  failed: string;
+  skipped_one: string;
+  skipped_few: string;
+  skipped_many: string;
+  skipped_other: string;
+  pickWarehouse_one: string;
+  pickWarehouse_few: string;
+  pickWarehouse_many: string;
+  pickWarehouse_other: string;
+  pickWarehouseHint: string;
+  warehouse: string;
+  warehousePlaceholder: string;
+  warehouseLastReceipt: string;
+  groupMeta: string;
+  expected: string;
+  noSupplier: TranslationKeys_Analysis_Draft_NoSupplier;
+  neverSent: string;
+  submitNone: string;
+}
+
 export interface TranslationKeys_Analysis {
   errors: TranslationKeys_Analysis_Errors;
   proLock: TranslationKeys_Analysis_ProLock;
   reasons: TranslationKeys_Analysis_Reasons;
   screens: TranslationKeys_Analysis_Screens;
+  replenishment: TranslationKeys_Analysis_Replenishment;
+  reorderPoint: TranslationKeys_Analysis_ReorderPoint;
+  settings: TranslationKeys_Analysis_Settings;
+  draft: TranslationKeys_Analysis_Draft;
 }
 
 export interface TranslationKeys_Auth_Redirect {
@@ -18118,6 +18386,185 @@ export type TranslationPath =
   | 'analysis.screens.stockHealth.subtitle'
   | 'analysis.screens.prices.title'
   | 'analysis.screens.prices.subtitle'
+  | 'analysis.replenishment.close'
+  | 'analysis.replenishment.tiles.label'
+  | 'analysis.replenishment.status.ORDER_NOW'
+  | 'analysis.replenishment.status.ORDER_SOON'
+  | 'analysis.replenishment.status.OVERSTOCK'
+  | 'analysis.replenishment.status.DEAD'
+  | 'analysis.replenishment.status.OK'
+  | 'analysis.replenishment.status.NO_HISTORY'
+  | 'analysis.replenishment.status.EXCLUDED'
+  | 'analysis.replenishment.columns.product'
+  | 'analysis.replenishment.columns.status'
+  | 'analysis.replenishment.columns.forecast'
+  | 'analysis.replenishment.columns.error'
+  | 'analysis.replenishment.columns.lead'
+  | 'analysis.replenishment.columns.rop'
+  | 'analysis.replenishment.columns.stock'
+  | 'analysis.replenishment.columns.suggested'
+  | 'analysis.replenishment.columns.cover'
+  | 'analysis.replenishment.demand.SMOOTH'
+  | 'analysis.replenishment.demand.ERRATIC'
+  | 'analysis.replenishment.demand.INTERMITTENT'
+  | 'analysis.replenishment.demand.LUMPY'
+  | 'analysis.replenishment.demand.NO_DEMAND'
+  | 'analysis.replenishment.method.MA4'
+  | 'analysis.replenishment.method.SES'
+  | 'analysis.replenishment.method.SBA'
+  | 'analysis.replenishment.method.SES_SEASONAL'
+  | 'analysis.replenishment.quality.GOOD'
+  | 'analysis.replenishment.quality.MODERATE'
+  | 'analysis.replenishment.quality.LOW'
+  | 'analysis.replenishment.leadSource.OVERRIDE'
+  | 'analysis.replenishment.leadSource.OBSERVED_PRODUCT'
+  | 'analysis.replenishment.leadSource.OBSERVED_SUPPLIER'
+  | 'analysis.replenishment.leadSource.DEFAULT'
+  | 'analysis.replenishment.verdict.TOO_MUCH'
+  | 'analysis.replenishment.verdict.TOO_LITTLE'
+  | 'analysis.replenishment.verdict.BALANCED'
+  | 'analysis.replenishment.verdict.formula'
+  | 'analysis.replenishment.excess'
+  | 'analysis.replenishment.days_one'
+  | 'analysis.replenishment.days'
+  | 'analysis.replenishment.days_few'
+  | 'analysis.replenishment.days_many'
+  | 'analysis.replenishment.days_other'
+  | 'analysis.replenishment.ropCurrent'
+  | 'analysis.replenishment.ropFormula'
+  | 'analysis.replenishment.onOrder'
+  | 'analysis.replenishment.suggestedFormula'
+  | 'analysis.replenishment.positionVsRop'
+  | 'analysis.replenishment.coverFormula'
+  | 'analysis.replenishment.actions.order'
+  | 'analysis.replenishment.actions.setRop'
+  | 'analysis.replenishment.actions.openCard'
+  | 'analysis.replenishment.actions.more'
+  | 'analysis.replenishment.filters.status'
+  | 'analysis.replenishment.filters.supplier'
+  | 'analysis.replenishment.filters.supplierAll'
+  | 'analysis.replenishment.filters.search'
+  | 'analysis.replenishment.run.by'
+  | 'analysis.replenishment.run.automatic'
+  | 'analysis.replenishment.run.line'
+  | 'analysis.replenishment.run.now'
+  | 'analysis.replenishment.run.done'
+  | 'analysis.replenishment.run.trigger.NIGHTLY'
+  | 'analysis.replenishment.run.trigger.MANUAL'
+  | 'analysis.replenishment.run.trigger.SETTINGS'
+  | 'analysis.replenishment.run.trigger.PRODUCT'
+  | 'analysis.replenishment.runs.title'
+  | 'analysis.replenishment.runs.description'
+  | 'analysis.replenishment.runs.empty'
+  | 'analysis.replenishment.runs.open'
+  | 'analysis.replenishment.runs.products_one'
+  | 'analysis.replenishment.runs.products'
+  | 'analysis.replenishment.runs.products_few'
+  | 'analysis.replenishment.runs.products_many'
+  | 'analysis.replenishment.runs.products_other'
+  | 'analysis.replenishment.runs.status.OK'
+  | 'analysis.replenishment.runs.status.FAILED'
+  | 'analysis.replenishment.runs.status.RUNNING'
+  | 'analysis.replenishment.runs.failedHint'
+  | 'analysis.replenishment.csv'
+  | 'analysis.replenishment.settings'
+  | 'analysis.replenishment.createOrders'
+  | 'analysis.replenishment.createOrdersCount_one'
+  | 'analysis.replenishment.createOrdersCount'
+  | 'analysis.replenishment.createOrdersCount_few'
+  | 'analysis.replenishment.createOrdersCount_many'
+  | 'analysis.replenishment.createOrdersCount_other'
+  | 'analysis.replenishment.tableLabel'
+  | 'analysis.replenishment.filteredEmpty'
+  | 'analysis.replenishment.clearFilters'
+  | 'analysis.replenishment.empty.title'
+  | 'analysis.replenishment.empty.text'
+  | 'analysis.replenishment.noRun.title'
+  | 'analysis.replenishment.noRun.text'
+  | 'analysis.replenishment.velocity'
+  | 'analysis.replenishment.ssOnly'
+  | 'analysis.replenishment.ropFormulaHint'
+  | 'analysis.replenishment.suggestedFormulaHint'
+  | 'analysis.replenishment.coverFormulaHint'
+  | 'analysis.reorderPoint.title'
+  | 'analysis.reorderPoint.description'
+  | 'analysis.reorderPoint.save'
+  | 'analysis.reorderPoint.saved'
+  | 'analysis.reorderPoint.companyWide'
+  | 'analysis.reorderPoint.loading'
+  | 'analysis.reorderPoint.noLevels.title'
+  | 'analysis.reorderPoint.noLevels.text'
+  | 'analysis.reorderPoint.warehouse'
+  | 'analysis.reorderPoint.warehousePlaceholder'
+  | 'analysis.reorderPoint.warehouseRequired'
+  | 'analysis.reorderPoint.recommended'
+  | 'analysis.reorderPoint.currentTotal'
+  | 'analysis.reorderPoint.currentHere'
+  | 'analysis.reorderPoint.min'
+  | 'analysis.reorderPoint.minHint'
+  | 'analysis.reorderPoint.minInvalid'
+  | 'analysis.reorderPoint.max'
+  | 'analysis.reorderPoint.maxHint'
+  | 'analysis.reorderPoint.maxBelowMin'
+  | 'analysis.reorderPoint.numberInvalid'
+  | 'analysis.reorderPoint.qty'
+  | 'analysis.reorderPoint.qtyHint'
+  | 'analysis.reorderPoint.qtyInvalid'
+  | 'analysis.reorderPoint.maxRaised'
+  | 'analysis.settings.title'
+  | 'analysis.settings.description'
+  | 'analysis.settings.save'
+  | 'analysis.settings.savedAndRun'
+  | 'analysis.settings.range'
+  | 'analysis.settings.serviceLevel'
+  | 'analysis.settings.serviceLevelHint'
+  | 'analysis.settings.reviewWeeks'
+  | 'analysis.settings.reviewWeeksHint'
+  | 'analysis.settings.overstockWeeks'
+  | 'analysis.settings.overstockWeeksHint'
+  | 'analysis.settings.deadStockDays'
+  | 'analysis.settings.deadStockDaysHint'
+  | 'analysis.settings.defaultLeadTimeDays'
+  | 'analysis.settings.defaultLeadTimeDaysHint'
+  | 'analysis.settings.deferred.title'
+  | 'analysis.settings.deferred.text'
+  | 'analysis.settings.deferred.textAt'
+  | 'analysis.settings.history.title'
+  | 'analysis.settings.history.empty'
+  | 'analysis.settings.history.system'
+  | 'analysis.draft.title'
+  | 'analysis.draft.description'
+  | 'analysis.draft.submit_one'
+  | 'analysis.draft.submit'
+  | 'analysis.draft.submit_few'
+  | 'analysis.draft.submit_many'
+  | 'analysis.draft.submit_other'
+  | 'analysis.draft.failed'
+  | 'analysis.draft.skipped_one'
+  | 'analysis.draft.skipped'
+  | 'analysis.draft.skipped_few'
+  | 'analysis.draft.skipped_many'
+  | 'analysis.draft.skipped_other'
+  | 'analysis.draft.pickWarehouse_one'
+  | 'analysis.draft.pickWarehouse'
+  | 'analysis.draft.pickWarehouse_few'
+  | 'analysis.draft.pickWarehouse_many'
+  | 'analysis.draft.pickWarehouse_other'
+  | 'analysis.draft.pickWarehouseHint'
+  | 'analysis.draft.warehouse'
+  | 'analysis.draft.warehousePlaceholder'
+  | 'analysis.draft.warehouseLastReceipt'
+  | 'analysis.draft.groupMeta'
+  | 'analysis.draft.expected'
+  | 'analysis.draft.noSupplier.title_one'
+  | 'analysis.draft.noSupplier.title'
+  | 'analysis.draft.noSupplier.title_few'
+  | 'analysis.draft.noSupplier.title_many'
+  | 'analysis.draft.noSupplier.title_other'
+  | 'analysis.draft.noSupplier.text'
+  | 'analysis.draft.noSupplier.link'
+  | 'analysis.draft.neverSent'
+  | 'analysis.draft.submitNone'
   | 'auth.redirect.title'
   | 'auth.redirect.redirecting'
   | 'auth.redirect.unavailableTitle'
