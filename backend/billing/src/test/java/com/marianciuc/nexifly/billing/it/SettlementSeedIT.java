@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import tools.jackson.databind.JsonNode;
@@ -22,6 +23,7 @@ import tools.jackson.databind.JsonNode;
  * the next documents continue the numbering. The seed's company is shared by other tests of the JVM, so its rows are
  * removed before and after each test here.
  */
+@Isolated // the wipe below removes every Agro-Pol settlement row: no other IT class may run beside it
 class SettlementSeedIT extends SettlementItBase {
 
     static final UUID AGRO_POL = UUID.fromString("00000000-0000-0000-0000-000000000020");
@@ -157,5 +159,35 @@ class SettlementSeedIT extends SettlementItBase {
         assertThat(sklep.get("type").asString()).isEqualTo("UNALLOCATED_PAYMENT");
         assertThat(sklep.get("documentNumber").asString()).isEqualTo("KP/K1/2026/0001");
         assertThat(sklep.get("amount").asString()).isEqualTo("800.00");
+    }
+
+    /** A stand that already holds PB/2026/00002 under another id: the seed's own payment and allocation are skipped, so its purchase invoice stays unpaid. */
+    @Test
+    void seedOverAnExistingPaymentNumberStaysConsistent() throws Exception {
+        wipe();
+        apply("R__billing_direct_invoices_seed.sql");
+        jdbc.update("""
+                INSERT INTO payment_entries (id, company_id, number, direction, method, purpose, amount, allocated_amount,
+                    payment_date, party_name, description, status, created_at, created_by_email, version)
+                VALUES ('11111111-0000-0000-0000-000000000001', ?, 'PB/2026/00002', 'OUT', 'BANK_TRANSFER', 'OTHER',
+                    50.00, 0, DATE '2026-11-01', 'Manual', 'Existing', 'POSTED', now(), 'manual', 0)""", AGRO_POL);
+        apply("R__billing_settlements_seed.sql");
+        assertThat(jdbc.queryForObject("SELECT settled_amount FROM purchase_invoices WHERE number = 'DR/11/2026/118'",
+                java.math.BigDecimal.class)).isEqualByComparingTo("0");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM payment_entries WHERE id = '91700000-0000-0000-0000-000000000014'",
+                Integer.class)).isZero();
+        assertThat(SettlementReconciliation.mismatches(jdbc)).isEmpty();
+    }
+
+    /** The stand's state left by the earlier seed (cached 1 000,00 and no allocation) is repaired by a re-run. */
+    @Test
+    void seedRepairsCachedAmountsWithoutAllocations() throws Exception {
+        seedOverAnExistingPaymentNumberStaysConsistent();
+        jdbc.update("UPDATE purchase_invoices SET settled_amount = 1000.00 WHERE number = 'DR/11/2026/118'");
+        jdbc.update("UPDATE payment_entries SET allocated_amount = 1000.00 WHERE id = '91700000-0000-0000-0000-000000000011'");
+        jdbc.update("DELETE FROM payment_allocations WHERE id = '91700000-0000-0000-0000-000000000021'");
+        assertThat(SettlementReconciliation.mismatches(jdbc)).isNotEmpty();
+        apply("R__billing_settlements_seed.sql");
+        assertThat(SettlementReconciliation.mismatches(jdbc)).isEmpty();
     }
 }

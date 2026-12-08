@@ -32,7 +32,7 @@ INSERT INTO payment_entries (id, company_id, number, direction, method, purpose,
     counterparty_id, counterparty_name, counterparty_nip, counterparty_address, description, status, created_at,
     created_by_email, version)
 VALUES ('91700000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000020', 'PB/2026/00001', 'IN',
-    'BANK_TRANSFER', 'COUNTERPARTY', 1000.00, 1000.00, DATE '2026-12-02',
+    'BANK_TRANSFER', 'COUNTERPARTY', 1000.00, 0, DATE '2026-12-02',
     '91400000-0000-0000-0000-000000000001', 'Hurtownia Północ sp. z o.o.', '5841234561',
     'ul. Portowa 12, 70-001 Szczecin', 'Zaliczka FZ/2026/12/0001', 'POSTED', '2026-12-02 12:00+01', 'demo', 0)
 ON CONFLICT DO NOTHING;
@@ -61,7 +61,7 @@ INSERT INTO payment_entries (id, company_id, number, direction, method, purpose,
     counterparty_id, counterparty_name, counterparty_nip, counterparty_address, description, status, created_at,
     created_by_email, version)
 VALUES ('91700000-0000-0000-0000-000000000014', '00000000-0000-0000-0000-000000000020', 'PB/2026/00002', 'OUT',
-    'BANK_TRANSFER', 'COUNTERPARTY', 1000.00, 1000.00, DATE '2026-11-25',
+    'BANK_TRANSFER', 'COUNTERPARTY', 1000.00, 0, DATE '2026-11-25',
     '91400000-0000-0000-0000-000000000003', 'Dostawca Rolny sp. z o.o.', '8126674315', 'ul. Polna 7, 64-000 Kościan',
     'Częściowa zapłata DR/11/2026/118', 'POSTED', '2026-11-25 10:00+01', 'demo', 0)
 ON CONFLICT DO NOTHING;
@@ -72,7 +72,7 @@ INSERT INTO purchase_invoices (id, company_id, kind, counterparty_id, counterpar
     status, created_at, created_by_email, version)
 VALUES ('91700000-0000-0000-0000-000000000041', '00000000-0000-0000-0000-000000000020', 'INVOICE',
     '91400000-0000-0000-0000-000000000003', 'Dostawca Rolny sp. z o.o.', '8126674315', 'DR/11/2026/118',
-    DATE '2026-11-05', DATE '2026-11-06', DATE '2026-11-20', 4000.00, 920.00, 4920.00, FALSE, 0, 1000.00,
+    DATE '2026-11-05', DATE '2026-11-06', DATE '2026-11-20', 4000.00, 920.00, 4920.00, FALSE, 0, 0,
     'Nawóz, dostawa listopadowa', 'REGISTERED', '2026-11-06 09:00+01', 'demo', 0)
 ON CONFLICT DO NOTHING;
 
@@ -93,10 +93,27 @@ FROM payment_entries p, purchase_invoices i
 WHERE p.id = '91700000-0000-0000-0000-000000000014' AND i.id = '91700000-0000-0000-0000-000000000041'
 ON CONFLICT DO NOTHING;
 
--- The advance invoice is paid by the seeded transfer (only when that allocation exists and nothing was settled yet).
-UPDATE invoices SET settled_amount = 1000.00
-WHERE id = '91600000-0000-0000-0000-000000000002' AND settled_amount = 0
-  AND EXISTS (SELECT 1 FROM payment_allocations WHERE id = '91700000-0000-0000-0000-000000000021' AND status = 'LIVE');
+-- Cached amounts of the seed's own documents are set from the LIVE allocations that exist (invariant M3), never from the
+-- seed's intent: a stand that kept its own PB/2026/00002 (or a broken earlier run of this seed) holds none of our
+-- allocations, and its rows must say so. Inserted rows start at 0; this block also repairs rows an earlier version of this
+-- file wrote with a figure whose allocation was skipped. Only the seed's own ids are touched.
+UPDATE invoices i SET settled_amount = COALESCE((
+    SELECT SUM(CASE WHEN p.direction = 'IN' THEN a.amount ELSE -a.amount END)
+    FROM payment_allocations a JOIN payment_entries p ON p.id = a.payment_id
+    WHERE a.status = 'LIVE' AND a.invoice_id = i.id), 0)
+WHERE i.id = '91600000-0000-0000-0000-000000000002';
+
+UPDATE purchase_invoices i SET settled_amount = COALESCE((
+    SELECT SUM(CASE WHEN p.direction = 'OUT' THEN a.amount ELSE -a.amount END)
+    FROM payment_allocations a JOIN payment_entries p ON p.id = a.payment_id
+    WHERE a.status = 'LIVE' AND a.purchase_invoice_id = i.id), 0)
+WHERE i.id = '91700000-0000-0000-0000-000000000041';
+
+UPDATE payment_entries p SET allocated_amount =
+    COALESCE((SELECT SUM(a.amount) FROM payment_allocations a WHERE a.status = 'LIVE' AND a.payment_id = p.id), 0)
+  + COALESCE((SELECT SUM(a.amount) FROM payment_allocations a WHERE a.status = 'LIVE' AND a.target_payment_id = p.id), 0)
+WHERE p.id IN ('91700000-0000-0000-0000-000000000011', '91700000-0000-0000-0000-000000000012',
+               '91700000-0000-0000-0000-000000000013', '91700000-0000-0000-0000-000000000014');
 
 -- ------------------------------------------------------------------------------------ cash report
 -- RK/K1/2026/001 for 01.12-02.12: 2 000,00 + 800,00 - 150,00 = 2 650,00 (two documents).
