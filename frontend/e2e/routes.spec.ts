@@ -75,6 +75,11 @@ const routes: Array<{ path: string; role: Role }> = [
     '/supplier/inventory/finance/settlements', '/supplier/inventory/finance/settlements/cp-polnoc',
     '/supplier/inventory/finance/purchase-invoices', '/supplier/inventory/finance/purchase-invoices/pi-118',
   ].map((path) => ({ path, role: 'warehouse' as const })),
+  // Analytics and forecast (WS-5): A01-A04 (fixture product ids of src/api/analytics/forecast-fixtures.ts) and the redirected stub
+  ...[
+    '/supplier/inventory/analysis/replenishment', '/supplier/inventory/analysis/products/prd-tp-48-66',
+    '/supplier/inventory/analysis/stock-health', '/supplier/inventory/analysis/prices', '/supplier/inventory/forecast',
+  ].map((path) => ({ path, role: 'warehouse' as const })),
   ...[
     '/logistics', '/logistics/drivers', '/logistics/ecmr', '/logistics/fleet', '/logistics/fleet/veh-01',
     '/logistics/fleet/new', '/logistics/map', '/logistics/routes', '/logistics/routes/rot-01',

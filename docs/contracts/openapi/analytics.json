@@ -40,6 +40,61 @@
         },
         "type": "object"
       },
+      "AgeBucketView": {
+        "properties": {
+          "bucket": {
+            "type": "string"
+          },
+          "qty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "valueNet": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AuditView": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actorEmail": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BacktestPointView": {
+        "properties": {
+          "actual": {
+            "format": "double",
+            "type": "number"
+          },
+          "forecast": {
+            "format": "double",
+            "type": "number"
+          },
+          "week": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "BuyerDashboardAnalytics": {
         "properties": {
           "empty": {
@@ -89,6 +144,95 @@
             "type": "array"
           },
           "savingsDeltaPct": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "CalculationView": {
+        "properties": {
+          "d": {
+            "format": "double",
+            "type": "number"
+          },
+          "dlt": {
+            "format": "double",
+            "type": "number"
+          },
+          "leadTimeWeeks": {
+            "format": "double",
+            "type": "number"
+          },
+          "orderUpTo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reorderPoint": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reviewWeeks": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "safetyStock": {
+            "format": "double",
+            "type": "number"
+          },
+          "serviceLevel": {
+            "type": "string"
+          },
+          "sigmaE": {
+            "format": "double",
+            "type": "number"
+          },
+          "sigmaESource": {
+            "type": "string"
+          },
+          "sigmaLWeeks": {
+            "format": "double",
+            "type": "number"
+          },
+          "z": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "CandidateView": {
+        "properties": {
+          "alpha": {
+            "format": "double",
+            "type": "number"
+          },
+          "bias": {
+            "format": "double",
+            "type": "number"
+          },
+          "mase": {
+            "format": "double",
+            "type": "number"
+          },
+          "maseReason": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sigmaE": {
+            "format": "double",
+            "type": "number"
+          },
+          "wape": {
             "format": "double",
             "type": "number"
           }
@@ -158,6 +302,64 @@
         },
         "type": "object"
       },
+      "CostRow": {
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "costNet": {
+            "type": "string"
+          },
+          "costedRevenueNet": {
+            "type": "string"
+          },
+          "linesWithoutCost": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "marginNet": {
+            "type": "string"
+          },
+          "marginPct": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "revenueNet": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "soldQty": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "CostsView": {
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CostRow"
+            },
+            "type": "array"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FastestSeller": {
         "properties": {
           "days": {
@@ -165,6 +367,26 @@
             "type": "number"
           },
           "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ForecastPointView": {
+        "properties": {
+          "hi80": {
+            "format": "double",
+            "type": "number"
+          },
+          "lo80": {
+            "format": "double",
+            "type": "number"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          },
+          "week": {
             "type": "string"
           }
         },
@@ -202,6 +424,91 @@
           "previous": {
             "format": "double",
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "HistoryWeek": {
+        "properties": {
+          "direct": {
+            "format": "double",
+            "type": "number"
+          },
+          "market": {
+            "format": "double",
+            "type": "number"
+          },
+          "week": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LeadTimeObservationView": {
+        "properties": {
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "documentNumber": {
+            "type": "string"
+          },
+          "firstReceiptOn": {
+            "type": "string"
+          },
+          "purchaseOrderNumber": {
+            "type": "string"
+          },
+          "sentOn": {
+            "type": "string"
+          },
+          "supplierName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LeadTimeView": {
+        "properties": {
+          "days": {
+            "format": "double",
+            "type": "number"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/LeadTimeObservationView"
+            },
+            "type": "array"
+          },
+          "sdDays": {
+            "format": "double",
+            "type": "number"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LevelView": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "maxLevel": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reorderPoint": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reorderQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "warehouseId": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -417,6 +724,160 @@
         },
         "type": "object"
       },
+      "PriceRow": {
+        "properties": {
+          "avgPrice": {
+            "type": "string"
+          },
+          "changePct": {
+            "format": "double",
+            "type": "number"
+          },
+          "lastPrice": {
+            "type": "string"
+          },
+          "lastSupplier": {
+            "$ref": "#/components/schemas/SupplierRef"
+          },
+          "maxPrice": {
+            "type": "string"
+          },
+          "minPrice": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prevAvgPrice": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "receipts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sku": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProductPrices": {
+        "properties": {
+          "cheapestSupplierId": {
+            "type": "string"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptRow"
+            },
+            "type": "array"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierPriceRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ProductSales": {
+        "properties": {
+          "lastSaleAt": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "revenueNet": {
+            "type": "string"
+          },
+          "trend": {
+            "format": "double",
+            "type": "number"
+          },
+          "velocity13w": {
+            "format": "double",
+            "type": "number"
+          },
+          "velocity4w": {
+            "format": "double",
+            "type": "number"
+          },
+          "velocity52w": {
+            "format": "double",
+            "type": "number"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryWeek"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ProductSettingsInput": {
+        "properties": {
+          "excluded": {
+            "type": "boolean"
+          },
+          "leadTimeDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ProductSettingsSaved": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ReplenishmentItem"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ProductSettingsView"
+          }
+        },
+        "type": "object"
+      },
+      "ProductSettingsView": {
+        "properties": {
+          "excluded": {
+            "type": "boolean"
+          },
+          "leadTimeDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedByEmail": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "ProfitGroupRow": {
         "properties": {
           "cogs": {
@@ -583,6 +1044,292 @@
         },
         "type": "object"
       },
+      "PurchasePriceList": {
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PriceRow"
+            },
+            "type": "array"
+          },
+          "spendByMonth": {
+            "items": {
+              "$ref": "#/components/schemas/SpendRow"
+            },
+            "type": "array"
+          },
+          "to": {
+            "type": "string"
+          },
+          "topIncreases": {
+            "items": {
+              "$ref": "#/components/schemas/PriceRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ReceiptRow": {
+        "properties": {
+          "amountNet": {
+            "type": "string"
+          },
+          "documentNumber": {
+            "type": "string"
+          },
+          "leadTimeDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "postedAt": {
+            "type": "string"
+          },
+          "purchaseOrderNumber": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReplenishmentDetail": {
+        "properties": {
+          "backtest": {
+            "items": {
+              "$ref": "#/components/schemas/BacktestPointView"
+            },
+            "type": "array"
+          },
+          "baselineWape": {
+            "format": "double",
+            "type": "number"
+          },
+          "calculation": {
+            "$ref": "#/components/schemas/CalculationView"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateView"
+            },
+            "type": "array"
+          },
+          "forecast": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastPointView"
+            },
+            "type": "array"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryWeek"
+            },
+            "type": "array"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ReplenishmentItem"
+          },
+          "leadTime": {
+            "$ref": "#/components/schemas/LeadTimeView"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/LevelView"
+            },
+            "type": "array"
+          },
+          "productSettings": {
+            "$ref": "#/components/schemas/ProductSettingsView"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunHistoryRow"
+            },
+            "type": "array"
+          },
+          "seasonality": {
+            "$ref": "#/components/schemas/SeasonalityView"
+          }
+        },
+        "type": "object"
+      },
+      "ReplenishmentItem": {
+        "properties": {
+          "available": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "coverWeeks": {
+            "format": "double",
+            "type": "number"
+          },
+          "currentRopTotal": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "demandClass": {
+            "type": "string"
+          },
+          "excessQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "excessValue": {
+            "type": "string"
+          },
+          "forecastWeekly": {
+            "format": "double",
+            "type": "number"
+          },
+          "leadTimeDays": {
+            "format": "double",
+            "type": "number"
+          },
+          "leadTimeSource": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "onOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "purchaseVerdict": {
+            "type": "string"
+          },
+          "purchased26w": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reorderPoint": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "safetyStock": {
+            "format": "double",
+            "type": "number"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "sold26w": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "suggestedQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/SupplierRef"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "velocity13w": {
+            "format": "double",
+            "type": "number"
+          },
+          "velocity4w": {
+            "format": "double",
+            "type": "number"
+          },
+          "wape": {
+            "format": "double",
+            "type": "number"
+          },
+          "wapeQuality": {
+            "type": "string"
+          },
+          "wapeReason": {
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReplenishmentList": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReplenishmentItem"
+            },
+            "type": "array"
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunView"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SettingsView"
+          }
+        },
+        "type": "object"
+      },
+      "RunHistoryRow": {
+        "properties": {
+          "finishedAt": {
+            "type": "string"
+          },
+          "forecastWeekly": {
+            "format": "double",
+            "type": "number"
+          },
+          "method": {
+            "type": "string"
+          },
+          "reorderPoint": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "requestedByEmail": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
+          },
+          "wape": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "RunSavings": {
         "properties": {
           "co2KgPlan": {
@@ -637,6 +1384,39 @@
           "unassigned": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RunView": {
+        "properties": {
+          "asOfWeek": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "products": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "requestedByEmail": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -749,6 +1529,46 @@
           "weightPct": {
             "format": "double",
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "SeasonYear": {
+        "properties": {
+          "months": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "year": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SeasonalityView": {
+        "properties": {
+          "indices": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "string"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonYear"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -904,6 +1724,241 @@
         },
         "type": "object"
       },
+      "SettingsInput": {
+        "properties": {
+          "deadStockDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "defaultLeadTimeDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "overstockWeeks": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reviewWeeks": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "serviceLevel": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SettingsSaved": {
+        "properties": {
+          "nextAllowedAt": {
+            "type": "string"
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunView"
+          },
+          "runDeferred": {
+            "type": "boolean"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SettingsView"
+          }
+        },
+        "type": "object"
+      },
+      "SettingsView": {
+        "properties": {
+          "deadStockDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "defaultLeadTimeDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "overstockWeeks": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reviewWeeks": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "serviceLevel": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedByEmail": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SpendRow": {
+        "properties": {
+          "amountNet": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "supplierId": {
+            "type": "string"
+          },
+          "supplierName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StockHealthItem": {
+        "properties": {
+          "ageing": {
+            "items": {
+              "$ref": "#/components/schemas/AgeBucketView"
+            },
+            "type": "array"
+          },
+          "available": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "coverWeeks": {
+            "format": "double",
+            "type": "number"
+          },
+          "daysWithoutSale": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lastSaleAt": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "trend": {
+            "format": "double",
+            "type": "number"
+          },
+          "valueNet": {
+            "type": "string"
+          },
+          "velocity13w": {
+            "format": "double",
+            "type": "number"
+          },
+          "velocity4w": {
+            "format": "double",
+            "type": "number"
+          },
+          "velocity52w": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "StockHealthTotals": {
+        "properties": {
+          "available": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "deadCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "deadValueNet": {
+            "type": "string"
+          },
+          "valueNet": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StockHealthView": {
+        "properties": {
+          "ageing": {
+            "items": {
+              "$ref": "#/components/schemas/AgeBucketView"
+            },
+            "type": "array"
+          },
+          "asOf": {
+            "type": "string"
+          },
+          "deadStockDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StockHealthItem"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/StockHealthTotals"
+          }
+        },
+        "type": "object"
+      },
+      "SupplierPriceRow": {
+        "properties": {
+          "avgLeadTimeDays": {
+            "format": "double",
+            "type": "number"
+          },
+          "avgPrice": {
+            "type": "string"
+          },
+          "lastPrice": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "receipts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "supplierId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SupplierRef": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Totals": {
         "properties": {
           "co2KgPlan": {
@@ -988,6 +2043,230 @@
         },
         "tags": [
           "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/costs": {
+      "get": {
+        "operationId": "costs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostsView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analysis-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/forecast/audit": {
+      "get": {
+        "operationId": "audit",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "productId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "forecast-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/forecast/products/{productId}/settings": {
+      "put": {
+        "operationId": "saveProductSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductSettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSettingsSaved"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "forecast-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/forecast/runs": {
+      "get": {
+        "operationId": "runs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "forecast-controller"
+        ]
+      },
+      "post": {
+        "operationId": "run",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "forecast-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/forecast/settings": {
+      "get": {
+        "operationId": "settings",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "forecast-controller"
+        ]
+      },
+      "put": {
+        "operationId": "saveSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSaved"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "forecast-controller"
         ]
       }
     },
@@ -1189,6 +2468,47 @@
         ]
       }
     },
+    "/api/v1/analytics/products/{productId}/sales": {
+      "get": {
+        "operationId": "sales_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "weeks",
+            "required": false,
+            "schema": {
+              "default": 52,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSales"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analysis-controller"
+        ]
+      }
+    },
     "/api/v1/analytics/profit/orders/{orderId}": {
       "get": {
         "operationId": "order",
@@ -1305,6 +2625,226 @@
         ]
       }
     },
+    "/api/v1/analytics/purchase-prices": {
+      "get": {
+        "operationId": "purchasePrices",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "supplierId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePriceList"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analysis-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/purchase-prices/{productId}": {
+      "get": {
+        "operationId": "purchasePrices_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPrices"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analysis-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/replenishment": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "supplierId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplenishmentList"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "replenishment-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/replenishment.csv": {
+      "get": {
+        "operationId": "csv",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "supplierId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "replenishment-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/replenishment/{productId}": {
+      "get": {
+        "operationId": "detail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplenishmentDetail"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "replenishment-controller"
+        ]
+      }
+    },
     "/api/v1/analytics/seller/abc-xyz": {
       "get": {
         "operationId": "abcXyz",
@@ -1408,6 +2948,37 @@
         },
         "tags": [
           "analytics-controller"
+        ]
+      }
+    },
+    "/api/v1/analytics/stock-health": {
+      "get": {
+        "operationId": "stockHealth",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "deadDays",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockHealthView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "analysis-controller"
         ]
       }
     },

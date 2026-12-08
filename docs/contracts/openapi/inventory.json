@@ -105,6 +105,21 @@
         },
         "type": "object"
       },
+      "AgeBucket": {
+        "properties": {
+          "bucket": {
+            "type": "string"
+          },
+          "qty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "valueNet": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "AllocationView": {
         "properties": {
           "offerId": {
@@ -1703,6 +1718,30 @@
       "IssueResult": {
         "properties": {
           "documentId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Level": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "maxLevel": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reorderPoint": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reorderQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "warehouseId": {
+            "format": "uuid",
             "type": "string"
           }
         },
@@ -3415,6 +3454,79 @@
         },
         "type": "object"
       },
+      "ProductStock": {
+        "properties": {
+          "ageing": {
+            "items": {
+              "$ref": "#/components/schemas/AgeBucket"
+            },
+            "type": "array"
+          },
+          "available": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "avgUnitCost": {
+            "type": "number"
+          },
+          "baseUnit": {
+            "type": "string"
+          },
+          "blocked": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "groupName": {
+            "type": "string"
+          },
+          "lastIssueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastReceiptAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSupplier": {
+            "$ref": "#/components/schemas/SupplierRef"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/Level"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "onHand": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "onOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "productId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reserved": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "valueNet": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "ProductUnitInput": {
         "properties": {
           "factor": {
@@ -4016,6 +4128,21 @@
           "reorderPoint": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ReplenishmentSnapshot": {
+        "properties": {
+          "asOf": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductStock"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -5468,6 +5595,10 @@
       },
       "StockLevelBoundsInput": {
         "properties": {
+          "forecastRunId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "max": {
             "format": "int32",
             "type": "integer"
@@ -5479,6 +5610,59 @@
           "reorderQty": {
             "format": "int32",
             "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StockLevelChangeView": {
+        "properties": {
+          "actorEmail": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "forecastRunId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "newMaxLevel": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "newReorderPoint": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "newReorderQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "oldMaxLevel": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "oldReorderPoint": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "oldReorderQty": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "warehouseCode": {
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -5630,6 +5814,18 @@
             "type": "string"
           },
           "receiptDraft": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SupplierRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           }
         },
@@ -7477,6 +7673,37 @@
         ]
       }
     },
+    "/api/v1/internal/inventory/companies/{companyId}/replenishment-snapshot": {
+      "get": {
+        "operationId": "snapshot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplenishmentSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "replenishment-snapshot-controller"
+        ]
+      }
+    },
     "/api/v1/internal/inventory/counterparties/{companyId}/{counterpartyId}": {
       "get": {
         "operationId": "counterparty",
@@ -9162,6 +9389,49 @@
         },
         "tags": [
           "unit-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/products/{productId}/stock-level-changes": {
+      "get": {
+        "operationId": "changes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StockLevelChangeView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "stock-level-controller"
         ]
       }
     },
