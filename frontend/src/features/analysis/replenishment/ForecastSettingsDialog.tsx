@@ -1,9 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useForecastAudit, useForecastSettings, useSaveForecastSettings } from '@/api/analytics/forecast';
+import { forecastKeys, useForecastAudit, useForecastSettings, useSaveForecastSettings } from '@/api/analytics/forecast';
 import type { AuditView, SettingsView } from '@/api/analytics/forecast-types';
+import { isApiError } from '@/api/http';
+import { useTenantId } from '@/api/tenant';
 import { Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms/FormField';
 import { FormDialog } from '@/components/overlays/FormDialog';
@@ -44,6 +47,8 @@ export function ForecastSettingsDialog({ open, onOpenChange }: { open: boolean; 
   const query = useForecastSettings({ enabled: open });
   const audit = useForecastAudit({}, { enabled: open });
   const mutation = useSaveForecastSettings();
+  const queryClient = useQueryClient();
+  const tenant = useTenantId();
   const settings: SettingsView | undefined = query.data;
   const [level, setLevel] = React.useState('0.950');
   const [values, setValues] = React.useState<Record<NumberField, string>>({ reviewWeeks: '', overstockWeeks: '', deadStockDays: '', defaultLeadTimeDays: '' });
@@ -93,6 +98,10 @@ export function ForecastSettingsDialog({ open, onOpenChange }: { open: boolean; 
         version: settings.version,
       },
       {
+        // Someone saved first: re-read the stored version (and values), so the next save is not refused again.
+        onError: (error) => {
+          if (isApiError(error) && error.status === 409) void queryClient.invalidateQueries({ queryKey: forecastKeys.all(tenant) });
+        },
         onSuccess: (result) => {
           setSaved(true);
           if (result.runDeferred) {

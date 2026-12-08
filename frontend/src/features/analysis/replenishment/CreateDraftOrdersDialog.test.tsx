@@ -66,12 +66,17 @@ describe('CreateDraftOrdersDialog', () => {
     expect(posts()[0]!.body).toMatchObject({
       counterpartyId: orderNow.supplier!.id,
       warehouseId: orderNow.warehouseId,
+      orderDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      expectedDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       note: expect.stringMatching(/^Utworzone z rekomendacji prognozy z \d{2}\.\d{2}\.\d{4}$/),
       lines: [
         { productId: orderNow.productId, unit: 'szt.', quantity: 108 },
         { productId: 'prd-second', unit: 'szt.', quantity: 40 },
       ],
     });
+    const body = posts()[0]!.body as { orderDate: string; expectedDate: string };
+    const days = (Date.parse(body.expectedDate) - Date.parse(body.orderDate)) / 86_400_000;
+    expect(days).toBe(Math.ceil(Math.max(orderNow.leadTimeDays!, second.leadTimeDays!)));
     expect(JSON.stringify(posts()[0]!.body)).not.toContain('netPrice');
     expect(navigate).toHaveBeenCalledWith({ to: '/supplier/inventory/trade/purchase-orders/$id', params: { id: 'po-1' } });
     expect(calls.some((c) => c.url.includes('/send'))).toBe(false); // never sent

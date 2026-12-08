@@ -19,7 +19,7 @@
       },
       "CONCURRENT_UPDATE": {
         "title": "Ustawienia zmienił ktoś inny",
-        "description": "Odśwież widok i wprowadź zmianę jeszcze raz."
+        "description": "Ktoś zapisał ustawienia przed Tobą. Odświeżono wartości: sprawdź je i zapisz jeszcze raz."
       },
       "FEATURE_NOT_IN_PLAN": {
         "title": "Prognoza wymaga planu Magazyn Pro",
@@ -191,9 +191,15 @@
       },
       "velocity": "4 / 13 tyg.: {{v4}} / {{v13}}",
       "ssOnly": "SS {{ss}}",
-      "ropFormulaHint": "Punkt zamówienia = popyt w czasie dostawy (prognoza × czas dostawy ÷ 7) + zapas bezpieczeństwa (SS), zaokrąglone w górę",
       "suggestedFormulaHint": "Do zamówienia = poziom uzupełnienia S − (dostępne + w drodze)",
-      "coverFormulaHint": "Pokrycie = dostępne ÷ prognoza tygodniowa"
+      "coverFormulaHint": "Pokrycie = dostępne ÷ prognoza tygodniowa",
+      "ropExplainLabel": "Jak liczony jest punkt zamówienia",
+      "ropExplain": {
+        "title": "Punkt zamówienia",
+        "dlt": "Popyt w czasie dostawy: {{d}} × {{l}} ÷ 7 = {{dlt}}",
+        "sum": "DLT {{dlt}} + SS {{ss}} = {{total}} → {{rop}}",
+        "note": "ROP = ⌈DLT + SS⌉ (w górę do całości). Pełne obliczenie z poziomem obsługi: karta produktu."
+      }
     },
     "reorderPoint": {
       "title": "Ustaw punkt zamówienia",

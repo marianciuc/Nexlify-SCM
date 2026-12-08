@@ -83,6 +83,35 @@ describe('ForecastSettingsDialog', () => {
     expect(screen.getByRole('button', { name: 'Zamknij' })).toBeTruthy();
   });
 
+  it('versionConflictRefetches', async () => {
+    let version = 3;
+    let puts = 0;
+    calls = stubFetch((call) => {
+      if (call.url.includes('/forecast/settings')) {
+        if (call.method === 'PUT') {
+          puts += 1;
+          return (call.body as { version: number }).version === version
+            ? json(200, { settings: { ...settings, version: version + 1 }, run: latestRun(), runDeferred: false, nextAllowedAt: null })
+            : json(409, { code: 'CONCURRENT_UPDATE', status: 409, detail: 'stale' });
+        }
+        return json(200, { ...settings, version });
+      }
+      if (call.url.includes('/forecast/audit')) return json(200, audit);
+      return undefined;
+    });
+    show();
+    await waitFor(() => expect(input(/^Jak często zamawiasz/).value).toBe('2'));
+    version = 5; // someone else saved meanwhile
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz i przelicz' }));
+    expect(await screen.findByText('Ustawienia zmienił ktoś inny')).toBeTruthy();
+    expect(screen.getByText(/odświeżono/i)).toBeTruthy();
+    // the stored version was re-read, so the retry carries it
+    await waitFor(() => expect(calls.filter((c) => c.url.includes('/forecast/settings') && c.method === 'GET').length).toBeGreaterThan(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz i przelicz' }));
+    await waitFor(() => expect(puts).toBe(2));
+    expect(calls.filter((c) => c.method === 'PUT')[1]!.body).toMatchObject({ version: 5 });
+  });
+
   it('historyShowsBeforeAfter', async () => {
     show();
     const rows = await screen.findAllByTestId('settings-history-row');

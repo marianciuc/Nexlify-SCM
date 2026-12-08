@@ -2172,6 +2172,13 @@ export interface TranslationKeys_Analysis_Replenishment_NoRun {
   text: string;
 }
 
+export interface TranslationKeys_Analysis_Replenishment_RopExplain {
+  title: string;
+  dlt: string;
+  sum: string;
+  note: string;
+}
+
 export interface TranslationKeys_Analysis_Replenishment {
   close: string;
   tiles: TranslationKeys_Analysis_Replenishment_Tiles;
@@ -2211,9 +2218,10 @@ export interface TranslationKeys_Analysis_Replenishment {
   noRun: TranslationKeys_Analysis_Replenishment_NoRun;
   velocity: string;
   ssOnly: string;
-  ropFormulaHint: string;
   suggestedFormulaHint: string;
   coverFormulaHint: string;
+  ropExplainLabel: string;
+  ropExplain: TranslationKeys_Analysis_Replenishment_RopExplain;
 }
 
 export interface TranslationKeys_Analysis_ReorderPoint_NoLevels {
@@ -18483,9 +18491,13 @@ export type TranslationPath =
   | 'analysis.replenishment.noRun.text'
   | 'analysis.replenishment.velocity'
   | 'analysis.replenishment.ssOnly'
-  | 'analysis.replenishment.ropFormulaHint'
   | 'analysis.replenishment.suggestedFormulaHint'
   | 'analysis.replenishment.coverFormulaHint'
+  | 'analysis.replenishment.ropExplainLabel'
+  | 'analysis.replenishment.ropExplain.title'
+  | 'analysis.replenishment.ropExplain.dlt'
+  | 'analysis.replenishment.ropExplain.sum'
+  | 'analysis.replenishment.ropExplain.note'
   | 'analysis.reorderPoint.title'
   | 'analysis.reorderPoint.description'
   | 'analysis.reorderPoint.save'

@@ -19,7 +19,7 @@
       },
       "CONCURRENT_UPDATE": {
         "title": "Someone else changed the settings",
-        "description": "Refresh the view and make the change again."
+        "description": "Someone saved the settings before you. The values were refreshed: check them and save again."
       },
       "FEATURE_NOT_IN_PLAN": {
         "title": "The forecast needs the Magazyn Pro plan",
@@ -185,9 +185,15 @@
       },
       "velocity": "4 / 13 wk: {{v4}} / {{v13}}",
       "ssOnly": "SS {{ss}}",
-      "ropFormulaHint": "Reorder point = demand over the lead time (forecast × lead time ÷ 7) + safety stock (SS), rounded up",
       "suggestedFormulaHint": "To order = order-up-to level S − (available + on order)",
-      "coverFormulaHint": "Cover = available ÷ weekly forecast"
+      "coverFormulaHint": "Cover = available ÷ weekly forecast",
+      "ropExplainLabel": "How the reorder point is calculated",
+      "ropExplain": {
+        "title": "Reorder point",
+        "dlt": "Demand over the lead time: {{d}} × {{l}} ÷ 7 = {{dlt}}",
+        "sum": "DLT {{dlt}} + SS {{ss}} = {{total}} → {{rop}}",
+        "note": "ROP = ⌈DLT + SS⌉ (rounded up). Full calculation with the service level: product card."
+      }
     },
     "reorderPoint": {
       "title": "Set reorder point",

@@ -173,6 +173,32 @@ describe('ReplenishmentScreen', () => {
     expect(row.textContent).toContain('57,14 + SS 30,17'); // d × L/7 + SS, ROP rounds it up to 88
   });
 
+  it('ropExplanationRendersTheNumbers', async () => {
+    show({ status: 'ORDER_NOW' });
+    await screen.findAllByText('Filtr siatkowy 20 mm, 500 szt.');
+    const trigger = within(rowsOf()[0]!).getByRole('button', { name: 'Jak liczony jest punkt zamówienia' });
+    fireEvent.click(trigger);
+    const text = (await screen.findByTestId('rop-explanation')).textContent!;
+    expect(text).toContain('40 × 10 ÷ 7 = 57,14'); // demand over the lead time
+    expect(text).toContain('57,14 + SS 30,17 = 87,31 → 88');
+  });
+
+  it('changingFiltersClearsTheSelection', async () => {
+    show();
+    await screen.findAllByText('Filtr siatkowy 20 mm, 500 szt.');
+    fireEvent.click(within(rowsOf()[0]!).getByRole('checkbox'));
+    expect(await screen.findByRole('button', { name: /Utwórz zamówienia \(1/ })).toBeTruthy();
+    fireEvent.click(screen.getByTestId('status-tile-DEAD'));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Utwórz zamówienia' }) as HTMLButtonElement).disabled).toBe(true));
+  });
+
+  it('emptyStateOffersSettingsToo', async () => {
+    answer = list({ run: null, items: [], counts: {} });
+    show();
+    await screen.findByText('Prognoza nie była jeszcze liczona');
+    expect(screen.getByRole('button', { name: 'Ustawienia prognozy' })).toBeTruthy();
+  });
+
   it('selectionEnablesCreateOrders', async () => {
     show();
     await screen.findAllByText('Filtr siatkowy 20 mm, 500 szt.');

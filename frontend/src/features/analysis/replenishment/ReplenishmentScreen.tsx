@@ -20,6 +20,7 @@ import { Notice } from '@/components/feedback/Notice';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { toast } from '@/components/overlays/toast';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useCan } from '@/lib/access';
 import { formatDate, formatTime, formatMoney } from '@/lib/format';
 import { ListPage } from '@/patterns/ListPage';
@@ -48,6 +49,27 @@ const compact = (search: ReplenishmentSearch): ReplenishmentSearch =>
 const reasonOf = (item: ReplenishmentItem): string | null => item.wapeReason ?? (item.status === 'NO_HISTORY' ? 'NO_HISTORY' : item.status === 'DEAD' ? 'NO_DEMAND' : null);
 
 const dateTime = (iso: string) => `${formatDate(iso)} ${formatTime(iso)}`;
+
+/** `57,14 + SS 30,17` under the reorder point; opens the substitution with the real numbers (keyboard and touch reachable). */
+function RopExplanation({ item, dlt }: { item: ReplenishmentItem; dlt: number }) {
+  const { t } = useTranslation();
+  const ss = item.safetyStock ?? 0;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type='button' aria-label={t('analysis.replenishment.ropExplainLabel')} className='type-caption max-w-40 whitespace-normal rounded-sm text-right text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none' onClick={(e) => e.stopPropagation()}>
+          {t('analysis.replenishment.ropFormula', { dlt: qty(dlt), ss: qty(ss) })}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align='end' className='w-80 text-left' data-testid='rop-explanation'>
+        <p className='type-body-strong'>{t('analysis.replenishment.ropExplain.title')}</p>
+        <p className='type-body tabular-nums'>{t('analysis.replenishment.ropExplain.dlt', { d: qty(item.forecastWeekly), l: qty(item.leadTimeDays), dlt: qty(dlt) })}</p>
+        <p className='type-body tabular-nums'>{t('analysis.replenishment.ropExplain.sum', { dlt: qty(dlt), ss: qty(ss), total: qty(dlt + ss), rop: qty(item.reorderPoint) })}</p>
+        <p className='type-caption text-muted-foreground'>{t('analysis.replenishment.ropExplain.note')}</p>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 /** A caption under a number: wraps inside its cell (the table cells never wrap by themselves), carries the formula. */
 function Cap({ children, title }: { children: React.ReactNode; title?: string }) {
@@ -98,8 +120,16 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
     [all, search.status, search.supplierId, needle],
   );
   const filtered = Boolean(search.status || search.q || search.supplierId);
-  const selected = all.filter((i) => selection[i.productId]);
-  const change = (patch: Partial<ReplenishmentSearch>) => onSearchChange(compact({ ...search, ...patch }));
+  const selected = rows.filter((i) => selection[i.productId]);
+  // a selection never outlives the filter it was made under (hidden rows would still be ordered)
+  const change = (patch: Partial<ReplenishmentSearch>) => {
+    setSelection({});
+    onSearchChange(compact({ ...search, ...patch }));
+  };
+  const clearFilters = () => {
+    setSelection({});
+    onSearchChange({});
+  };
   const runError = runNow.error ? analysisErrorCopy(t, runNow.error) : null;
 
   const doRun = () =>
@@ -190,7 +220,11 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
             <span className='flex flex-col items-end text-right'>
               <span className='tabular-nums'>{qty(i.reorderPoint)}</span>
               <Cap>{t('analysis.replenishment.ropCurrent', { current: qty(i.currentRopTotal) })}</Cap>
-              {dlt !== null ? <Cap title={t('analysis.replenishment.ropFormulaHint')}>{t('analysis.replenishment.ropFormula', { dlt: qty(dlt), ss: qty(i.safetyStock) })}</Cap> : i.safetyStock !== null ? <Cap>{t('analysis.replenishment.ssOnly', { ss: qty(i.safetyStock) })}</Cap> : null}
+              {dlt !== null ? (
+                <RopExplanation item={i} dlt={dlt} />
+              ) : i.safetyStock !== null ? (
+                <Cap>{t('analysis.replenishment.ssOnly', { ss: qty(i.safetyStock) })}</Cap>
+              ) : null}
             </span>
           );
         },
@@ -396,6 +430,12 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
             ) : undefined
           }
         />
+        {canRun ? (
+          <Button variant='outline' className='mx-auto' onClick={() => setSettingsOpen(true)}>
+            <Settings2 aria-hidden />
+            {t('analysis.replenishment.settings')}
+          </Button>
+        ) : null}
         {dialogs}
       </div>
     );
@@ -451,7 +491,7 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
               }
               trailing={<DataTableColumnsMenu table={table} />}
               activeFilters={activeFilters}
-              onClearAll={() => onSearchChange({})}
+              onClearAll={() => clearFilters()}
               resultCount={filtered ? rows.length : undefined}
             />
           ),
@@ -469,7 +509,7 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
               icon={FileSearch}
               title={t('analysis.replenishment.filteredEmpty')}
               actions={
-                <Button variant='outline' onClick={() => onSearchChange({})}>
+                <Button variant='outline' onClick={() => clearFilters()}>
                   {t('analysis.replenishment.clearFilters')}
                 </Button>
               }
