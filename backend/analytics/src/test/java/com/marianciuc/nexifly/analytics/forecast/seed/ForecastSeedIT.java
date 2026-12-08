@@ -100,7 +100,7 @@ class ForecastSeedIT extends SeedItBase {
         assertThat(text("SELECT plan || '/' || features || '/' || version FROM company_entitlements WHERE company_id = ?",
                 AGRO)).isEqualTo("MAGAZYN_PRO/API,BIN_LOCATIONS,FORECAST/0");
         assertThat(text("SELECT plan || '/' || features || '/' || version FROM company_entitlements WHERE company_id = ?",
-                MEGA)).isEqualTo("MAGAZYN/BIN_LOCATIONS/0");
+                MEGA)).isEqualTo("MAGAZYN//0");
         assertThat(text("SELECT plan || '/' || features || '/' || version FROM company_entitlements WHERE company_id = ?",
                 BALTYK)).isEqualTo("START//0");
         assertThat(count("SELECT count(*) FROM forecast_settings WHERE company_id = ? AND service_level = 0.950 "

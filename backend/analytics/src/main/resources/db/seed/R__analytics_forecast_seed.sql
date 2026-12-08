@@ -33,6 +33,11 @@
 -- ROP 3 134, 4 500 in (3 134, 5 783]), OK RN-M-100 (SBA, d 60.6, ROP 195, position 570), OVERSTOCK CP-PRO-5 (SBA, LOW,
 -- d 17, threshold ~250 < 480), DEAD CP-FL-5, NO_HISTORY NO-50-1000, FS-23-500 SES_SEASONAL. The seasonal products carry
 -- 130 weeks, the others 104. Marketplace orders of other origin (k6, E2E) for the same offers add to the demand.
+-- On the live stand (2026-12-08) RN-M-100 shows ORDER_NOW, not OK: earlier E2E/k6 runs left 2190 units of real
+-- marketplace orders for its offer, which the forecast rightly counts (LUMPY, MA4, d 520). Accepted, stand data is not
+-- cleaned; OK is proven by the pinned-date ForecastSeedCalibrationIT. Stand statuses: FS-20-500 ORDER_NOW, TP-48-66
+-- ORDER_SOON, CP-PRO-5 OVERSTOCK, CP-FL-5 DEAD, NO-50-1000 NO_HISTORY, RN-M-100 ORDER_NOW, FS-23-500 OVERSTOCK,
+-- CP-ODT-10 ORDER_NOW.
 --
 -- Kafka retention measured on the stand (kafka-configs --describe, topic inventory-events): retention.ms = 604800000
 -- (7 days, broker default; the dev broker has no volume). WS-2 events are older, so replaying them cannot be relied on:
@@ -205,11 +210,12 @@ SELECT ('95100000-0000-0000-' || lpad(x.n::text, 4, '0') || '-' || lpad(x.r::tex
 FROM (SELECT f.*, (f.posted_local::date - f.lead_days)::timestamp AS order_local FROM fs_receipts f) x;
 
 -- ---------------------------------------------------------------------------------------- plans
+-- Plans and limits as in users application.yaml (nexlify.plans.plans): only MAGAZYN_PRO has features.
 -- version 0: a real CompanyEntitlementsChanged (version >= 1) replaces these rows and a restart never touches it back.
 INSERT INTO company_entitlements (company_id, plan, modules, features, max_warehouses, max_users,
                                   max_documents_per_month, version, updated_at)
 VALUES ('00000000-0000-0000-0000-000000000020', 'MAGAZYN_PRO', 'MARKET', 'API,BIN_LOCATIONS,FORECAST', NULL, 10, NULL, 0, now()),
-       ('00000000-0000-0000-0000-000000000030', 'MAGAZYN',     'MARKET', 'BIN_LOCATIONS',              NULL, 10, NULL, 0, now()),
+       ('00000000-0000-0000-0000-000000000030', 'MAGAZYN',     'MARKET', '',                           3,    3,  NULL, 0, now()),
        ('00000000-0000-0000-0000-000000000010', 'START',       'MARKET', '',                           1,    1,  50,   0, now())
 ON CONFLICT (company_id) DO UPDATE SET
     plan = EXCLUDED.plan, modules = EXCLUDED.modules, features = EXCLUDED.features,
