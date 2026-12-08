@@ -45,7 +45,7 @@ public class CarrierScopeResolver {
             }
             throw denied();
         }
-        boolean platformCompany = user.hasCapability("PLATFORM");
+        boolean platformCompany = user.hasCapability("PLATFORM") || company.equals(props.platformCarrierId());
         if (anyOf(user, FLEET_ROLES) && user.hasCapability("CARRY") && !platformCompany) {
             return partner(user, company);
         }

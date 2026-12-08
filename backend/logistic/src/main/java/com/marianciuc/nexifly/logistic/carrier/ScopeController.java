@@ -20,7 +20,7 @@ public class ScopeController {
     }
 
     @GetMapping
-    @PreAuthorize(Roles.FLEET + " or " + Roles.DRIVER)
+    @PreAuthorize(Roles.FLEET + " or " + Roles.SCOPE_DRIVER)
     public ScopeView get() {
         return scopes.view(resolver.forCaller());
     }

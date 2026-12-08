@@ -15,7 +15,10 @@ public final class Roles {
      */
     public static final String FLEET =
             "hasAnyRole('LOGISTICS_PLANNER','LOGISTICS_OPERATOR','HUB_OPERATOR','PLATFORM_ADMIN','FLEET_MANAGER','COMPANY_ADMIN')";
-    public static final String DRIVER = "hasAnyRole('DRIVER','FLEET_DRIVER')";
+    // Task 8 adds FLEET_DRIVER together with user_id binding (DriverService.currentDriver binds by e-mail until then).
+    public static final String DRIVER = "hasRole('DRIVER')";
+    /** Driver roles that may only read {@code GET /scope}. */
+    public static final String SCOPE_DRIVER = "hasAnyRole('DRIVER','FLEET_DRIVER')";
     /** Seller warehouse staff (dock slots, readiness). */
     public static final String WAREHOUSE =
             "hasAnyRole('WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR','COMPANY_ADMIN','SALES_MANAGER')";

@@ -133,6 +133,13 @@ class CarrierScopeResolverTest {
         assertDenied();
         caller(PLATFORM, "COMPANY_ADMIN", "PLATFORM");
         assertDenied();
+        // the platform company id alone is enough, without the PLATFORM capability in the token
+        caller(PLATFORM, "FLEET_MANAGER", "CARRY");
+        assertDenied();
+        caller(PLATFORM, "COMPANY_ADMIN", "CARRY");
+        assertDenied();
+        caller(PLATFORM, "COMPANY_ADMIN", "SELL");
+        assertDenied();
     }
 
     @Test
