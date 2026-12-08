@@ -99,4 +99,13 @@ class ArchitectureTest {
                     .and(not(HasName.Predicates.name(BASE + ".projection.Json"))))
             .allowEmptyShould(true)
             .because("WS-5 plan: forecast -> plan, projection.Json, commons");
+
+    /** WS-5: the forecast math is pure: no Spring, no JDBC, no Jackson (2 or 3). */
+    @ArchTest
+    static final ArchRule forecastDomainIsPure = noClasses()
+            .that().resideInAPackage(BASE + ".forecast.domain..")
+            .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "java.sql..", "javax.sql..",
+                    "com.fasterxml.jackson..", "tools.jackson..")
+            .allowEmptyShould(true)
+            .because("WS-5 plan: forecast.domain depends on no Spring, JDBC or Jackson");
 }
