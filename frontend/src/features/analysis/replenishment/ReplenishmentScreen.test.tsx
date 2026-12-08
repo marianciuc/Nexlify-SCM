@@ -169,7 +169,7 @@ describe('ReplenishmentScreen', () => {
     await screen.findAllByText('Filtr siatkowy 20 mm, 500 szt.');
     const row = rowsOf()[0]!;
     expect(row.textContent).toContain('S 168 − 60'); // §14.4: S − position = 108
-    expect(row.textContent).toContain('60 ÷ 40'); // cover
+    expect(row.textContent).not.toContain('60 ÷ 40'); // cover is hidden by default (1280 px), "Kolumny" shows it
     expect(row.textContent).toContain('57,14 + SS 30,17'); // d × L/7 + SS, ROP rounds it up to 88
   });
 

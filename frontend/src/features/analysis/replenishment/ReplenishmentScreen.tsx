@@ -84,6 +84,8 @@ function Cap({ children, title }: { children: React.ReactNode; title?: string })
 export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScreenProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // Cover, error and lead time are on the product card; hidden by default so the actions stay reachable at 1280 px ("Kolumny" brings them back).
+  const [visibility, setVisibility] = React.useState<Record<string, boolean>>({ cover: false, error: false, lead: false });
   // The plan is read first: `useHasForecast` is `true` while the subscription loads, which would fire one Pro request a
   // company without Magazyn Pro answers with 402. A failed subscription read lets the server decide (402 → upgrade dialog).
   const subscription = useSubscription();
@@ -153,7 +155,7 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
       col.accessor((r) => r.name, {
         id: 'product',
         header: t('analysis.replenishment.columns.product'),
-        meta: { label: t('analysis.replenishment.columns.product'), width: '210px', mobile: 'title' },
+        meta: { label: t('analysis.replenishment.columns.product'), width: '180px', mobile: 'title' },
         cell: ({ row }) => {
           const i = row.original;
           return (
@@ -175,7 +177,7 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
       col.accessor((r) => r.status, {
         id: 'status',
         header: t('analysis.replenishment.columns.status'),
-        meta: { label: t('analysis.replenishment.columns.status'), width: '170px', mobile: 'subtitle' },
+        meta: { label: t('analysis.replenishment.columns.status'), width: '150px', mobile: 'subtitle' },
         cell: ({ row }) => {
           const i = row.original;
           const threshold = i.excessQty !== null && i.available !== null ? i.available - i.excessQty : null;
@@ -199,7 +201,7 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
       col.accessor((r) => r.available ?? 0, {
         id: 'stock',
         header: t('analysis.replenishment.columns.stock'),
-        meta: { type: 'number', label: t('analysis.replenishment.columns.stock'), width: '112px' },
+        meta: { type: 'number', label: t('analysis.replenishment.columns.stock'), width: '90px' },
         cell: ({ row }) => (
           <span className='flex flex-col items-end text-right'>
             <span className='tabular-nums'>{qty(row.original.available)}</span>
@@ -210,7 +212,7 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
       col.accessor((r) => r.reorderPoint ?? 0, {
         id: 'rop',
         header: t('analysis.replenishment.columns.rop'),
-        meta: { type: 'number', label: t('analysis.replenishment.columns.rop'), width: '170px' },
+        meta: { type: 'number', label: t('analysis.replenishment.columns.rop'), width: '150px' },
         cell: ({ row }) => {
           const i = row.original;
           if (i.reorderPoint === null) return <Undefined reason={reasonOf(i)} />;
@@ -232,7 +234,7 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
       col.accessor((r) => r.suggestedQty ?? 0, {
         id: 'suggested',
         header: t('analysis.replenishment.columns.suggested'),
-        meta: { type: 'number', label: t('analysis.replenishment.columns.suggested'), width: '140px', mobile: 'trailing' },
+        meta: { type: 'number', label: t('analysis.replenishment.columns.suggested'), width: '120px', mobile: 'trailing' },
         cell: ({ row }) => {
           const i = row.original;
           if (i.suggestedQty === null) return <Undefined reason={reasonOf(i)} />;
@@ -267,7 +269,7 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
       col.accessor((r) => r.forecastWeekly ?? 0, {
         id: 'forecast',
         header: t('analysis.replenishment.columns.forecast'),
-        meta: { type: 'number', label: t('analysis.replenishment.columns.forecast'), width: '120px' },
+        meta: { type: 'number', label: t('analysis.replenishment.columns.forecast'), width: '110px' },
         cell: ({ row }) => {
           const i = row.original;
           if (i.forecastWeekly === null) return <Undefined reason={reasonOf(i)} />;
@@ -310,7 +312,7 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
       col.display({
         id: 'actions',
         header: '',
-        meta: { type: 'actions', width: '120px', mobile: 'hidden' },
+        meta: { type: 'actions', width: '110px', mobile: 'hidden' },
         enableHiding: false,
         cell: ({ row }) => {
           const i = row.original;
@@ -497,6 +499,8 @@ export function ReplenishmentScreen({ search, onSearchChange }: ReplenishmentScr
           ),
           label: t('analysis.replenishment.tableLabel'),
           columns,
+          columnVisibility: visibility,
+          onColumnVisibilityChange: setVisibility,
           data: rows,
           getRowId: (i) => i.productId,
           selectable: canPurchase,
