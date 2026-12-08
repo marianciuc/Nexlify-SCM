@@ -110,7 +110,8 @@ public class PurchaseDocumentListener implements TradeDocumentPort {
             written.add(facts.save(fact));
         }
         refresh(order, orderLines, mine);
-        events.directPurchaseReceived(doc, order.getNumber(), false, written);
+        events.directPurchaseReceived(doc, TradeEvents.OrderRef.purchase(order.getNumber(), order.getCpName(),
+                order.getOrderDate(), order.getSentAt(), order.getExpectedDate()), false, written);
     }
 
     @Override
@@ -130,7 +131,8 @@ public class PurchaseDocumentListener implements TradeDocumentPort {
             }
         }
         refresh(order, orderLines, mine);
-        events.directPurchaseReceived(doc, order.getNumber(), true, reversed);
+        events.directPurchaseReceived(doc, TradeEvents.OrderRef.purchase(order.getNumber(), order.getCpName(),
+                order.getOrderDate(), order.getSentAt(), order.getExpectedDate()), true, reversed);
     }
 
     /** Takes the order row; the last lock of the document transaction (see the class comment). */
