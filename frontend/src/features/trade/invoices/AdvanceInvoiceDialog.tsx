@@ -277,7 +277,7 @@ function AdvanceInvoiceDialogBody({ onOpenChange, salesOrderId, counterpartyId, 
 
         {effective === 'existing' ? (
           <Field label={t('trade.invoices.advance.paymentsLabel')} required error={submitted && moneyErrors.paymentId ? t(`trade.invoices.advance.errors.${moneyErrors.paymentId}`) : undefined}>
-            <>
+            <div>
             {loadingPayments ? (
               <p className='type-body text-muted-foreground'>{t('trade.invoices.advance.paymentsLoading')}</p>
             ) : payments.length === 0 ? (
@@ -299,7 +299,7 @@ function AdvanceInvoiceDialogBody({ onOpenChange, salesOrderId, counterpartyId, 
                 {t('trade.invoices.advance.paymentsCapped', { count: journal.data?.content.length ?? 0, total: journal.data?.totalElements ?? 0 })}
               </p>
             ) : null}
-            </>
+            </div>
           </Field>
         ) : null}
 

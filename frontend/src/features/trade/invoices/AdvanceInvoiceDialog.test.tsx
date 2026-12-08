@@ -105,6 +105,15 @@ describe('AdvanceInvoiceDialog', () => {
     await waitFor(() => expect(screen.queryByText(/Kwota przewyższa to/)).toBeNull());
   });
 
+  it('rendersWithoutReactWarnings', async () => {
+    // Field injects id/aria props into its only child: a Fragment there makes React log "Invalid prop `id` supplied to React.Fragment"
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    renderDialog();
+    await screen.findByRole('radio', { name: /PB\/2026\/00007/ });
+    expect(errors.mock.calls.map(c => String(c[0]))).toEqual([]);
+    errors.mockRestore();
+  });
+
   it('fromRegisteredPaymentListsUnallocatedPayments', async () => {
     renderDialog();
     // only the counterparty's posted IN payments with something left are asked for, and shown with their remainder
