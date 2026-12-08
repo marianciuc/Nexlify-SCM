@@ -49,6 +49,8 @@ export function StockHealthScreen({ search, onSearchChange }: StockHealthScreenP
   const { t } = useTranslation();
   const query = useStockHealth(search.deadDays);
   const data = query.data;
+  // the age column is one click away ("Kolumny"): with it the table does not fit 1280 px
+  const [visibility, setVisibility] = React.useState<Record<string, boolean>>({ age: false });
   const [days, setDays] = React.useState('');
   const [submitted, setSubmitted] = React.useState(false);
   const effectiveDays = data?.deadStockDays;
@@ -115,17 +117,17 @@ export function StockHealthScreen({ search, onSearchChange }: StockHealthScreenP
       col.accessor((r) => r.velocity13w, {
         id: 'velocity',
         header: t('analysis.stockHealth.columns.velocity'),
-        meta: { type: 'number', label: t('analysis.stockHealth.columns.velocity'), width: '230px' },
+        meta: { type: 'number', label: t('analysis.stockHealth.columns.velocity'), width: '150px' },
         cell: ({ row }) => (
           <span className='flex flex-col items-end text-right'>
             <span className='tabular-nums'>{qty(row.original.velocity13w)}</span>
-            <Cap className='whitespace-nowrap'>{t('analysis.stockHealth.velocity', { v4: qty(row.original.velocity4w), v52: qty(row.original.velocity52w) })}</Cap>
+            <Cap>{t('analysis.stockHealth.velocity', { v4: qty(row.original.velocity4w), v52: qty(row.original.velocity52w) })}</Cap>
             {row.original.trend === null ? (
               <Cap>
                 {t('analysis.stockHealth.columns.trend')}: <Undefined reason='NO_DEMAND' />
               </Cap>
             ) : (
-              <Cap className='whitespace-nowrap' title={t('analysis.stockHealth.trendFormula', { v4: qty(row.original.velocity4w), v13: qty(row.original.velocity13w) })}>
+              <Cap title={t('analysis.stockHealth.trendFormula', { v4: qty(row.original.velocity4w), v13: qty(row.original.velocity13w) })}>
                 {t('analysis.stockHealth.columns.trend')}: {signedPct(row.original.trend)} ({t('analysis.stockHealth.trendFormula', { v4: qty(row.original.velocity4w), v13: qty(row.original.velocity13w) })})
               </Cap>
             )}
@@ -255,6 +257,8 @@ export function StockHealthScreen({ search, onSearchChange }: StockHealthScreenP
         ),
         label: t('analysis.stockHealth.tableLabel'),
         columns,
+        columnVisibility: visibility,
+        onColumnVisibilityChange: setVisibility,
         data: rows,
         getRowId: (i) => i.productId,
         loading: query.isLoading,

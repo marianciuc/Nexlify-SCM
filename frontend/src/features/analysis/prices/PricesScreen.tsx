@@ -239,7 +239,7 @@ function CostsTab({ search, onSearchChange }: PricesScreenProps) {
       col.accessor((r) => r.name, {
         id: 'product',
         header: t('analysis.prices.columns.product'),
-        meta: { label: t('analysis.prices.columns.product'), width: '240px', mobile: 'title' },
+        meta: { label: t('analysis.prices.columns.product'), width: '210px', mobile: 'title' },
         cell: ({ row }) => (
           <span className='flex min-w-0 flex-col items-start'>
             <Link to='/supplier/inventory/analysis/products/$productId' params={{ productId: row.original.productId }} className='line-clamp-2 text-primary hover:underline' title={row.original.name}>
@@ -250,31 +250,33 @@ function CostsTab({ search, onSearchChange }: PricesScreenProps) {
           </span>
         ),
       }),
-      col.accessor((r) => r.soldQty, { id: 'qty', header: t('analysis.prices.costs.sold'), meta: { type: 'number', label: t('analysis.prices.costs.sold'), width: '100px' }, cell: ({ row }) => <span className='tabular-nums'>{qty(row.original.soldQty)}</span> }),
+      col.accessor((r) => r.soldQty, { id: 'qty', header: t('analysis.prices.costs.sold'), meta: { type: 'number', label: t('analysis.prices.costs.sold'), width: '90px' }, cell: ({ row }) => <span className='tabular-nums'>{qty(row.original.soldQty)}</span> }),
       col.accessor((r) => Number(r.revenueNet), {
         id: 'revenue',
         header: t('analysis.prices.costs.revenue'),
-        meta: { type: 'number', label: t('analysis.prices.costs.revenue'), width: '150px' },
+        meta: { type: 'number', label: t('analysis.prices.costs.revenue'), width: '140px' },
         cell: ({ row }) => (
           <span className='flex flex-col items-end text-right'>
             <span className='tabular-nums'>{money(row.original.revenueNet)}</span>
-            {row.original.costedRevenueNet !== row.original.revenueNet ? <Cap className='whitespace-nowrap'>{t('analysis.prices.costs.costedRevenue', { value: money(row.original.costedRevenueNet) })}</Cap> : null}
+            {row.original.costedRevenueNet !== row.original.revenueNet ? <Cap>{t('analysis.prices.costs.costedRevenue', { value: money(row.original.costedRevenueNet) })}</Cap> : null}
           </span>
         ),
       }),
-      col.accessor((r) => Number(r.costNet), { id: 'cost', header: t('analysis.prices.costs.cost'), meta: { type: 'number', label: t('analysis.prices.costs.cost'), width: '130px' }, cell: ({ row }) => <span className='tabular-nums'>{money(row.original.costNet)}</span> }),
-      col.accessor((r) => Number(r.marginNet), { id: 'margin', header: t('analysis.prices.costs.margin'), meta: { type: 'number', label: t('analysis.prices.costs.margin'), width: '130px' }, cell: ({ row }) => <span className='tabular-nums'>{money(row.original.marginNet)}</span> }),
-      col.accessor((r) => r.marginPct ?? -1, {
+      col.accessor((r) => Number(r.costNet), { id: 'cost', header: t('analysis.prices.costs.cost'), meta: { type: 'number', label: t('analysis.prices.costs.cost'), width: '120px' }, cell: ({ row }) => <span className='tabular-nums'>{money(row.original.costNet)}</span> }),
+      col.accessor((r) => Number(r.marginNet), { id: 'margin', header: t('analysis.prices.costs.margin'), meta: { type: 'number', label: t('analysis.prices.costs.margin'), width: '120px' }, cell: ({ row }) => <span className='tabular-nums'>{money(row.original.marginNet)}</span> }),
+      col.accessor((r) => r.marginPct ?? Number.NEGATIVE_INFINITY, {
         id: 'marginPct',
         header: t('analysis.prices.costs.marginPct'),
-        meta: { type: 'number', label: t('analysis.prices.costs.marginPct'), width: '230px' },
+        meta: { type: 'number', label: t('analysis.prices.costs.marginPct'), width: '170px' },
         cell: ({ row }) =>
           row.original.marginPct === null ? (
-            <Undefined reason='NO_COSTED_REVENUE' />
+            <span className='block text-right'>
+              <Undefined reason='NO_COSTED_REVENUE' />
+            </span>
           ) : (
             <span className='flex flex-col items-end text-right'>
               <span className='tabular-nums font-medium'>{pct(row.original.marginPct)}</span>
-              <Cap className='whitespace-nowrap'>{t('analysis.prices.costs.marginFormula', { margin: money(row.original.marginNet), base: money(row.original.costedRevenueNet) })}</Cap>
+              <Cap>{t('analysis.prices.costs.marginFormula', { margin: money(row.original.marginNet), base: money(row.original.costedRevenueNet) })}</Cap>
             </span>
           ),
       }),

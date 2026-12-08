@@ -398,7 +398,8 @@
         "noneHint": "At least 104 weeks of sales are needed to detect seasonality.",
         "indices": "Seasonal index by month",
         "years": "Monthly demand across the years",
-        "formula": "Highest ÷ lowest index = {{max}} ÷ {{min}} = {{ratio}}. From {{threshold}} seasonality is strong, provided the seasonal model won the check on history."
+        "formula": "Highest ÷ lowest index = {{max}} ÷ {{min}} = {{ratio}}. From {{threshold}} seasonality is strong, provided the seasonal model won the check on history.",
+        "NONE_VISIBLE": "Seasonality is visible in the data (×{{ratio}}), but the seasonal model did not win the check — the forecast does not use it"
       },
       "reorder": {
         "title": "Reorder point",
@@ -594,17 +595,17 @@
         },
         "tableLabel": "Costs and margin by product",
         "empty": "No sales in this period",
-        "sold": "Sold",
-        "revenue": "Net revenue",
+        "sold": "Qty",
+        "revenue": "Revenue",
         "costedRevenue": "with a cost: {{value}}",
         "cost": "Cost",
         "margin": "Margin",
-        "marginPct": "Margin % (of revenue with a cost)",
+        "marginPct": "Margin %",
         "marginFormula": "{{margin}} ÷ {{base}}",
         "withoutCost": "No cost",
         "linesWithoutCost_one": "lines without a cost: {{count}}",
         "linesWithoutCost_other": "lines without a cost: {{count}}",
-        "note": "Margin % is taken over the revenue of the lines that have a cost. Lines without a cost are not in the margin, their number is given separately."
+        "note": "Net amounts. Margin % is taken over the revenue of the lines that have a cost. Lines without a cost are not in the margin, their number is given separately."
       },
       "changeFormulaNote": "Change = last price ÷ price of the previous delivery − 1."
     }

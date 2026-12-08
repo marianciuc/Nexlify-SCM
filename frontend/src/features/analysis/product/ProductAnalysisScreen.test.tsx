@@ -15,6 +15,8 @@ import { ProductAnalysisScreen } from './ProductAnalysisScreen';
 
 vi.setConfig({ testTimeout: 20_000 });
 const forecast = vi.hoisted(() => ({ enabled: true }));
+const crumb = vi.hoisted(() => ({ labels: [] as (string | undefined)[] }));
+vi.mock('@/components/navigation/crumb-label', () => ({ useCrumbLabel: (label: string | undefined) => void crumb.labels.push(label) }));
 vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => false }));
 vi.mock('@/api/company', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api/company')>()), useHasFeature: () => forecast.enabled, useSubscription: () => ({ isPending: false }) }));
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -36,6 +38,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   forecast.enabled = true;
+  crumb.labels = [];
   detail = base;
   changes = [];
   signIn(['COMPANY_ADMIN']);
@@ -95,6 +98,13 @@ describe('ProductAnalysisScreen', () => {
     expect(within(table).getAllByLabelText(/Metoda nie pasuje do tego rodzaju popytu/).length).toBeGreaterThan(0);
   });
 
+  it('breadcrumbShowsTheProductNameNotTheId', async () => {
+    show();
+    await screen.findByTestId('block-forecast');
+    expect(crumb.labels.at(-1)).toBe(base.item.name);
+    expect(crumb.labels.every((l) => l === undefined || l === base.item.name)).toBe(true);
+  });
+
   it('seasonalityLabels', async () => {
     const seasonal = (strength: 'STRONG' | 'WEAK' | 'NONE', reason: string | null) => withItem({ method: 'SES_SEASONAL' }, { seasonality: { ...replenishmentDetailFixture('prd-tp-48-66').seasonality!, strength, reason } });
     detail = seasonal('STRONG', null);
@@ -106,6 +116,17 @@ describe('ProductAnalysisScreen', () => {
     const second = show();
     await waitFor(() => expect(screen.getByTestId('seasonality-label').textContent).toBe('Sezonowość: słaba'));
     second.unmount();
+    second.unmount();
+    // visible in the data (max ÷ min ≥ 1,5) but the seasonal model lost the check: say so, do not claim "not detected"
+    const visible = replenishmentDetailFixture('prd-tp-48-66').seasonality!;
+    detail = withItem({}, { seasonality: { ...visible, indices: [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.5], strength: 'NONE', reason: null } });
+    const third = show();
+    await waitFor(() => expect(screen.getByTestId('seasonality-label').textContent).toBe('Sezonowość widoczna w danych (×3,00), ale model sezonowy nie wygrał sprawdzenia — prognoza jej nie uwzględnia'));
+    third.unmount();
+    detail = withItem({}, { seasonality: { ...visible, indices: [1.1, 1, 0.9, 1, 1, 1, 1, 1, 1, 1, 1, 1], strength: 'NONE', reason: null } });
+    const fourth = show();
+    await waitFor(() => expect(screen.getByTestId('seasonality-label').textContent).toBe('Sezonowość: nie wykryto'));
+    fourth.unmount();
     detail = withItem({}, { seasonality: { indices: [], strength: 'NONE', reason: 'SHORT_HISTORY', years: [] } });
     show();
     await waitFor(() => expect(screen.getByTestId('seasonality-label').textContent).toBe('Sezonowość: nie wykryto (za krótka historia, potrzeba 2 lat)'));

@@ -2462,6 +2462,7 @@ export interface TranslationKeys_Analysis_Product_Seasonality {
   indices: string;
   years: string;
   formula: string;
+  NONE_VISIBLE: string;
 }
 
 export interface TranslationKeys_Analysis_Product_Reorder_None {
@@ -19100,6 +19101,7 @@ export type TranslationPath =
   | 'analysis.product.seasonality.indices'
   | 'analysis.product.seasonality.years'
   | 'analysis.product.seasonality.formula'
+  | 'analysis.product.seasonality.NONE_VISIBLE'
   | 'analysis.product.reorder.title'
   | 'analysis.product.reorder.description'
   | 'analysis.product.reorder.none.title'

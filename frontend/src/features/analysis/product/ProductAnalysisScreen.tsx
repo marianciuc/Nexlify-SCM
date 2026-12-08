@@ -9,6 +9,7 @@ import { useProductQuery } from '@/api/warehouse/products';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { cn } from '@/lib/utils';
 
@@ -44,6 +45,8 @@ export function ProductAnalysisScreen({ productId }: { productId: string }) {
   const lockedByServer = detailQuery.isError && isApiError(detailQuery.error) && detailQuery.error.status === 402;
   const locked = planKnown && (!hasForecast || lockedByServer);
 
+  // the breadcrumb: the name (else the SKU) once known, the id until then
+  useCrumbLabel(detail?.item.name ?? product.data?.name ?? detail?.item.sku ?? product.data?.sku);
   const name = detail?.item.name ?? product.data?.name ?? t('analysis.screens.product.title');
   const sku = detail?.item.sku ?? product.data?.sku;
   const unit = detail?.item.unit ?? product.data?.baseUnitLabel ?? 'szt.';

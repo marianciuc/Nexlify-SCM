@@ -97,6 +97,21 @@ describe('PricesScreen', () => {
     expect(document.body.textContent).not.toMatch(/NaN|undefined|Infinity/);
   });
 
+  it('nullMarginRowShowsADashWithItsReason', async () => {
+    calls = stubFetch((call) =>
+      call.url.includes('/analytics/costs')
+        ? json(200, { ...costsFixture(), items: [{ ...costsFixture().items[0]!, channel: 'ALL', revenueNet: '500.00', costedRevenueNet: '0.00', costNet: '0.00', marginNet: '0.00', marginPct: null, linesWithoutCost: 2 }] })
+        : undefined,
+    );
+    show({ tab: 'costs' });
+    const table = await screen.findByRole('table', { name: 'Koszty i marża według produktów' });
+    await waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(1));
+    const hint = within(within(table).getAllByRole('row')[1]!).getByLabelText(/Brak sprzedaży z znanym kosztem/);
+    expect(hint.textContent).toBe('—');
+    expect(hint.closest('span.block')?.className).toContain('text-right');
+    expect(table.textContent).not.toMatch(/NaN|undefined|Infinity/);
+  });
+
   it('costsShowLinesWithoutCost', async () => {
     show({ tab: 'costs' });
     const table = await screen.findByRole('table', { name: 'Koszty i marża według produktów' });

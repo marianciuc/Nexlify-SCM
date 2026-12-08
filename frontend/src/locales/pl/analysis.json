@@ -416,7 +416,8 @@
         "noneHint": "Do wykrycia sezonowości potrzeba co najmniej 104 tygodni sprzedaży.",
         "indices": "Indeks sezonowy według miesiąca",
         "years": "Miesięczny popyt w kolejnych latach",
-        "formula": "Najwyższy ÷ najniższy indeks = {{max}} ÷ {{min}} = {{ratio}}. Od {{threshold}} sezonowość jest wyraźna, o ile model sezonowy wygrał sprawdzenie na historii."
+        "formula": "Najwyższy ÷ najniższy indeks = {{max}} ÷ {{min}} = {{ratio}}. Od {{threshold}} sezonowość jest wyraźna, o ile model sezonowy wygrał sprawdzenie na historii.",
+        "NONE_VISIBLE": "Sezonowość widoczna w danych (×{{ratio}}), ale model sezonowy nie wygrał sprawdzenia — prognoza jej nie uwzględnia"
       },
       "reorder": {
         "title": "Punkt zamówienia",
@@ -616,19 +617,19 @@
         },
         "tableLabel": "Koszty i marża według produktów",
         "empty": "Brak sprzedaży w tym okresie",
-        "sold": "Sprzedano",
-        "revenue": "Przychód netto",
+        "sold": "Szt.",
+        "revenue": "Przychód",
         "costedRevenue": "z kosztem: {{value}}",
         "cost": "Koszt",
         "margin": "Marża",
-        "marginPct": "Marża % (od przychodu z kosztem)",
+        "marginPct": "Marża %",
         "marginFormula": "{{margin}} ÷ {{base}}",
         "withoutCost": "Bez kosztu",
         "linesWithoutCost_one": "linie bez kosztu: {{count}}",
         "linesWithoutCost_few": "linie bez kosztu: {{count}}",
         "linesWithoutCost_many": "linie bez kosztu: {{count}}",
         "linesWithoutCost_other": "linie bez kosztu: {{count}}",
-        "note": "Marża % liczona od przychodu z liniami, które mają koszt. Linie bez kosztu nie wchodzą do marży, ich liczba jest podana osobno."
+        "note": "Kwoty netto. Marża % liczona od przychodu z liniami, które mają koszt. Linie bez kosztu nie wchodzą do marży, ich liczba jest podana osobno."
       },
       "changeFormulaNote": "Zmiana = ostatnia cena ÷ cena poprzedniej dostawy − 1."
     }

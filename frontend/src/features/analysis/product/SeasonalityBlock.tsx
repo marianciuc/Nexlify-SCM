@@ -15,12 +15,16 @@ export function SeasonalityBlock({ detail }: { detail: ReplenishmentDetail }) {
   const { t } = useTranslation();
   const s = detail.seasonality;
   const months = MONTHS.map((m) => formatMonthName(`2026-${String(m + 1).padStart(2, '0')}`, 'short'));
-  const label = !s || s.strength === 'NONE' ? t('analysis.product.seasonality.NONE', { reason: s?.reason === 'SHORT_HISTORY' ? t('analysis.product.seasonality.shortHistory') : '' }) : t(`analysis.product.seasonality.${s.strength}`);
+  const label0 = !s || s.strength === 'NONE' ? t('analysis.product.seasonality.NONE', { reason: s?.reason === 'SHORT_HISTORY' ? t('analysis.product.seasonality.shortHistory') : '' }) : t(`analysis.product.seasonality.${s.strength}`);
   const known = (s?.indices ?? []).filter((v): v is number => typeof v === 'number');
   const max = known.length ? Math.max(...known) : null;
   const min = known.length ? Math.min(...known) : null;
   const ratio = max !== null && min !== null && min > 0 ? max / min : null;
   const two = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const label =
+    s && s.strength === 'NONE' && s.reason !== 'SHORT_HISTORY' && ratio !== null && ratio >= STRONG_RATIO
+      ? t('analysis.product.seasonality.NONE_VISIBLE', { ratio: formatNumber(ratio, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
+      : label0;
   const shown = s !== null && known.length > 0;
   return (
     <Block id='seasonality' title={t('analysis.product.seasonality.title')} description={t('analysis.product.seasonality.description')}>
