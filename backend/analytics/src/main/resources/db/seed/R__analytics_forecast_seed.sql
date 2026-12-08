@@ -1,6 +1,6 @@
 -- DEV ONLY (profile `local`), WS-5 "Analytics and forecast": 104 weeks (130 for the two seasonal products) of direct sales and receipts of the eight
--- Agro-Pol demo products (…020), a year of marketplace orders for two of them, and the plan rows that show the forecast
--- on Agro-Pol (MAGAZYN_PRO) and its lock on Mega-Trade (MAGAZYN) and Hurtownia Bałtyk (START). No forecast run is
+-- Agro-Pol demo products (…020), a year of marketplace orders for two of them, and the Pro plan row of Agro-Pol
+-- (no plan is invented for other companies, see "plans" below). No forecast run is
 -- seeded: the first one is made by the nightly job or by the button (E2E e16 presses it).
 --
 -- Repeatable and deterministic: no random(); every quantity is a function of the product and of the week index. Dates
@@ -8,8 +8,9 @@
 -- test pins "today" with `SET nexlify.seed_today = '2026-12-07'` on the connection that runs this file.
 --
 -- Touches only its own rows: documents 95000000-… (WZ) and 95100000-… (PZ), purchase orders 95300000-…, marketplace
--- orders a5000000-…, and - inserted when absent, never overwritten - the entitlement rows of the three demo companies
--- while their version is still 0 (the first real CompanyEntitlementsChanged wins) and the default settings of Agro-Pol.
+-- orders a5000000-…, and - inserted when absent, never overwritten - the entitlement row of Agro-Pol
+-- while its version is still 0 (the first real CompanyEntitlementsChanged wins; two stale rows of an older version of
+-- this seed are repaired) and the default settings of Agro-Pol.
 --
 -- Calibration (decision 4 of the plan). The six required statuses sit on non-seasonal products, so they hold in every
 -- month; the seasonal FS-23-500 and CP-ODT-10 take whatever the season gives. "available" is what the Agro-Pol stand
@@ -210,18 +211,25 @@ SELECT ('95100000-0000-0000-' || lpad(x.n::text, 4, '0') || '-' || lpad(x.r::tex
 FROM (SELECT f.*, (f.posted_local::date - f.lead_days)::timestamp AS order_local FROM fs_receipts f) x;
 
 -- ---------------------------------------------------------------------------------------- plans
--- Plans and limits as in users application.yaml (nexlify.plans.plans): only MAGAZYN_PRO has features.
--- version 0: a real CompanyEntitlementsChanged (version >= 1) replaces these rows and a restart never touches it back.
+-- Analytics never invents a plan: users subscribes every demo company to MAGAZYN_PRO (R__users_demo_seed, V13) and the
+-- V5 backfill gives the SELL companies the same, version 0; a real CompanyEntitlementsChanged (version >= 1) wins.
+-- This seed only makes sure Agro-Pol (the owner of the demo history) has the Pro row, and repairs rows an earlier
+-- version of this seed wrote for Mega-Trade (MAGAZYN) and Hurtownia Baltyk (START): version 0 and not Pro -> Pro.
+-- The lock screen is demonstrated by a real plan change through the WS-0 API, not by seed data.
 INSERT INTO company_entitlements (company_id, plan, modules, features, max_warehouses, max_users,
                                   max_documents_per_month, version, updated_at)
-VALUES ('00000000-0000-0000-0000-000000000020', 'MAGAZYN_PRO', 'MARKET', 'API,BIN_LOCATIONS,FORECAST', NULL, 10, NULL, 0, now()),
-       ('00000000-0000-0000-0000-000000000030', 'MAGAZYN',     'MARKET', '',                           3,    3,  NULL, 0, now()),
-       ('00000000-0000-0000-0000-000000000010', 'START',       'MARKET', '',                           1,    1,  50,   0, now())
+VALUES ('00000000-0000-0000-0000-000000000020', 'MAGAZYN_PRO', 'MARKET', 'API,BIN_LOCATIONS,FORECAST', NULL, 10, NULL, 0, now())
 ON CONFLICT (company_id) DO UPDATE SET
     plan = EXCLUDED.plan, modules = EXCLUDED.modules, features = EXCLUDED.features,
     max_warehouses = EXCLUDED.max_warehouses, max_users = EXCLUDED.max_users,
     max_documents_per_month = EXCLUDED.max_documents_per_month, updated_at = EXCLUDED.updated_at
 WHERE company_entitlements.version = 0;
+
+UPDATE company_entitlements
+SET plan = 'MAGAZYN_PRO', modules = 'MARKET', features = 'API,BIN_LOCATIONS,FORECAST', max_warehouses = NULL,
+    max_users = 10, max_documents_per_month = NULL, updated_at = now()
+WHERE company_id IN ('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000030')
+  AND version = 0 AND plan <> 'MAGAZYN_PRO';
 
 INSERT INTO forecast_settings (company_id, updated_at)
 VALUES ('00000000-0000-0000-0000-000000000020', now())

@@ -99,15 +99,33 @@ class ForecastSeedIT extends SeedItBase {
 
         assertThat(text("SELECT plan || '/' || features || '/' || version FROM company_entitlements WHERE company_id = ?",
                 AGRO)).isEqualTo("MAGAZYN_PRO/API,BIN_LOCATIONS,FORECAST/0");
-        assertThat(text("SELECT plan || '/' || features || '/' || version FROM company_entitlements WHERE company_id = ?",
-                MEGA)).isEqualTo("MAGAZYN//0");
-        assertThat(text("SELECT plan || '/' || features || '/' || version FROM company_entitlements WHERE company_id = ?",
-                BALTYK)).isEqualTo("START//0");
+        assertThat(count("SELECT count(*) FROM company_entitlements")).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM forecast_settings WHERE company_id = ? AND service_level = 0.950 "
                 + "AND review_weeks = 2 AND overstock_weeks = 12 AND dead_stock_days = 90 "
                 + "AND default_lead_time_days = 14 AND version = 0", AGRO)).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM forecast_settings")).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM forecast_runs")).isZero();
+    }
+
+    @Test
+    void staleMagazynRowsOfAnOlderSeedAreRepairedAndRealEventsWin() {
+        for (UUID c : new UUID[] {MEGA, BALTYK}) {
+            jdbc.update("""
+                    INSERT INTO company_entitlements (company_id, plan, modules, features, version, updated_at)
+                    VALUES (?, 'MAGAZYN', 'MARKET', '', 0, now())""", c);
+        }
+        jdbc.update("""
+                INSERT INTO company_entitlements (company_id, plan, modules, features, version, updated_at)
+                VALUES (?, 'START', '', '', 3, now())""", B);
+
+        applySeed(TODAY);
+
+        for (UUID c : new UUID[] {MEGA, BALTYK}) {
+            assertThat(text("SELECT plan || '/' || features || '/' || version FROM company_entitlements "
+                    + "WHERE company_id = ?", c)).isEqualTo("MAGAZYN_PRO/API,BIN_LOCATIONS,FORECAST/0");
+        }
+        assertThat(text("SELECT plan || '/' || version FROM company_entitlements WHERE company_id = ?", B))
+                .isEqualTo("START/3");
     }
 
     @Test
