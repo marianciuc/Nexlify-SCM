@@ -131,7 +131,8 @@ public class FleetService {
 
     @Transactional(readOnly = true)
     public OpsDtos.VehicleDetail vehicle(String slug) {
-        VehicleEn v = vehicles.findByCarrierCompanyIdAndSlug(carrier(), slug).filter(x -> x.getCarrierCompanyId().equals(carrier()))
+        VehicleEn v = vehicles.findByCarrierCompanyIdAndSlug(carrier(), slug)
+                .filter(x -> x.getCarrierCompanyId().equals(carrier()))
                 .orElseThrow(() -> LogisticsErrors.notFound("Vehicle " + slug));
         VehicleTypeEn type = types.findById(v.getTypeCode()).orElseThrow();
         LocalDate today = TimeSupport.today(clock);
@@ -172,11 +173,13 @@ public class FleetService {
                 .orElseThrow(() -> LogisticsErrors.unprocessable("DEPOT_UNKNOWN", input.depot()));
         String slug = VehicleEn.slugOf(plate);
         Optional<VehicleEn> previous = id == null ? Optional.empty()
-                : vehicles.findByCarrierCompanyIdAndSlug(carrier(), id).filter(x -> x.getCarrierCompanyId().equals(carrier()));
+                : vehicles.findByCarrierCompanyIdAndSlug(carrier(), id)
+                        .filter(x -> x.getCarrierCompanyId().equals(carrier()));
         if (id != null && previous.isEmpty()) {
             throw LogisticsErrors.notFound("Vehicle " + id);
         }
-        vehicles.findByCarrierCompanyIdAndSlug(carrier(), slug).filter(other -> previous.map(p -> !p.getId().equals(other.getId())).orElse(true))
+        vehicles.findByCarrierCompanyIdAndSlug(carrier(), slug)
+                .filter(other -> previous.map(p -> !p.getId().equals(other.getId())).orElse(true))
                 .ifPresent(c -> {
                     throw LogisticsErrors.conflict("PLATE_TAKEN", plate);
                 });

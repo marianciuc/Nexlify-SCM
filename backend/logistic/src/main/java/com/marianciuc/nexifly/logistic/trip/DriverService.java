@@ -135,7 +135,9 @@ public class DriverService {
             return byUser.get();
         }
         if (email != null && !email.isBlank()) {
-            Optional<DriverEn> byEmail = drivers.findByCarrierCompanyIdAndEmailIgnoreCase(props.platformCarrierId(), email.trim()); // WS6-T3
+            // WS6-T3
+            Optional<DriverEn> byEmail = drivers.findByCarrierCompanyIdAndEmailIgnoreCase(
+                    props.platformCarrierId(), email.trim());
             if (byEmail.isPresent() && byEmail.get().getUserId() == null) {
                 DriverEn d = byEmail.get();
                 d.setUserId(userId);

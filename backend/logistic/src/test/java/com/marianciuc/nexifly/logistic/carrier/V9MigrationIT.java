@@ -71,7 +71,6 @@ class V9MigrationIT {
         jdbc.update("""
                 INSERT INTO transport_documents (id, number, kind, trip_id, status) VALUES (?, 'CMR/2026/12/0001', 'CMR', ?, 'ISSUED')""",
                 UUID.randomUUID(), tripId);
-        jdbc.execute("SELECT 1");
         migrateTo9(jdbc);
         assertThat(jdbc.queryForObject("SELECT carrier_company_id FROM transport_documents", UUID.class)).isEqualTo(PLATFORM);
         assertThat(jdbc.queryForObject("""

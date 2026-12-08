@@ -24,6 +24,8 @@ ALTER TABLE vehicles ADD CONSTRAINT vehicles_status_check CHECK (status IN ('AVA
 
 ALTER TABLE drivers DROP CONSTRAINT IF EXISTS drivers_slug_key, DROP CONSTRAINT IF EXISTS drivers_email_key;
 ALTER TABLE drivers ADD CONSTRAINT uq_drivers_carrier_slug UNIQUE (carrier_company_id, slug);
+-- e-mails are compared case-insensitively from now on; normalise stored ones so the index cannot fail on old data
+UPDATE drivers SET email = lower(email) WHERE email <> lower(email);
 CREATE UNIQUE INDEX uq_drivers_carrier_email ON drivers (carrier_company_id, lower(email));
 ALTER TABLE drivers DROP CONSTRAINT IF EXISTS drivers_status_check;
 ALTER TABLE drivers ADD CONSTRAINT drivers_status_check CHECK (status IN ('ACTIVE', 'INVITED', 'INACTIVE')),

@@ -629,7 +629,9 @@ public class PlanningRunWorker {
             DistanceMatrix m = p.matrices().get(type.getProfile());
             TripEn trip = new TripEn();
             trip.setId(UUID.randomUUID());
-            trip.setNumber(String.format("TR-%04d", sequences.next(CarrierScope.platformSystem(props), "TR", 420))); // WS6-T3
+            // WS6-T3
+            long tripSerial = sequences.next(CarrierScope.platformSystem(props), "TR", 420);
+            trip.setNumber(String.format("TR-%04d", tripSerial));
             trip.setCarrierCompanyId(run.getCarrierCompanyId());
             trip.setRunId(runId);
             trip.setTripDate(p.date());

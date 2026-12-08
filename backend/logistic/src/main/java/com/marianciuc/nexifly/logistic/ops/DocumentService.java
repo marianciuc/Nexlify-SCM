@@ -77,7 +77,9 @@ public class DocumentService {
         String key = String.format("%s/%d/%02d", prefix, trip.getTripDate().getYear(), trip.getTripDate().getMonthValue());
         TransportDocumentEn doc = new TransportDocumentEn();
         doc.setId(UUID.randomUUID());
-        doc.setNumber(key + "/" + String.format("%04d", sequences.next(CarrierScope.platformSystem(props), key, 300))); // WS6-T3
+        // WS6-T3
+        long serial = sequences.next(CarrierScope.platformSystem(props), key, 300);
+        doc.setNumber(key + "/" + String.format("%04d", serial));
         doc.setCarrierCompanyId(trip.getCarrierCompanyId());
         doc.setKind(kind);
         doc.setTripId(trip.getId());
@@ -128,7 +130,8 @@ public class DocumentService {
             scope = trips.findByCarrierCompanyIdAndStatusNotOrderByTripDateDescNumberAsc(props.platformCarrierId(),
                     TripStatus.DRAFT);
         } else {
-            scope = trips.findByCarrierCompanyIdAndNumber(props.platformCarrierId(), tripNumber).map(List::of)   // WS6-T3
+            // WS6-T3
+            scope = trips.findByCarrierCompanyIdAndNumber(props.platformCarrierId(), tripNumber).map(List::of)
                     .orElse(List.of());
         }
         Map<UUID, TripEn> byId = new LinkedHashMap<>();

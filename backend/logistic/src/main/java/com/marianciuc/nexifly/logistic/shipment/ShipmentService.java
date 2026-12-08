@@ -332,7 +332,9 @@ public class ShipmentService {
 
     public String nextNumber(LocalDate date) {
         String prefix = String.format("DST/%d/%02d", date.getYear(), date.getMonthValue());
-        return prefix + "/" + String.format("%04d", sequences.next(CarrierScope.platformSystem(props), prefix, 100)); // WS6-T3
+        // WS6-T3
+        long serial = sequences.next(CarrierScope.platformSystem(props), prefix, 100);
+        return prefix + "/" + String.format("%04d", serial);
     }
 
     private GeoPoint sellerFallback(UUID sellerCompanyId) {

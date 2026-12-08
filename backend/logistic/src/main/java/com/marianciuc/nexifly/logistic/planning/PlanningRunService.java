@@ -325,7 +325,8 @@ public class PlanningRunService {
         // Not planned: back in the pool with priority (vault 21 §6).
         PlanningDtos.PlanningRun view = views.run(run);
         List<String> unassignedNumbers = view.unassigned().stream().map(PlanningDtos.UnassignedShipment::number).toList();
-        unassignedNumbers.forEach(n -> shipments.findByCarrierCompanyIdAndNumber(run.getCarrierCompanyId(), n).ifPresent(s -> s.setCarryOver(s.getCarryOver() + 1)));
+        unassignedNumbers.forEach(n -> shipments.findByCarrierCompanyIdAndNumber(run.getCarrierCompanyId(), n)
+                .ifPresent(s -> s.setCarryOver(s.getCarryOver() + 1)));
 
         BigDecimal savings = TariffCalculator.savings(run.getSoloCost(), run.getPlanCost());
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -386,7 +387,8 @@ public class PlanningRunService {
     // ------------------------------------------------------------------------------------------- trips
 
     public TripEn trip(String number) {
-        return trips.findByCarrierCompanyIdAndNumber(carrier(), number).filter(t -> t.getCarrierCompanyId().equals(carrier()))
+        return trips.findByCarrierCompanyIdAndNumber(carrier(), number)
+                .filter(t -> t.getCarrierCompanyId().equals(carrier()))
                 .orElseThrow(() -> LogisticsErrors.notFound("Trip " + number));
     }
 
@@ -415,7 +417,8 @@ public class PlanningRunService {
             throw LogisticsErrors.conflict("TRIP_NOT_ASSIGNABLE", trip.getStatus().name());
         }
         String plate = input.plate().trim().toUpperCase().replaceAll("\\s+", " ");
-        VehicleEn vehicle = vehicles.findByCarrierCompanyIdAndPlate(carrier(), plate).filter(v -> v.getCarrierCompanyId().equals(carrier()))
+        VehicleEn vehicle = vehicles.findByCarrierCompanyIdAndPlate(carrier(), plate)
+                .filter(v -> v.getCarrierCompanyId().equals(carrier()))
                 .orElseThrow(() -> LogisticsErrors.notFound("Vehicle " + plate));
         trips.findByCarrierCompanyIdAndTripDateAndStatusIn(carrier(), trip.getTripDate(), ACTIVE_TRIPS).stream()
                 .filter(t -> !t.getId().equals(trip.getId()) && vehicle.getId().equals(t.getVehicleId()))

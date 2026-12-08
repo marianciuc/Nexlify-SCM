@@ -143,7 +143,8 @@ public class DockService {
     }
 
     private String freeDock(UUID warehouseId, LocalDate date, Instant start, Instant end, int dockCount) {
-        List<DockSlotEn> sameDay = slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(props.platformCarrierId(), date)
+        List<DockSlotEn> sameDay = slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(
+                props.platformCarrierId(), date)
                 .stream().filter(s -> Objects.equals(s.getWarehouseId(), warehouseId)
                         && s.getStatus() != DockSlotStatus.CANCELLED).toList();
         for (int i = 1; i <= Math.max(1, dockCount); i++) {
@@ -171,7 +172,8 @@ public class DockService {
     @Transactional(readOnly = true)
     public OpsDtos.DockBoard board(LocalDate requested) {
         LocalDate date = requested != null ? requested : boardDate();
-        List<DockSlotEn> day = slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(props.platformCarrierId(), date);
+        List<DockSlotEn> day = slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(
+                props.platformCarrierId(), date);
         List<String> docks = day.stream().map(DockSlotEn::getDock).distinct().sorted().toList();
         if (docks.isEmpty()) {
             docks = List.of("Rampa 1", "Rampa 2", "Rampa 3", "Rampa 4");
@@ -189,8 +191,10 @@ public class DockService {
 
     private LocalDate boardDate() {
         LocalDate today = TimeSupport.today(clock);
-        return slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(props.platformCarrierId(), today.plusDays(1)).isEmpty()
-                && !slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(props.platformCarrierId(), today).isEmpty()
+        return slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(
+                props.platformCarrierId(), today.plusDays(1)).isEmpty()
+                && !slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(
+                props.platformCarrierId(), today).isEmpty()
                 ? today : today.plusDays(1);
     }
 
@@ -199,7 +203,8 @@ public class DockService {
     public OpsDtos.DockReminderResult remind(LocalDate requested) {
         LocalDate date = requested != null ? requested : boardDate();
         Instant now = clock.instant();
-        List<DockSlotEn> pending = slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(props.platformCarrierId(), date)
+        List<DockSlotEn> pending = slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(
+                props.platformCarrierId(), date)
                 .stream().filter(s -> s.getStatus() == DockSlotStatus.PROPOSED).toList();
         Map<UUID, String> tripNumbers = tripNumbers(pending);
         List<String> infeasible = pending.stream().filter(DockSlotEn::isInfeasible)

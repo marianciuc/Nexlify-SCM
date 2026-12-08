@@ -292,7 +292,8 @@ public class PodPhotoService {
         UUID userId = TenantContext.require().userId();
         return drivers.findByUserId(userId)
                 .or(() -> email == null || email.isBlank() ? java.util.Optional.empty()
-                        : drivers.findByCarrierCompanyIdAndEmailIgnoreCase(logistics.platformCarrierId(), email.trim())   // WS6-T3
+                        : drivers.findByCarrierCompanyIdAndEmailIgnoreCase(   // WS6-T3
+                                logistics.platformCarrierId(), email.trim())
                                 .filter(d -> d.getUserId() == null || userId.equals(d.getUserId())))
                 .orElseThrow(() -> new DomainException("DRIVER_NOT_FOUND", HttpStatus.NOT_FOUND,
                         "No driver profile for this account"));
