@@ -46,6 +46,19 @@ class StockHealthIT extends ForecastServiceItBase {
         return v.items().stream().filter(i -> i.productId().equals(id.toString())).findFirst().orElseThrow();
     }
 
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate identityJdbc;
+
+    @Test
+    void viewStoresProductIdentityForTheNameLessScreens() {
+        when(snapshots.snapshot(A)).thenReturn(snap(stockOf(P1, "P-1", 8, "80.50", bucket("D0_30", 8, "80.50"))));
+
+        service.view(A, null);
+
+        assertThat(identityJdbc.queryForList("SELECT sku || '|' || name FROM product_dim WHERE company_id = ? AND product_id = ?",
+                String.class, A, P1)).containsExactly("P-1|Name P-1");
+    }
+
     @Test
     void bucketsAndTotalsFromSnapshot() {
         weeklySales(A, P2, 4, 2);

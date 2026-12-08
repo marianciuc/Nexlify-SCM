@@ -31,6 +31,24 @@ public class SnapshotStore {
         this.clock = clock;
     }
 
+    /**
+     * Product identity only (sku, name, unit), for screens that read a snapshot but start no run (stock health): the
+     * purchase-price and cost screens then show names before the first recalculation. Own short transaction.
+     */
+    @Transactional
+    public void saveIdentities(UUID companyId, InventorySnapshot s) {
+        Timestamp now = Timestamp.from(clock.instant());
+        for (ProductStock p : s.products()) {
+            jdbc.update("""
+                    INSERT INTO product_dim (company_id, product_id, sku, name, base_unit, group_name, status, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT (company_id, product_id) DO UPDATE SET sku = EXCLUDED.sku, name = EXCLUDED.name,
+                        base_unit = EXCLUDED.base_unit, group_name = EXCLUDED.group_name,
+                        status = EXCLUDED.status, updated_at = EXCLUDED.updated_at""",
+                    companyId, p.productId(), p.sku(), p.name(), p.baseUnit(), p.groupName(), p.status(), now);
+        }
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public void save(UUID companyId, InventorySnapshot s, LocalDate today) {
         Timestamp now = Timestamp.from(clock.instant());

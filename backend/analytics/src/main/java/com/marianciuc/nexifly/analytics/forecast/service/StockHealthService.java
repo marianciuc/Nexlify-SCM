@@ -64,10 +64,12 @@ public class StockHealthService {
     private final InventorySnapshotClient inventory;
     private final ForecastSettingsService settings;
     private final AnalyticsEntitlements entitlements;
+    private final SnapshotStore store;
     private final Clock clock;
 
     public StockHealthService(ForecastDao dao, InventorySnapshotClient inventory, ForecastSettingsService settings,
-                              AnalyticsEntitlements entitlements, Clock clock) {
+                              AnalyticsEntitlements entitlements, SnapshotStore store, Clock clock) {
+        this.store = store;
         this.dao = dao;
         this.inventory = inventory;
         this.settings = settings;
@@ -90,6 +92,7 @@ public class StockHealthService {
         LocalDate asOf = ForecastWeeks.lastCompleteWeek(today);
 
         InventorySnapshot snapshot = inventory.snapshot(companyId);
+        store.saveIdentities(companyId, snapshot);
         List<ProductStock> stocked = snapshot.products().stream().filter(p -> p.onHand() > 0).toList();
         Set<UUID> ids = stocked.stream().map(ProductStock::productId).collect(Collectors.toSet());
         Map<UUID, Map<LocalDate, double[]>> demand = dao.weeklyDemand(companyId, ids,
