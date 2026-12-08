@@ -90,6 +90,6 @@ public class ForecastController {
     @PreAuthorize(ForecastRoles.MANAGE)
     public ProductSettingsSaved saveProductSettings(@PathVariable UUID productId,
                                                     @RequestBody ProductSettingsInput in) {
-        return runs.saveProductSettingsAndRun(company(), productId, in, Actor.current());
+        return CostMask.of(runs.saveProductSettingsAndRun(company(), productId, in, Actor.current()));
     }
 }

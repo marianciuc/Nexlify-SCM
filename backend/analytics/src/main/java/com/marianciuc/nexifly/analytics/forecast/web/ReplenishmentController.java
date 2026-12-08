@@ -50,7 +50,7 @@ public class ReplenishmentController {
                                   @RequestParam(required = false) String sort) {
         UUID company = TenantContext.requireCompanyId();
         entitlements.requireForecast(company);
-        return views.list(company, status, q, supplierId, sort);
+        return CostMask.of(views.list(company, status, q, supplierId, sort));
     }
 
     @GetMapping("/replenishment.csv")
@@ -61,7 +61,7 @@ public class ReplenishmentController {
                                       @RequestParam(required = false) String sort) {
         UUID company = TenantContext.requireCompanyId();
         entitlements.requireForecast(company);
-        ReplenishmentList list = views.list(company, status, q, supplierId, sort);
+        ReplenishmentList list = CostMask.of(views.list(company, status, q, supplierId, sort));
         String file = "dozamawianie_" + LocalDate.now(clock.withZone(NexlifyTime.ZONE)) + ".csv";
         ResponseEntity.BodyBuilder response = ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
@@ -78,6 +78,6 @@ public class ReplenishmentController {
     public ReplenishmentDetail detail(@PathVariable UUID productId) {
         UUID company = TenantContext.requireCompanyId();
         entitlements.requireForecast(company);
-        return views.detail(company, productId);
+        return CostMask.of(views.detail(company, productId));
     }
 }

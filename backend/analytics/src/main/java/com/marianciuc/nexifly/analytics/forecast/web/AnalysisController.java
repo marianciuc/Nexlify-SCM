@@ -45,7 +45,7 @@ public class AnalysisController {
     @GetMapping("/stock-health")
     @PreAuthorize(ForecastRoles.READ)
     public StockHealthView stockHealth(@RequestParam(required = false) Integer deadDays) {
-        return stockHealth.view(TenantContext.requireCompanyId(), deadDays);
+        return CostMask.of(stockHealth.view(TenantContext.requireCompanyId(), deadDays));
     }
 
     @GetMapping("/products/{productId}/sales")
@@ -70,7 +70,7 @@ public class AnalysisController {
     }
 
     @GetMapping("/costs")
-    @PreAuthorize(ForecastRoles.READ)
+    @PreAuthorize(ForecastRoles.COST_READ)
     public CostsView costs(@RequestParam(required = false) String from, @RequestParam(required = false) String to) {
         return costs.costs(TenantContext.requireCompanyId(), AnalysisRange.parse(from), AnalysisRange.parse(to));
     }

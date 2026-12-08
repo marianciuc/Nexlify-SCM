@@ -174,12 +174,36 @@ class FreeAnalysisAccessIT extends ForecastServiceItBase {
     @Test
     void everyReadRoleIsAllowed() throws Exception {
         data(A, P1);
-        for (String role : List.of("COMPANY_ADMIN", "WAREHOUSE_SUPERVISOR", "SALES_MANAGER", "COMPANY_FINANCE",
-                "PURCHASER")) {
+        for (String role : List.of("COMPANY_ADMIN", "WAREHOUSE_SUPERVISOR", "SALES_MANAGER", "COMPANY_FINANCE")) {
             for (String path : FREE) {
                 get(path, A, role, P1, "").andExpect(status().isOk());
             }
         }
+    }
+
+    @Test
+    void purchaserHasNoCostsAndNoStockValues() throws Exception {
+        data(A, P1);
+        // costs and margins are 403 for a purchaser, the other four screens stay open
+        get("/costs", A, "PURCHASER", P1, "").andExpect(status().isForbidden());
+        for (String path : List.of("/stock-health", "/products/{P}/sales", "/purchase-prices",
+                "/purchase-prices/{P}")) {
+            get(path, A, "PURCHASER", P1, "").andExpect(status().isOk());
+        }
+        // stock health: quantities stay, every monetary value is null
+        get("/stock-health", A, "PURCHASER", P1, "").andExpect(jsonPath("$.items[0].available").value(5))
+                .andExpect(jsonPath("$.items[0].valueNet").doesNotExist())
+                .andExpect(jsonPath("$.items[0].ageing[0].qty").value(5))
+                .andExpect(jsonPath("$.items[0].ageing[0].valueNet").doesNotExist())
+                .andExpect(jsonPath("$.ageing[0].valueNet").doesNotExist())
+                .andExpect(jsonPath("$.totals.valueNet").doesNotExist())
+                .andExpect(jsonPath("$.totals.deadValueNet").doesNotExist())
+                .andExpect(jsonPath("$.totals.available").value(5));
+        // a user with a cost role next to PURCHASER still sees them, as does the owner
+        get("/stock-health", A, "PURCHASER,COMPANY_FINANCE", P1, "")
+                .andExpect(jsonPath("$.items[0].valueNet").value("10.00"));
+        get("/stock-health", A, "COMPANY_ADMIN", P1, "").andExpect(jsonPath("$.items[0].valueNet").value("10.00"))
+                .andExpect(jsonPath("$.totals.valueNet").value("10.00"));
     }
 
     @Test
