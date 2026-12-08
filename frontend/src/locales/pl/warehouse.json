@@ -22,7 +22,11 @@
       "financeCash": "Kasa",
       "financePayments": "Płatności",
       "financeSettlements": "Rozrachunki",
-      "financePurchaseInvoices": "Faktury zakupu"
+      "financePurchaseInvoices": "Faktury zakupu",
+      "analysis": "Analiza",
+      "analysisReplenishment": "Uzupełnianie i prognoza",
+      "analysisStockHealth": "Zapasy martwe",
+      "analysisPrices": "Ceny zakupu i koszty"
     },
     "crumbs": {
       "loading": "Załadunki",

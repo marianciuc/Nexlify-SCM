@@ -99,12 +99,13 @@ class LocationMigrationTest {
     static void seeds(DataSource ds, boolean resync) throws IOException, SQLException {
         Resource[] all = new PathMatchingResourcePatternResolver().getResources("classpath:db/seed/V9*.sql");
         Arrays.sort(all, Comparator.comparing(Resource::getFilename));
-        assertThat(all).hasSize(17);
+        assertThat(all).hasSize(18);
         try (Connection c = ds.getConnection()) {
             c.setAutoCommit(false);
             for (Resource seed : all) {
                 if ((seed.getFilename().startsWith("V914") || seed.getFilename().startsWith("V915")
-                        || seed.getFilename().startsWith("V916"))) {
+                        || seed.getFilename().startsWith("V916")
+                        || seed.getFilename().startsWith("V917"))) {
                     continue; // direct sales demo data: needs the V24..V29 tables, irrelevant to the V14 scenario
                 }
                 boolean isResync = seed.getFilename().startsWith("V912") || seed.getFilename().startsWith("V913");

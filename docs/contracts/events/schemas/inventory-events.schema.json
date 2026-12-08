@@ -1389,6 +1389,9 @@
         "companyId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
+        "counterpartyName": {
+          "type": "string"
+        },
         "warehouseId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
@@ -1466,6 +1469,32 @@
         },
         "companyId": {
           "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "counterpartyName": {
+          "type": "string"
+        },
+        "purchaseOrderDate": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "purchaseOrderSentAt": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedDate": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "warehouseId": {
           "$ref": "common.schema.json#/$defs/uuid"
@@ -2980,6 +3009,7 @@
         "salesOrderNumber": "salesOrderNumber",
         "counterpartyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "counterpartyName": "Hurtownia Północ",
         "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "documentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "documentNumber": "documentNumber",
@@ -3011,6 +3041,10 @@
         "purchaseOrderNumber": "purchaseOrderNumber",
         "counterpartyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "companyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "counterpartyName": "Hurtownia Północ",
+        "purchaseOrderDate": "2026-11-12",
+        "purchaseOrderSentAt": "2026-11-13T09:00:00Z",
+        "expectedDate": "2026-11-20",
         "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "documentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "documentNumber": "documentNumber",

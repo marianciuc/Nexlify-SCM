@@ -1426,22 +1426,6 @@
         "empty": "Za mało danych sprzedażowych (min. 90 dni)",
         "emptyText": "Masz {{days}} dni historii sprzedaży. Klasyfikacja pojawi się po 90 dniach."
       },
-      "forecast": {
-        "back": "Raporty",
-        "title": "Prognoza popytu",
-        "subtitle": "Funkcja planowana — dostępna w kolejnej wersji",
-        "banner": {
-          "title": "Funkcja niedostępna w tej wersji",
-          "text": "Prognoza z przedziałem ufności powstanie, gdy zgromadzimy co najmniej 12 miesięcy historii sprzedaży. Poniżej podgląd układu.",
-          "textS1": "Prognoza popytu pojawi się w kolejnym wydaniu."
-        },
-        "chart": {
-          "title": "Prognoza sprzedaży · {{product}}",
-          "description": "podgląd układu · dane niedostępne",
-          "emptyTitle": "Za mało danych",
-          "emptyText": "Wykres pojawi się po pierwszych 5 zamówieniach."
-        }
-      },
       "score": {
         "title": "Ocena sprzedawcy",
         "badge": "{{score}} / 100 · {{band}}",
@@ -1582,7 +1566,11 @@
       "financeCash": "Kasa",
       "financePayments": "Płatności",
       "financeSettlements": "Rozrachunki",
-      "financePurchaseInvoices": "Faktury zakupu"
+      "financePurchaseInvoices": "Faktury zakupu",
+      "analysis": "Analiza",
+      "analysisReplenishment": "Uzupełnianie i prognoza",
+      "analysisStockHealth": "Zapasy martwe",
+      "analysisPrices": "Ceny zakupu i koszty"
     }
   }
 }

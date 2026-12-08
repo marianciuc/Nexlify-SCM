@@ -1,6 +1,8 @@
 package com.marianciuc.nexifly.inventory.trade;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +24,23 @@ public class TradeEvents {
     public static final String DIRECT_SALE_ISSUED = "DirectSaleIssued";
     public static final String DIRECT_PURCHASE_RECEIVED = "DirectPurchaseReceived";
 
+    /**
+     * What the order adds to a direct trade event: its number and the counterparty name as written on the order
+     * ({@code cp_name}); for a purchase also the order date, the moment it was sent and the expected date.
+     */
+    public record OrderRef(String number, String counterpartyName, LocalDate orderDate, Instant sentAt,
+                           LocalDate expectedDate) {
+
+        public static OrderRef sale(String number, String counterpartyName) {
+            return new OrderRef(number, counterpartyName, null, null, null);
+        }
+
+        public static OrderRef purchase(String number, String counterpartyName, LocalDate orderDate, Instant sentAt,
+                                        LocalDate expectedDate) {
+            return new OrderRef(number, counterpartyName, orderDate, sentAt, expectedDate);
+        }
+    }
+
     private final StockEvents events;
 
     public TradeEvents(StockEvents events) {
@@ -32,7 +51,7 @@ public class TradeEvents {
      * {@code DirectSaleIssued} v1 of a posted WZ, or of its reversal ({@code reversal = true}: quantities, revenue and
      * cost are negated). Money is sent as plain decimal strings, as in the other stock events.
      */
-    public void directSaleIssued(StockDocument doc, String orderNumber, boolean reversal, List<TradeLineFact> facts) {
+    public void directSaleIssued(StockDocument doc, OrderRef order, boolean reversal, List<TradeLineFact> facts) {
         List<Map<String, Object>> lines = new ArrayList<>(facts.size());
         for (TradeLineFact f : facts) {
             Map<String, Object> line = new LinkedHashMap<>();
@@ -44,9 +63,10 @@ public class TradeEvents {
         }
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("salesOrderId", doc.getSalesOrderId());
-        payload.put("salesOrderNumber", orderNumber);
+        payload.put("salesOrderNumber", order.number());
         payload.put("counterpartyId", doc.getCounterpartyId());
         payload.put("companyId", doc.getOwnerCompanyId());
+        payload.put("counterpartyName", order.counterpartyName());
         payload.put("warehouseId", doc.getWarehouseId());
         payload.put("documentId", doc.getId());
         payload.put("documentNumber", doc.getNumber());
@@ -62,7 +82,7 @@ public class TradeEvents {
      * {@code DirectPurchaseReceived} v1 of a posted PZ of a purchase order, or of its reversal (quantities and amounts
      * negated, {@code postedAt} = the moment of the reversal). Carries no {@code orderId} and no seller company id.
      */
-    public void directPurchaseReceived(StockDocument doc, String orderNumber, boolean reversal,
+    public void directPurchaseReceived(StockDocument doc, OrderRef order, boolean reversal,
                                        List<TradeLineFact> facts) {
         List<Map<String, Object>> lines = new ArrayList<>(facts.size());
         for (TradeLineFact f : facts) {
@@ -74,9 +94,13 @@ public class TradeEvents {
         }
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("purchaseOrderId", doc.getPurchaseOrderId());
-        payload.put("purchaseOrderNumber", orderNumber);
+        payload.put("purchaseOrderNumber", order.number());
         payload.put("counterpartyId", doc.getCounterpartyId());
         payload.put("companyId", doc.getOwnerCompanyId());
+        payload.put("counterpartyName", order.counterpartyName());
+        payload.put("purchaseOrderDate", order.orderDate() == null ? null : order.orderDate().toString());
+        payload.put("purchaseOrderSentAt", order.sentAt() == null ? null : order.sentAt().toString());
+        payload.put("expectedDate", order.expectedDate() == null ? null : order.expectedDate().toString());
         payload.put("warehouseId", doc.getWarehouseId());
         payload.put("documentId", doc.getId());
         payload.put("documentNumber", doc.getNumber());

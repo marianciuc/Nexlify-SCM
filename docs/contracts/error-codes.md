@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 398 distinct codes, 893 throw sites, 12 generic (platform-commons) codes, 38 field-level `errors[].code` values.
+**Totals:** 400 distinct codes, 898 throw sites, 12 generic (platform-commons) codes, 40 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -242,7 +242,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `PRODUCT_AMBIGUOUS` | 409 | `StockRefs.decide` — ConflictException | “More than one product matches {what}; choose the product by id” |
 | `PRODUCT_GTIN_EXISTS` | 409 | `ProductService.apply`, `ProductService.restore`, `UnitService.replace` — ConflictException | “GTIN already used by an active product: {p.getGtin()}”; “GTIN already used by an active product: {gtin}”; “GTIN already used by another product or unit: {gtin}” |
 | `PRODUCT_HAS_STOCK` | 409 | `ProductService.apply`, `ProductService.archive` — ConflictException | “Product still has stock on hand: {onHand}”; “Product is on its way between warehouses ({inTransit} transfer(s) in transit)”; “The base unit cannot change: the product has stock or posted documents in {p.getBaseUnit()}” |
-| `PRODUCT_NOT_FOUND` | 404 | `LabelService.expand`, `PriceRules.products`, `ProductLock.forReceipt`, `ProductService.notFound`, `StockDocumentService.productNotFound` — NotFoundException | “Product not found” |
+| `PRODUCT_NOT_FOUND` | 404 | `LabelService.expand`, `PriceRules.products`, `ProductLock.forReceipt`, `ProductService.notFound`, `StockDocumentService.productNotFound`, `StockLevelHistory.list` — NotFoundException | “Product not found” |
 | `PRODUCT_PUBLISHED` | 409 | `ProductService.archive` — ConflictException | “Product has a live offer ({offer}); archive the offer first” |
 | `PRODUCT_SKU_EXISTS` | 409 | `ProductService.apply`, `ProductService.createPrevalidated`, `ProductService.save` — ConflictException | “A SKU of the file is already used”; “SKU already used: {p.getSku()}”; “SKU already used: {sku}” |
 | `PROPOSAL_ALREADY_DECIDED` | 409 | `ModerationService.lockOpen` — ConflictException | “Proposal is {p.getStatus()}” |
@@ -501,13 +501,17 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `NOTIFICATION_NOT_FOUND` | 404 | `NotificationQueryService.markRead` — NotFoundException | “Notification not found” |
 | `UNAUTHENTICATED` | 401 | `SecurityConfig.filterChain` — ProblemDetail | “Authentication required” |
 
-## 12. analytics (4 codes)
+## 12. analytics (8 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
 | `ANALYTICS_INVALID_GROUP` | 422 | `ProfitAnalyticsService.sellerBreakdown` — ValidationException | “groupBy must be one of offer, category, buyer” |
 | `ANALYTICS_INVALID_PERIOD` | 422 | `BuyerAnalyticsService.dashboard`, `Months.parse`, `ProfitAnalyticsService.sellerReport`, `SellerAnalyticsService.sales` — ValidationException | “period must be one of 30d, 90d, month”; “period must be one of 7, 30, 90”; “period must be YYYY-MM”; “months must be 1..24” |
 | `ANALYTICS_INVALID_RANGE` | 422 | `LogisticsSavingsService.savings`, `ProfitAnalyticsService.range` — ValidationException | “from/to must be ISO dates (YYYY-MM-DD)”; “from must be ≤ to and the range ≤ {MAX_RANGE_DAYS} days” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `InventorySnapshotClient.unavailable` — DomainException | “inventory is unavailable” |
+| `FORECAST_RUN_TOO_SOON` | 409 | `ForecastErrors.runTooSoon` — ConflictException | “The forecast was recalculated less than 10 minutes ago; next run allowed at {nextAllowedAt}” |
+| `FORECAST_SETTINGS_INVALID` | 422 | `ForecastErrors.settingsInvalid` — ValidationException | “Forecast settings are out of range” |
+| `NOT_FOUND` | 404 | `ForecastSettingsService.requireProduct` — NotFoundException | “Product {productId} not found” |
 | `ORDER_PROFIT_NOT_FOUND` | 404 | `ProfitAnalyticsService.order` — NotFoundException | “No profit facts for order {orderId}” |
 
 ## 13. Field-level codes in `errors[].code`
@@ -532,7 +536,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `COUNTERPARTY_KIND_REQUIRED` | `isCustomer` | `CounterpartyService.apply` |
 | inventory | `COUNTERPARTY_NIP_INVALID` | `nip` | `CounterpartyService.apply`, `RegistryLookupService.lookup` |
 | inventory | `DOCUMENT_INVALID` | `{k}` | `StockDocumentService.invalid` |
-| inventory | `ENUM` | `notify` | `StockLevelService.setReorderPoint` |
+| inventory | `ENUM` | `notify`, `source` | `StockLevelService.checkBounds`, `StockLevelService.setReorderPoint` |
 | inventory | `GTIN_INVALID` | `gtin` | `ProductService.apply`, `UnitService.replace` |
 | inventory | `MAX` | `max`, `reorderPoint` | `StockLevelService.checkBounds`, `StockLevelService.withinMax` |
 | inventory | `MIN` | `min`, `reorderPoint`, `reorderQty` | `StockLevelService.checkBounds`, `StockLevelService.setReorderPoint` |
@@ -544,6 +548,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `PURCHASE_ORDER_PRICE_MISSING` | `lines[{(line.getLineNo() - 1)}].netPrice` | `PurchaseOrderService.send` |
 | inventory | `REQUIRED` | `name` | `WarehouseService.validCode` |
 | inventory | `SALES_ORDER_LINE_PRICE_MISSING` | `lines[{(line.getLineNo() - 1)}].netPrice` | `SalesOrderService.confirm` |
+| inventory | `SOURCE` | `forecastRunId` | `StockLevelService.checkBounds` |
 | inventory | `STOCKTAKE_INVALID` | `counted`, `lineId`, `locationId`, `productId`, `warehouseCode`, `zoneId` | `StocktakeService.addLine`, `StocktakeService.moveReservation`, `StocktakeService.saveCounts`, `StocktakeService.start`, `StocktakeService.unusable` |
 | inventory | `STOCKTAKE_SHORTAGE_RESERVED` | `batch`, `order`, `qty` | `StocktakeService.post` |
 | inventory | `TRADE_REPORT_RANGE_INVALID` | `{field}` | `TradeReportService.rangeInvalid` |
@@ -554,6 +559,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | billing | `INVOICE_XML_INVALID` | `xml` | `DirectInvoiceErrors.xmlInvalid` |
 | billing | `PAYMENT_INPUT_INVALID` | `acknowledgedWarnings`, `allocations`, `description` | `AllocationService.allocateExisting`, `PaymentJournalService.register` |
 | billing | `PURCHASE_INVOICE_INVALID` | `{field}` | `SettlementErrors.purchaseInvoiceInvalid` |
+| analytics | `FORECAST_SETTINGS_INVALID` | `{field}` | `ForecastErrors.violation` |
 
 ## 14. Not covered by a static code / notes
 

@@ -52,6 +52,25 @@ export interface StockLevel {
   batches: StockBatch[];
 }
 
+/** `GET /products/{id}/stock-level-changes`: one change of the reorder point, max level or reorder quantity. */
+export interface StockLevelChange {
+  id: string;
+  /** ISO instant. */
+  at: string;
+  actorEmail: string;
+  source: 'MANUAL' | 'FORECAST' | 'IMPORT';
+  forecastRunId: string | null;
+  warehouseId: string;
+  warehouseCode: string;
+  /** `null` old values: the stock-level row was created by this change. */
+  oldReorderPoint: number | null;
+  newReorderPoint: number | null;
+  oldMaxLevel: number | null;
+  newMaxLevel: number | null;
+  oldReorderQty: number | null;
+  newReorderQty: number | null;
+}
+
 // ---------------------------------------------------------------- SCR-316 / SCR-317 fulfilment
 
 /** Order status in the fulfilment queue (order machine + shipment READY_FOR_PLANNING). */

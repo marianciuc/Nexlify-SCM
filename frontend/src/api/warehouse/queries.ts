@@ -20,6 +20,7 @@ import type {
   LoadingDay,
   PickLine,
   StockLevel,
+  StockLevelChange,
 } from './types';
 
 // ================================================================ Magazyn screens (PF-01, PF-05, PF-06)
@@ -57,6 +58,19 @@ export function useStockLevelsQuery() {
   });
 }
 
+/** History of reorder-point changes of a product (all its warehouses), newest first, at most `limit` (1…100). */
+export function useStockLevelChanges(productId: string | undefined, limit = 50) {
+  const tenant = useTenantId();
+  return useQuery({
+    queryKey: [...queryKeys.warehouse.stock(tenant), 'changes', productId, limit] as const,
+    enabled: Boolean(productId) && !fixturesEnabled(),
+    queryFn: () =>
+      http<StockLevelChange[]>(
+        `/api/v1/inventory/products/${encodeURIComponent(productId!)}/stock-level-changes?limit=${limit}`
+      ),
+  });
+}
+
 export interface StockLevelBoundsInput {
   id: string;
   /** Minimum = reorder point. */
@@ -76,6 +90,9 @@ export interface StockLevelBoundsInput {
    * the row. The notify roles are not part of that call.
    */
   target?: { warehouseId: string; warehouseCode: string; productId: string; productName: string };
+  /** Where the change comes from; absent = `MANUAL`. `FORECAST` (with the run) marks a reorder point set from the forecast. */
+  source?: 'MANUAL' | 'FORECAST';
+  forecastRunId?: string;
 }
 
 /** Set on the error of a save that stopped half way: the notify settings had already been saved. */
@@ -97,12 +114,15 @@ export function useSaveStockLevelMutation() {
       notify,
       currentReorderPoint,
       target,
+      source,
+      forecastRunId,
     }: StockLevelBoundsInput) => {
+      const origin = { ...(source ? { source } : {}), ...(forecastRunId ? { forecastRunId } : {}) };
       if (target) {
         if (!fixturesEnabled()) {
           await http(
             `/api/v1/inventory/warehouses/${encodeURIComponent(target.warehouseId)}/stock-levels/${encodeURIComponent(target.productId)}`,
-            { method: 'PUT', body: { min, max, reorderQty } }
+            { method: 'PUT', body: { min, max, reorderQty, ...origin } }
           );
           return;
         }
@@ -153,7 +173,7 @@ export function useSaveStockLevelMutation() {
             });
             notifySaved = true;
           }
-          await http(url, { method: 'PUT', body: { min, max, reorderQty } });
+          await http(url, { method: 'PUT', body: { min, max, reorderQty, ...origin } });
           return;
         }
         if (notify) {

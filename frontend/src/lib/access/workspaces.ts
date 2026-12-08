@@ -139,8 +139,8 @@ export const PRIMARY_WORKSPACES: Record<RoleCode, WorkspaceId[]> = {
   DRV: ['driver'],
 };
 
-/** Seller paths under `/supplier/inventory` that belong to the Sprzedaż workspace (SCR-224, SCR-225). */
-const SELLER_INVENTORY_PATHS = ['/supplier/inventory/abc-xyz', '/supplier/inventory/forecast'];
+/** Seller paths under `/supplier/inventory` that belong to the Sprzedaż workspace (SCR-224). */
+const SELLER_INVENTORY_PATHS = ['/supplier/inventory/abc-xyz'];
 
 function underPath(pathname: string, base: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`);

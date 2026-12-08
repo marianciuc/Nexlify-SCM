@@ -49,3 +49,15 @@ nexlify:
       # Profit marts (BL-52, note 35 §11): own group, so its first start replays the retained topics (backfill).
       topics: order-events,billing-events,logistics-events,inventory-events
       consumer-group: analytics-profit-marts
+    demand:
+      # WS-5 demand projection (spec 5.2): own group, so its first start replays the retained topics.
+      topics: inventory-events,user-events
+      consumer-group: analytics-demand
+    inventory:
+      # WS-5 replenishment snapshot of inventory (spec 5.10), read with the system identity.
+      base-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+      timeout: PT10S
+    forecast:
+      # WS-5 nightly recalculation (spec 5.11): companies with FORECAST and activity within 400 days, 03:30 Warsaw.
+      enabled: true
+      cron: "0 30 3 * * *"

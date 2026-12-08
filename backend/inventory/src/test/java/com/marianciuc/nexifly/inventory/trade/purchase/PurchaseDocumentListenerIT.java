@@ -64,6 +64,44 @@ class PurchaseDocumentListenerIT extends PurchaseReceiveItBase {
     }
 
     @Test
+    void purchaseEventCarriesOrderDatesAndName() throws Exception {
+        String order = sent(line(product("PL-D1"), 10, "5.00"));
+        jdbc.update("""
+                UPDATE purchase_orders SET order_date = DATE '2026-11-12', sent_at = TIMESTAMPTZ '2026-11-13T09:00:00Z',
+                    expected_date = DATE '2026-11-20' WHERE id = ?::uuid""", order);
+        String name = jdbc.queryForObject("SELECT cp_name FROM purchase_orders WHERE id = ?::uuid", String.class, order);
+        assertThat(name).isNotBlank();
+        String doc = received(order);
+        postAll(doc, "B", 4);
+        storno(doc, SUPERVISOR).andExpect(status().isNoContent());
+
+        List<JsonNode> events = events("DirectPurchaseReceived", doc);
+        assertThat(events).hasSize(2);
+        for (JsonNode e : events) {
+            assertThat(e.get("counterpartyName").asString()).isEqualTo(name);
+            assertThat(e.get("purchaseOrderDate").asString()).isEqualTo("2026-11-12");
+            assertThat(java.time.Instant.parse(e.get("purchaseOrderSentAt").asString()))
+                    .isEqualTo(java.time.Instant.parse("2026-11-13T09:00:00Z"));
+            assertThat(e.get("expectedDate").asString()).isEqualTo("2026-11-20");
+        }
+    }
+
+    @Test
+    void unsentOrderHasNullSentAt() throws Exception {
+        TradeEventSchema schema = TradeEventSchema.load();
+        String order = sent(line(product("PL-D2"), 10, "5.00"));
+        String doc = received(order);
+        jdbc.update("UPDATE purchase_orders SET sent_at = NULL, expected_date = NULL WHERE id = ?::uuid", order);
+        postAll(doc, "B", 4);
+
+        JsonNode e = events("DirectPurchaseReceived", doc).getFirst();
+        assertThat(e.has("purchaseOrderSentAt")).isTrue();
+        assertThat(e.get("purchaseOrderSentAt").isNull()).isTrue();
+        assertThat(e.get("expectedDate").isNull()).isTrue();
+        assertThat(schema.validate("DirectPurchaseReceived", e)).isEmpty();
+    }
+
+    @Test
     void overReceiptIsAllowedAndShownAsOverReceivedBase() throws Exception {
         String p = product("PL-2");
         String order = sent(line(p, 10, "5.00"));

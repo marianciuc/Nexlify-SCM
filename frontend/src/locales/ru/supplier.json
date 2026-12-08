@@ -1412,22 +1412,6 @@
         "empty": "Not enough sales data (min. 90 days)",
         "emptyText": "You have {{days}} days of sales history. The classification appears after 90 days."
       },
-      "forecast": {
-        "back": "Reports",
-        "title": "Demand forecast",
-        "subtitle": "Planned feature — available in a future version",
-        "banner": {
-          "title": "Not available in this version",
-          "text": "A forecast with a confidence band will be built once we have at least 12 months of sales history. Below is a layout preview.",
-          "textS1": "The demand forecast arrives in the next release."
-        },
-        "chart": {
-          "title": "Sales forecast · {{product}}",
-          "description": "layout preview · no data",
-          "emptyTitle": "Not enough data",
-          "emptyText": "The chart appears after the first 5 orders."
-        }
-      },
       "score": {
         "title": "Seller score",
         "badge": "{{score}} / 100 · {{band}}",
@@ -1566,7 +1550,11 @@
       "financeCash": "Касса",
       "financePayments": "Платежи",
       "financeSettlements": "Расчёты",
-      "financePurchaseInvoices": "Счета поставщиков"
+      "financePurchaseInvoices": "Счета поставщиков",
+      "analysis": "Анализ",
+      "analysisReplenishment": "Пополнение и прогноз",
+      "analysisStockHealth": "Неликвиды",
+      "analysisPrices": "Закупочные цены и затраты"
     }
   }
 }

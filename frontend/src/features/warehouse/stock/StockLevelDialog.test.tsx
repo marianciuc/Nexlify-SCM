@@ -17,13 +17,13 @@ vi.mock('@/api/fixtures-mode', () => ({ fixturesEnabled: () => true }));
 
 const stock = () => stockFixtures.all().find(s => s.productName.startsWith('Folia stretch 23'))!;
 
-function setup() {
+function setup(productId?: string) {
   const onOpenChange = vi.fn();
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}
     >
-      <StockLevelDialog stock={stock()} open onOpenChange={onOpenChange} />
+      <StockLevelDialog stock={stock()} productId={productId} open onOpenChange={onOpenChange} />
     </QueryClientProvider>
   );
   return onOpenChange;
@@ -143,5 +143,17 @@ describe('StockLevelDialog (DLG-302)', () => {
     save();
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(stock()).toMatchObject({ reorderPoint: 44, notify: [] });
+  });
+
+  it('lists the reorder-point history only when it knows the product (WS-5)', async () => {
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <StockLevelDialog stock={stock()} open onOpenChange={vi.fn()} />
+      </QueryClientProvider>
+    );
+    expect(screen.queryByTestId('stock-level-history')).toBeNull();
+    unmount();
+    setup('prd-folia');
+    expect(await screen.findByTestId('stock-level-history')).toBeTruthy();
   });
 });

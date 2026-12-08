@@ -1,9 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { ForecastScreen } from '@/features/supplier/analytics/ForecastScreen';
-
-/** SCR-225 Prognoza popytu (SAL, OWN, WSV) — planned feature placeholder; S1 via `?scenario=unavailable`. */
+/** The SCR-225 stub is gone: the old address leads to SCR-A01, "Uzupełnianie i prognoza" (WS-5). */
 export const Route = createFileRoute('/supplier/inventory/forecast')({
-  component: ForecastScreen,
-  staticData: { crumb: { label: 'supplier.sales.reports.forecast' } },
+  beforeLoad: () => {
+    throw redirect({ to: '/supplier/inventory/analysis/replenishment', replace: true });
+  },
 });

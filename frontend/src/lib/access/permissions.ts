@@ -69,6 +69,10 @@ export const PERMISSION_MATRIX = {
   'payables.manage': { OWN: 'own', CFN: 'own', WSV: 'own', BUY: 'own' },
   /** The finance action log (`SettlementRoles.AUDIT`). */
   'finance.audit': { OWN: 'own', CFN: 'own' },
+  /** Forecast, replenishment, stock health, purchase prices and costs (WS-5, analytics `ForecastRoles.READ`): no operator. */
+  'analysis.read': { OWN: 'own', WSV: 'own', SAL: 'own', CFN: 'own', BUY: 'own' },
+  /** "Przelicz teraz", forecast settings of the company and of a product (`ForecastRoles.MANAGE`). */
+  'analysis.manage': { OWN: 'own', WSV: 'own', BUY: 'own' },
   'warehouseDocs.manage': { WOP: 'own', WSV: 'own' },
   'warehouseDocs.approve': { WSV: 'own', CFN: 'own' },
   /** Accept / dismiss a mix-up hint (`Roles.MIXUP_DECIDE`: supervisor, finance, company admin). */

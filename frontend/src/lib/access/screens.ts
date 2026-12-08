@@ -62,7 +62,6 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-222', path: '/supplier/profit', roles: ['SAL', 'OWN', 'CFN'] }, // Rentowność
   { id: 'SCR-223', path: '/supplier/profit/$orderId', roles: ['SAL', 'OWN', 'CFN'] }, // Rentowność zamówienia
   { id: 'SCR-224', path: '/supplier/inventory/abc-xyz', roles: ['SAL', 'OWN', 'WSV'] }, // Analiza ABC/XYZ
-  { id: 'SCR-225', path: '/supplier/inventory/forecast', roles: ['SAL', 'OWN', 'WSV'] }, // Prognoza popytu
   { id: 'SCR-226', path: '/supplier/finance', roles: ['CFN', 'OWN'] }, // Finanse sprzedawcy
   { id: 'SCR-227', path: '/supplier/scorecard', roles: ['SAL', 'OWN'] }, // Ocena sprzedawcy
   { id: 'SCR-301', path: '/supplier/inventory/map', roles: ['WSV', 'OWN', 'WOP'] }, // Magazyny
@@ -110,6 +109,12 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-F06', path: '/supplier/inventory/finance/settlements/$counterpartyId', roles: ['OWN', 'CFN', 'SAL', 'WSV'] }, // Rozrachunki — kontrahent
   { id: 'SCR-F07', path: '/supplier/inventory/finance/purchase-invoices', roles: ['OWN', 'CFN', 'SAL', 'WSV', 'BUY'] }, // Faktury zakupu
   { id: 'SCR-F08', path: '/supplier/inventory/finance/purchase-invoices/$id', roles: ['OWN', 'CFN', 'SAL', 'WSV', 'BUY'] }, // Faktura zakupu — karta
+  // Analysis and forecast (WS-5): /supplier/inventory/analysis/…, one group "Analiza" in the Magazyn and the Sprzedaż sidebars.
+  // Replaces the SCR-225 stub; /supplier/inventory/forecast redirects to A01.
+  { id: 'SCR-A01', path: '/supplier/inventory/analysis/replenishment', roles: ['OWN', 'WSV', 'SAL', 'CFN', 'BUY'] }, // Uzupełnianie i prognoza
+  { id: 'SCR-A02', path: '/supplier/inventory/analysis/products/$productId', roles: ['OWN', 'WSV', 'SAL', 'CFN', 'BUY'] }, // Produkt — prognoza i obliczenia
+  { id: 'SCR-A03', path: '/supplier/inventory/analysis/stock-health', roles: ['OWN', 'WSV', 'SAL', 'CFN', 'BUY'] }, // Zapasy martwe i wiek
+  { id: 'SCR-A04', path: '/supplier/inventory/analysis/prices', roles: ['OWN', 'WSV', 'SAL', 'CFN', 'BUY'] }, // Ceny zakupu i koszty
   { id: 'SCR-401', path: '/logistics/reports', roles: ['PLN', 'DSP'] }, // Raporty logistyki
   { id: 'SCR-402', path: '/logistics/planner', roles: ['PLN'] }, // Planowanie tras
   { id: 'SCR-403', path: '/logistics/planner/runs/$runId', roles: ['PLN'] }, // Wynik planowania

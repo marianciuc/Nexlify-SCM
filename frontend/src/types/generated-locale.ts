@@ -1962,6 +1962,798 @@ export interface TranslationKeys_Admin {
   disputes: TranslationKeys_Admin_Disputes;
 }
 
+export interface TranslationKeys_Analysis_Errors_FORECAST_RUN_TOO_SOON {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_FORECAST_SETTINGS_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_DEPENDENCY_UNAVAILABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_VALIDATION_FAILED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_CONCURRENT_UPDATE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_FEATURE_NOT_IN_PLAN {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Analysis_Errors_Generic {
+  title: string;
+  description: string;
+  descriptionWithId: string;
+}
+
+export interface TranslationKeys_Analysis_Errors {
+  FORECAST_RUN_TOO_SOON: TranslationKeys_Analysis_Errors_FORECAST_RUN_TOO_SOON;
+  FORECAST_SETTINGS_INVALID: TranslationKeys_Analysis_Errors_FORECAST_SETTINGS_INVALID;
+  DEPENDENCY_UNAVAILABLE: TranslationKeys_Analysis_Errors_DEPENDENCY_UNAVAILABLE;
+  VALIDATION_FAILED: TranslationKeys_Analysis_Errors_VALIDATION_FAILED;
+  CONCURRENT_UPDATE: TranslationKeys_Analysis_Errors_CONCURRENT_UPDATE;
+  FEATURE_NOT_IN_PLAN: TranslationKeys_Analysis_Errors_FEATURE_NOT_IN_PLAN;
+  generic: TranslationKeys_Analysis_Errors_Generic;
+}
+
+export interface TranslationKeys_Analysis_ProLock {
+  title: string;
+  text: string;
+  action: string;
+}
+
+export interface TranslationKeys_Analysis_Reasons {
+  NO_HISTORY: string;
+  SHORT_HISTORY: string;
+  TOO_FEW_WEEKS: string;
+  NO_DEMAND: string;
+  NO_DEMAND_IN_BACKTEST: string;
+  MASE_NO_BASELINE: string;
+  NOT_CANDIDATE: string;
+  generic: string;
+  ONE_RECEIPT: string;
+  NO_COSTED_REVENUE: string;
+  EXCLUDED: string;
+}
+
+export interface TranslationKeys_Analysis_Screens_Replenishment {
+  title: string;
+  subtitle: string;
+}
+
+export interface TranslationKeys_Analysis_Screens_Product {
+  title: string;
+  subtitle: string;
+}
+
+export interface TranslationKeys_Analysis_Screens_StockHealth {
+  title: string;
+  subtitle: string;
+}
+
+export interface TranslationKeys_Analysis_Screens_Prices {
+  title: string;
+  subtitle: string;
+}
+
+export interface TranslationKeys_Analysis_Screens {
+  replenishment: TranslationKeys_Analysis_Screens_Replenishment;
+  product: TranslationKeys_Analysis_Screens_Product;
+  stockHealth: TranslationKeys_Analysis_Screens_StockHealth;
+  prices: TranslationKeys_Analysis_Screens_Prices;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Tiles {
+  label: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Status {
+  ORDER_NOW: string;
+  ORDER_SOON: string;
+  OVERSTOCK: string;
+  DEAD: string;
+  OK: string;
+  NO_HISTORY: string;
+  EXCLUDED: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Columns {
+  product: string;
+  status: string;
+  forecast: string;
+  error: string;
+  lead: string;
+  rop: string;
+  stock: string;
+  suggested: string;
+  cover: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Demand {
+  SMOOTH: string;
+  ERRATIC: string;
+  INTERMITTENT: string;
+  LUMPY: string;
+  NO_DEMAND: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Method {
+  MA4: string;
+  SES: string;
+  SBA: string;
+  SES_SEASONAL: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Quality {
+  GOOD: string;
+  MODERATE: string;
+  LOW: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_LeadSource {
+  OVERRIDE: string;
+  OBSERVED_PRODUCT: string;
+  OBSERVED_SUPPLIER: string;
+  DEFAULT: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Verdict {
+  TOO_MUCH: string;
+  TOO_LITTLE: string;
+  BALANCED: string;
+  formula: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Actions {
+  order: string;
+  setRop: string;
+  openCard: string;
+  more: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Filters {
+  status: string;
+  supplier: string;
+  supplierAll: string;
+  search: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Run_Trigger {
+  NIGHTLY: string;
+  MANUAL: string;
+  SETTINGS: string;
+  PRODUCT: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Run {
+  by: string;
+  automatic: string;
+  line: string;
+  now: string;
+  done: string;
+  trigger: TranslationKeys_Analysis_Replenishment_Run_Trigger;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Runs_Status {
+  OK: string;
+  FAILED: string;
+  RUNNING: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Runs {
+  title: string;
+  description: string;
+  empty: string;
+  open: string;
+  products_one: string;
+  products_few: string;
+  products_many: string;
+  products_other: string;
+  status: TranslationKeys_Analysis_Replenishment_Runs_Status;
+  failedHint: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_Empty {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_NoRun {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment_RopExplain {
+  title: string;
+  dlt: string;
+  sum: string;
+  note: string;
+}
+
+export interface TranslationKeys_Analysis_Replenishment {
+  close: string;
+  tiles: TranslationKeys_Analysis_Replenishment_Tiles;
+  status: TranslationKeys_Analysis_Replenishment_Status;
+  columns: TranslationKeys_Analysis_Replenishment_Columns;
+  demand: TranslationKeys_Analysis_Replenishment_Demand;
+  method: TranslationKeys_Analysis_Replenishment_Method;
+  quality: TranslationKeys_Analysis_Replenishment_Quality;
+  leadSource: TranslationKeys_Analysis_Replenishment_LeadSource;
+  verdict: TranslationKeys_Analysis_Replenishment_Verdict;
+  excess: string;
+  excessNoValue: string;
+  days_one: string;
+  days_few: string;
+  days_many: string;
+  days_other: string;
+  ropCurrent: string;
+  ropFormula: string;
+  onOrder: string;
+  suggestedFormula: string;
+  positionVsRop: string;
+  coverFormula: string;
+  actions: TranslationKeys_Analysis_Replenishment_Actions;
+  filters: TranslationKeys_Analysis_Replenishment_Filters;
+  run: TranslationKeys_Analysis_Replenishment_Run;
+  runs: TranslationKeys_Analysis_Replenishment_Runs;
+  csv: string;
+  settings: string;
+  createOrders: string;
+  createOrdersCount_one: string;
+  createOrdersCount_few: string;
+  createOrdersCount_many: string;
+  createOrdersCount_other: string;
+  tableLabel: string;
+  filteredEmpty: string;
+  clearFilters: string;
+  empty: TranslationKeys_Analysis_Replenishment_Empty;
+  noRun: TranslationKeys_Analysis_Replenishment_NoRun;
+  velocity: string;
+  ssOnly: string;
+  suggestedFormulaHint: string;
+  coverFormulaHint: string;
+  ropExplainLabel: string;
+  ropExplain: TranslationKeys_Analysis_Replenishment_RopExplain;
+}
+
+export interface TranslationKeys_Analysis_ReorderPoint_NoLevels {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Analysis_ReorderPoint {
+  title: string;
+  description: string;
+  save: string;
+  saved: string;
+  companyWide: string;
+  loading: string;
+  noLevels: TranslationKeys_Analysis_ReorderPoint_NoLevels;
+  warehouse: string;
+  warehousePlaceholder: string;
+  warehouseRequired: string;
+  recommended: string;
+  currentTotal: string;
+  currentHere: string;
+  min: string;
+  minHint: string;
+  minInvalid: string;
+  max: string;
+  maxHint: string;
+  maxBelowMin: string;
+  numberInvalid: string;
+  qty: string;
+  qtyHint: string;
+  qtyInvalid: string;
+  maxRaised: string;
+}
+
+export interface TranslationKeys_Analysis_Settings_Deferred {
+  title: string;
+  text: string;
+  textAt: string;
+}
+
+export interface TranslationKeys_Analysis_Settings_History {
+  title: string;
+  empty: string;
+  system: string;
+}
+
+export interface TranslationKeys_Analysis_Settings {
+  title: string;
+  description: string;
+  save: string;
+  savedAndRun: string;
+  range: string;
+  serviceLevel: string;
+  serviceLevelHint: string;
+  reviewWeeks: string;
+  reviewWeeksHint: string;
+  overstockWeeks: string;
+  overstockWeeksHint: string;
+  deadStockDays: string;
+  deadStockDaysHint: string;
+  defaultLeadTimeDays: string;
+  defaultLeadTimeDaysHint: string;
+  deferred: TranslationKeys_Analysis_Settings_Deferred;
+  history: TranslationKeys_Analysis_Settings_History;
+}
+
+export interface TranslationKeys_Analysis_Draft_NoSupplier {
+  title_one: string;
+  title_few: string;
+  title_many: string;
+  title_other: string;
+  text: string;
+  link: string;
+}
+
+export interface TranslationKeys_Analysis_Draft {
+  title: string;
+  description: string;
+  submit_one: string;
+  submit_few: string;
+  submit_many: string;
+  submit_other: string;
+  failed: string;
+  skipped_one: string;
+  skipped_few: string;
+  skipped_many: string;
+  skipped_other: string;
+  pickWarehouse_one: string;
+  pickWarehouse_few: string;
+  pickWarehouse_many: string;
+  pickWarehouse_other: string;
+  pickWarehouseHint: string;
+  warehouse: string;
+  warehousePlaceholder: string;
+  warehouseLastReceipt: string;
+  groupMeta: string;
+  expected: string;
+  noSupplier: TranslationKeys_Analysis_Draft_NoSupplier;
+  neverSent: string;
+  submitNone: string;
+}
+
+export interface TranslationKeys_Analysis_StockLevelHistory_Source {
+  MANUAL: string;
+  IMPORT: string;
+  FORECAST: string;
+}
+
+export interface TranslationKeys_Analysis_StockLevelHistory {
+  title: string;
+  loading: string;
+  error: string;
+  empty: string;
+  unchanged: string;
+  reorderPoint: string;
+  maxLevel: string;
+  reorderQty: string;
+  fromForecast: string;
+  source: TranslationKeys_Analysis_StockLevelHistory_Source;
+}
+
+export interface TranslationKeys_Analysis_Product_Explain_Method {
+  MA4: string;
+  SES: string;
+  SBA: string;
+  SES_SEASONAL: string;
+}
+
+export interface TranslationKeys_Analysis_Product_Explain {
+  method: TranslationKeys_Analysis_Product_Explain_Method;
+  days_one: string;
+  days_few: string;
+  days_many: string;
+  days_other: string;
+  receipts_one: string;
+  receipts_few: string;
+  receipts_many: string;
+  receipts_other: string;
+  forecast: string;
+  error: string;
+  errorUndefined: string;
+  leadObserved: string;
+  leadFixed: string;
+  dlt: string;
+  safety: string;
+  sigmaFromSales: string;
+  rop: string;
+  position: string;
+  orderNow: string;
+  noDemand: string;
+  noOrder: string;
+}
+
+export interface TranslationKeys_Analysis_Product_Verdict {
+  TOO_MUCH: string;
+  TOO_LITTLE: string;
+  BALANCED: string;
+  numbers: string;
+  numbersNoSales: string;
+  cover: string;
+  need: string;
+  coverNone: string;
+}
+
+export interface TranslationKeys_Analysis_Product_Sales {
+  title: string;
+  description: string;
+  perWeek: string;
+  v4: string;
+  v4Formula: string;
+  v13: string;
+  v13Formula: string;
+  v52: string;
+  v52Formula: string;
+  trend: string;
+  trendNone: string;
+  trendFormula: string;
+  chart: string;
+  direct: string;
+  market: string;
+  empty: string;
+  revenue: string;
+  lastSale: string;
+}
+
+export interface TranslationKeys_Analysis_Product_Forecast_None {
+  title: string;
+}
+
+export interface TranslationKeys_Analysis_Product_Forecast_Legend {
+  actual: string;
+  backtest: string;
+  forecast: string;
+  band: string;
+  window: string;
+}
+
+export interface TranslationKeys_Analysis_Product_Forecast_Candidates {
+  method: string;
+  bias: string;
+  chosen: string;
+  hint: string;
+}
+
+export interface TranslationKeys_Analysis_Product_Forecast {
+  title: string;
+  description: string;
+  none: TranslationKeys_Analysis_Product_Forecast_None;
+  method: string;
+  errorLabel: string;
+  error: string;
+  betterThanBaseline: string;
+  worseThanBaseline: string;
+  sameAsBaseline: string;
+  biasNone: string;
+  biasHigh: string;
+  biasLow: string;
+  wapeFormula: string;
+  wapeFormulaValues: string;
+  chart: string;
+  legend: TranslationKeys_Analysis_Product_Forecast_Legend;
+  optimism: string;
+  details: string;
+  candidates: TranslationKeys_Analysis_Product_Forecast_Candidates;
+}
+
+export interface TranslationKeys_Analysis_Product_Seasonality {
+  title: string;
+  description: string;
+  STRONG: string;
+  WEAK: string;
+  NONE: string;
+  shortHistory: string;
+  noneHint: string;
+  indices: string;
+  years: string;
+  formula: string;
+  NONE_VISIBLE: string;
+}
+
+export interface TranslationKeys_Analysis_Product_Reorder_None {
+  title: string;
+}
+
+export interface TranslationKeys_Analysis_Product_Reorder {
+  title: string;
+  description: string;
+  none: TranslationKeys_Analysis_Product_Reorder_None;
+  frozen: string;
+  levels: string;
+  noLevels: string;
+}
+
+export interface TranslationKeys_Analysis_Product_LeadTime_Columns {
+  order: string;
+  supplier: string;
+  sent: string;
+  receipt: string;
+  days: string;
+}
+
+export interface TranslationKeys_Analysis_Product_LeadTime_Dialog {
+  title: string;
+  description: string;
+  save: string;
+  clear: string;
+  days: string;
+  hint: string;
+  invalid: string;
+  unit: string;
+}
+
+export interface TranslationKeys_Analysis_Product_LeadTime {
+  title: string;
+  description: string;
+  value: string;
+  change: string;
+  exclude: string;
+  include: string;
+  excludedNote: string;
+  noObservations: string;
+  noSent: string;
+  columns: TranslationKeys_Analysis_Product_LeadTime_Columns;
+  formula: string;
+  saved: string;
+  cleared: string;
+  excluded: string;
+  included: string;
+  dialog: TranslationKeys_Analysis_Product_LeadTime_Dialog;
+}
+
+export interface TranslationKeys_Analysis_Product_Prices_Columns {
+  date: string;
+  document: string;
+  supplier: string;
+  qty: string;
+  price: string;
+  amount: string;
+  lead: string;
+  avg: string;
+  last: string;
+  receipts: string;
+  avgLead: string;
+}
+
+export interface TranslationKeys_Analysis_Product_Prices {
+  title: string;
+  description: string;
+  empty: string;
+  chart: string;
+  weighted: string;
+  change: string;
+  note: string;
+  columns: TranslationKeys_Analysis_Product_Prices_Columns;
+  days_one: string;
+  days_few: string;
+  days_many: string;
+  days_other: string;
+  cheapest: string;
+  showAll: string;
+  showLess: string;
+}
+
+export interface TranslationKeys_Analysis_Product_Runs {
+  description: string;
+  at: string;
+  who: string;
+  method: string;
+}
+
+export interface TranslationKeys_Analysis_Product {
+  back: string;
+  supplier: string;
+  proLock: string;
+  explain: TranslationKeys_Analysis_Product_Explain;
+  verdict: TranslationKeys_Analysis_Product_Verdict;
+  sales: TranslationKeys_Analysis_Product_Sales;
+  forecast: TranslationKeys_Analysis_Product_Forecast;
+  seasonality: TranslationKeys_Analysis_Product_Seasonality;
+  reorder: TranslationKeys_Analysis_Product_Reorder;
+  leadTime: TranslationKeys_Analysis_Product_LeadTime;
+  prices: TranslationKeys_Analysis_Product_Prices;
+  runs: TranslationKeys_Analysis_Product_Runs;
+}
+
+export interface TranslationKeys_Analysis_StockHealth_Bucket {
+  D0_30: string;
+  D31_90: string;
+  D91_180: string;
+  D181_365: string;
+  D365_PLUS: string;
+}
+
+export interface TranslationKeys_Analysis_StockHealth_Status {
+  DEAD: string;
+  SLOW: string;
+  NEW: string;
+  ACTIVE: string;
+}
+
+export interface TranslationKeys_Analysis_StockHealth_StatusRule {
+  DEAD: string;
+  SLOW: string;
+  NEW: string;
+  ACTIVE: string;
+}
+
+export interface TranslationKeys_Analysis_StockHealth_Kpi {
+  stock: string;
+  dead: string;
+  deadValue: string;
+  deadNoValue: string;
+}
+
+export interface TranslationKeys_Analysis_StockHealth_Ageing {
+  qty: string;
+  value: string;
+  rule: string;
+  valueRule: string;
+  empty: string;
+}
+
+export interface TranslationKeys_Analysis_StockHealth_Columns {
+  product: string;
+  status: string;
+  available: string;
+  velocity: string;
+  trend: string;
+  lastSale: string;
+  cover: string;
+  age: string;
+}
+
+export interface TranslationKeys_Analysis_StockHealth_DeadDays {
+  label: string;
+  unit: string;
+  apply: string;
+  invalid: string;
+}
+
+export interface TranslationKeys_Analysis_StockHealth_Empty {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Analysis_StockHealth {
+  filterLabel: string;
+  bucket: TranslationKeys_Analysis_StockHealth_Bucket;
+  status: TranslationKeys_Analysis_StockHealth_Status;
+  statusRule: TranslationKeys_Analysis_StockHealth_StatusRule;
+  kpi: TranslationKeys_Analysis_StockHealth_Kpi;
+  ageing: TranslationKeys_Analysis_StockHealth_Ageing;
+  tableLabel: string;
+  columns: TranslationKeys_Analysis_StockHealth_Columns;
+  velocity: string;
+  trendFormula: string;
+  neverSold: string;
+  daysWithout_one: string;
+  daysWithout_few: string;
+  daysWithout_many: string;
+  daysWithout_other: string;
+  coverFormula: string;
+  coverNone: string;
+  batches: string;
+  deadDays: TranslationKeys_Analysis_StockHealth_DeadDays;
+  filteredEmpty: string;
+  empty: TranslationKeys_Analysis_StockHealth_Empty;
+  oldest: string;
+}
+
+export interface TranslationKeys_Analysis_Prices_Tabs {
+  prices: string;
+  spend: string;
+  costs: string;
+}
+
+export interface TranslationKeys_Analysis_Prices_Period {
+  label: string;
+  from: string;
+  to: string;
+  shown: string;
+  order: string;
+  long: string;
+}
+
+export interface TranslationKeys_Analysis_Prices_Columns {
+  product: string;
+  last: string;
+  avg: string;
+  change: string;
+  range: string;
+  receipts: string;
+}
+
+export interface TranslationKeys_Analysis_Prices_Empty {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Analysis_Prices_Spend {
+  title: string;
+  description: string;
+  others: string;
+  month: string;
+  supplier: string;
+  amount: string;
+  total: string;
+  empty: string;
+}
+
+export interface TranslationKeys_Analysis_Prices_Costs_Channels {
+  ALL: string;
+  DIRECT: string;
+  MARKET: string;
+}
+
+export interface TranslationKeys_Analysis_Prices_Costs {
+  channel: string;
+  channels: TranslationKeys_Analysis_Prices_Costs_Channels;
+  tableLabel: string;
+  empty: string;
+  sold: string;
+  revenue: string;
+  costedRevenue: string;
+  cost: string;
+  margin: string;
+  marginPct: string;
+  marginFormula: string;
+  withoutCost: string;
+  linesWithoutCost_one: string;
+  linesWithoutCost_few: string;
+  linesWithoutCost_many: string;
+  linesWithoutCost_other: string;
+  note: string;
+}
+
+export interface TranslationKeys_Analysis_Prices {
+  tabs: TranslationKeys_Analysis_Prices_Tabs;
+  period: TranslationKeys_Analysis_Prices_Period;
+  supplier: string;
+  supplierAll: string;
+  topIncreases: string;
+  changeFormula: string;
+  prevAvg: string;
+  note: string;
+  tableLabel: string;
+  columns: TranslationKeys_Analysis_Prices_Columns;
+  empty: TranslationKeys_Analysis_Prices_Empty;
+  spend: TranslationKeys_Analysis_Prices_Spend;
+  costs: TranslationKeys_Analysis_Prices_Costs;
+  changeFormulaNote: string;
+}
+
+export interface TranslationKeys_Analysis {
+  errors: TranslationKeys_Analysis_Errors;
+  proLock: TranslationKeys_Analysis_ProLock;
+  reasons: TranslationKeys_Analysis_Reasons;
+  screens: TranslationKeys_Analysis_Screens;
+  replenishment: TranslationKeys_Analysis_Replenishment;
+  reorderPoint: TranslationKeys_Analysis_ReorderPoint;
+  settings: TranslationKeys_Analysis_Settings;
+  draft: TranslationKeys_Analysis_Draft;
+  stockLevelHistory: TranslationKeys_Analysis_StockLevelHistory;
+  product: TranslationKeys_Analysis_Product;
+  stockHealth: TranslationKeys_Analysis_StockHealth;
+  prices: TranslationKeys_Analysis_Prices;
+}
+
 export interface TranslationKeys_Auth_Redirect {
   title: string;
   redirecting: string;
@@ -12457,27 +13249,6 @@ export interface TranslationKeys_Supplier_Sales_Abc {
   emptyText: string;
 }
 
-export interface TranslationKeys_Supplier_Sales_Forecast_Banner {
-  title: string;
-  text: string;
-  textS1: string;
-}
-
-export interface TranslationKeys_Supplier_Sales_Forecast_Chart {
-  title: string;
-  description: string;
-  emptyTitle: string;
-  emptyText: string;
-}
-
-export interface TranslationKeys_Supplier_Sales_Forecast {
-  back: string;
-  title: string;
-  subtitle: string;
-  banner: TranslationKeys_Supplier_Sales_Forecast_Banner;
-  chart: TranslationKeys_Supplier_Sales_Forecast_Chart;
-}
-
 export interface TranslationKeys_Supplier_Sales_Score_Bands {
   veryGood: string;
   good: string;
@@ -12690,7 +13461,6 @@ export interface TranslationKeys_Supplier_Sales {
   profit: TranslationKeys_Supplier_Sales_Profit;
   orderProfit: TranslationKeys_Supplier_Sales_OrderProfit;
   abc: TranslationKeys_Supplier_Sales_Abc;
-  forecast: TranslationKeys_Supplier_Sales_Forecast;
   score: TranslationKeys_Supplier_Sales_Score;
   finance: TranslationKeys_Supplier_Sales_Finance;
   transfer: TranslationKeys_Supplier_Sales_Transfer;
@@ -12709,6 +13479,10 @@ export interface TranslationKeys_Supplier_Nav {
   financePayments: string;
   financeSettlements: string;
   financePurchaseInvoices: string;
+  analysis: string;
+  analysisReplenishment: string;
+  analysisStockHealth: string;
+  analysisPrices: string;
 }
 
 export interface TranslationKeys_Supplier {
@@ -14339,6 +15113,10 @@ export interface TranslationKeys_Warehouse_Nav {
   financePayments: string;
   financeSettlements: string;
   financePurchaseInvoices: string;
+  analysis: string;
+  analysisReplenishment: string;
+  analysisStockHealth: string;
+  analysisPrices: string;
 }
 
 export interface TranslationKeys_Warehouse_Crumbs {
@@ -16781,6 +17559,7 @@ export interface TranslationKeys_Warehouse {
 
 export interface TranslationKeys {
   admin: TranslationKeys_Admin;
+  analysis: TranslationKeys_Analysis;
   auth: TranslationKeys_Auth;
   buyer: TranslationKeys_Buyer;
   common: TranslationKeys_Common;
@@ -18000,6 +18779,499 @@ export type TranslationPath =
   | 'admin.disputes.errors.DISPUTE_EXISTS.description'
   | 'admin.disputes.errors.DISPUTE_WINDOW_CLOSED.title'
   | 'admin.disputes.errors.DISPUTE_WINDOW_CLOSED.description'
+  | 'analysis.errors.FORECAST_RUN_TOO_SOON.title'
+  | 'analysis.errors.FORECAST_RUN_TOO_SOON.description'
+  | 'analysis.errors.FORECAST_SETTINGS_INVALID.title'
+  | 'analysis.errors.FORECAST_SETTINGS_INVALID.description'
+  | 'analysis.errors.DEPENDENCY_UNAVAILABLE.title'
+  | 'analysis.errors.DEPENDENCY_UNAVAILABLE.description'
+  | 'analysis.errors.VALIDATION_FAILED.title'
+  | 'analysis.errors.VALIDATION_FAILED.description'
+  | 'analysis.errors.CONCURRENT_UPDATE.title'
+  | 'analysis.errors.CONCURRENT_UPDATE.description'
+  | 'analysis.errors.FEATURE_NOT_IN_PLAN.title'
+  | 'analysis.errors.FEATURE_NOT_IN_PLAN.description'
+  | 'analysis.errors.generic.title'
+  | 'analysis.errors.generic.description'
+  | 'analysis.errors.generic.descriptionWithId'
+  | 'analysis.proLock.title'
+  | 'analysis.proLock.text'
+  | 'analysis.proLock.action'
+  | 'analysis.reasons.NO_HISTORY'
+  | 'analysis.reasons.SHORT_HISTORY'
+  | 'analysis.reasons.TOO_FEW_WEEKS'
+  | 'analysis.reasons.NO_DEMAND'
+  | 'analysis.reasons.NO_DEMAND_IN_BACKTEST'
+  | 'analysis.reasons.MASE_NO_BASELINE'
+  | 'analysis.reasons.NOT_CANDIDATE'
+  | 'analysis.reasons.generic'
+  | 'analysis.reasons.ONE_RECEIPT'
+  | 'analysis.reasons.NO_COSTED_REVENUE'
+  | 'analysis.reasons.EXCLUDED'
+  | 'analysis.screens.replenishment.title'
+  | 'analysis.screens.replenishment.subtitle'
+  | 'analysis.screens.product.title'
+  | 'analysis.screens.product.subtitle'
+  | 'analysis.screens.stockHealth.title'
+  | 'analysis.screens.stockHealth.subtitle'
+  | 'analysis.screens.prices.title'
+  | 'analysis.screens.prices.subtitle'
+  | 'analysis.replenishment.close'
+  | 'analysis.replenishment.tiles.label'
+  | 'analysis.replenishment.status.ORDER_NOW'
+  | 'analysis.replenishment.status.ORDER_SOON'
+  | 'analysis.replenishment.status.OVERSTOCK'
+  | 'analysis.replenishment.status.DEAD'
+  | 'analysis.replenishment.status.OK'
+  | 'analysis.replenishment.status.NO_HISTORY'
+  | 'analysis.replenishment.status.EXCLUDED'
+  | 'analysis.replenishment.columns.product'
+  | 'analysis.replenishment.columns.status'
+  | 'analysis.replenishment.columns.forecast'
+  | 'analysis.replenishment.columns.error'
+  | 'analysis.replenishment.columns.lead'
+  | 'analysis.replenishment.columns.rop'
+  | 'analysis.replenishment.columns.stock'
+  | 'analysis.replenishment.columns.suggested'
+  | 'analysis.replenishment.columns.cover'
+  | 'analysis.replenishment.demand.SMOOTH'
+  | 'analysis.replenishment.demand.ERRATIC'
+  | 'analysis.replenishment.demand.INTERMITTENT'
+  | 'analysis.replenishment.demand.LUMPY'
+  | 'analysis.replenishment.demand.NO_DEMAND'
+  | 'analysis.replenishment.method.MA4'
+  | 'analysis.replenishment.method.SES'
+  | 'analysis.replenishment.method.SBA'
+  | 'analysis.replenishment.method.SES_SEASONAL'
+  | 'analysis.replenishment.quality.GOOD'
+  | 'analysis.replenishment.quality.MODERATE'
+  | 'analysis.replenishment.quality.LOW'
+  | 'analysis.replenishment.leadSource.OVERRIDE'
+  | 'analysis.replenishment.leadSource.OBSERVED_PRODUCT'
+  | 'analysis.replenishment.leadSource.OBSERVED_SUPPLIER'
+  | 'analysis.replenishment.leadSource.DEFAULT'
+  | 'analysis.replenishment.verdict.TOO_MUCH'
+  | 'analysis.replenishment.verdict.TOO_LITTLE'
+  | 'analysis.replenishment.verdict.BALANCED'
+  | 'analysis.replenishment.verdict.formula'
+  | 'analysis.replenishment.excess'
+  | 'analysis.replenishment.excessNoValue'
+  | 'analysis.replenishment.days_one'
+  | 'analysis.replenishment.days'
+  | 'analysis.replenishment.days_few'
+  | 'analysis.replenishment.days_many'
+  | 'analysis.replenishment.days_other'
+  | 'analysis.replenishment.ropCurrent'
+  | 'analysis.replenishment.ropFormula'
+  | 'analysis.replenishment.onOrder'
+  | 'analysis.replenishment.suggestedFormula'
+  | 'analysis.replenishment.positionVsRop'
+  | 'analysis.replenishment.coverFormula'
+  | 'analysis.replenishment.actions.order'
+  | 'analysis.replenishment.actions.setRop'
+  | 'analysis.replenishment.actions.openCard'
+  | 'analysis.replenishment.actions.more'
+  | 'analysis.replenishment.filters.status'
+  | 'analysis.replenishment.filters.supplier'
+  | 'analysis.replenishment.filters.supplierAll'
+  | 'analysis.replenishment.filters.search'
+  | 'analysis.replenishment.run.by'
+  | 'analysis.replenishment.run.automatic'
+  | 'analysis.replenishment.run.line'
+  | 'analysis.replenishment.run.now'
+  | 'analysis.replenishment.run.done'
+  | 'analysis.replenishment.run.trigger.NIGHTLY'
+  | 'analysis.replenishment.run.trigger.MANUAL'
+  | 'analysis.replenishment.run.trigger.SETTINGS'
+  | 'analysis.replenishment.run.trigger.PRODUCT'
+  | 'analysis.replenishment.runs.title'
+  | 'analysis.replenishment.runs.description'
+  | 'analysis.replenishment.runs.empty'
+  | 'analysis.replenishment.runs.open'
+  | 'analysis.replenishment.runs.products_one'
+  | 'analysis.replenishment.runs.products'
+  | 'analysis.replenishment.runs.products_few'
+  | 'analysis.replenishment.runs.products_many'
+  | 'analysis.replenishment.runs.products_other'
+  | 'analysis.replenishment.runs.status.OK'
+  | 'analysis.replenishment.runs.status.FAILED'
+  | 'analysis.replenishment.runs.status.RUNNING'
+  | 'analysis.replenishment.runs.failedHint'
+  | 'analysis.replenishment.csv'
+  | 'analysis.replenishment.settings'
+  | 'analysis.replenishment.createOrders'
+  | 'analysis.replenishment.createOrdersCount_one'
+  | 'analysis.replenishment.createOrdersCount'
+  | 'analysis.replenishment.createOrdersCount_few'
+  | 'analysis.replenishment.createOrdersCount_many'
+  | 'analysis.replenishment.createOrdersCount_other'
+  | 'analysis.replenishment.tableLabel'
+  | 'analysis.replenishment.filteredEmpty'
+  | 'analysis.replenishment.clearFilters'
+  | 'analysis.replenishment.empty.title'
+  | 'analysis.replenishment.empty.text'
+  | 'analysis.replenishment.noRun.title'
+  | 'analysis.replenishment.noRun.text'
+  | 'analysis.replenishment.velocity'
+  | 'analysis.replenishment.ssOnly'
+  | 'analysis.replenishment.suggestedFormulaHint'
+  | 'analysis.replenishment.coverFormulaHint'
+  | 'analysis.replenishment.ropExplainLabel'
+  | 'analysis.replenishment.ropExplain.title'
+  | 'analysis.replenishment.ropExplain.dlt'
+  | 'analysis.replenishment.ropExplain.sum'
+  | 'analysis.replenishment.ropExplain.note'
+  | 'analysis.reorderPoint.title'
+  | 'analysis.reorderPoint.description'
+  | 'analysis.reorderPoint.save'
+  | 'analysis.reorderPoint.saved'
+  | 'analysis.reorderPoint.companyWide'
+  | 'analysis.reorderPoint.loading'
+  | 'analysis.reorderPoint.noLevels.title'
+  | 'analysis.reorderPoint.noLevels.text'
+  | 'analysis.reorderPoint.warehouse'
+  | 'analysis.reorderPoint.warehousePlaceholder'
+  | 'analysis.reorderPoint.warehouseRequired'
+  | 'analysis.reorderPoint.recommended'
+  | 'analysis.reorderPoint.currentTotal'
+  | 'analysis.reorderPoint.currentHere'
+  | 'analysis.reorderPoint.min'
+  | 'analysis.reorderPoint.minHint'
+  | 'analysis.reorderPoint.minInvalid'
+  | 'analysis.reorderPoint.max'
+  | 'analysis.reorderPoint.maxHint'
+  | 'analysis.reorderPoint.maxBelowMin'
+  | 'analysis.reorderPoint.numberInvalid'
+  | 'analysis.reorderPoint.qty'
+  | 'analysis.reorderPoint.qtyHint'
+  | 'analysis.reorderPoint.qtyInvalid'
+  | 'analysis.reorderPoint.maxRaised'
+  | 'analysis.settings.title'
+  | 'analysis.settings.description'
+  | 'analysis.settings.save'
+  | 'analysis.settings.savedAndRun'
+  | 'analysis.settings.range'
+  | 'analysis.settings.serviceLevel'
+  | 'analysis.settings.serviceLevelHint'
+  | 'analysis.settings.reviewWeeks'
+  | 'analysis.settings.reviewWeeksHint'
+  | 'analysis.settings.overstockWeeks'
+  | 'analysis.settings.overstockWeeksHint'
+  | 'analysis.settings.deadStockDays'
+  | 'analysis.settings.deadStockDaysHint'
+  | 'analysis.settings.defaultLeadTimeDays'
+  | 'analysis.settings.defaultLeadTimeDaysHint'
+  | 'analysis.settings.deferred.title'
+  | 'analysis.settings.deferred.text'
+  | 'analysis.settings.deferred.textAt'
+  | 'analysis.settings.history.title'
+  | 'analysis.settings.history.empty'
+  | 'analysis.settings.history.system'
+  | 'analysis.draft.title'
+  | 'analysis.draft.description'
+  | 'analysis.draft.submit_one'
+  | 'analysis.draft.submit'
+  | 'analysis.draft.submit_few'
+  | 'analysis.draft.submit_many'
+  | 'analysis.draft.submit_other'
+  | 'analysis.draft.failed'
+  | 'analysis.draft.skipped_one'
+  | 'analysis.draft.skipped'
+  | 'analysis.draft.skipped_few'
+  | 'analysis.draft.skipped_many'
+  | 'analysis.draft.skipped_other'
+  | 'analysis.draft.pickWarehouse_one'
+  | 'analysis.draft.pickWarehouse'
+  | 'analysis.draft.pickWarehouse_few'
+  | 'analysis.draft.pickWarehouse_many'
+  | 'analysis.draft.pickWarehouse_other'
+  | 'analysis.draft.pickWarehouseHint'
+  | 'analysis.draft.warehouse'
+  | 'analysis.draft.warehousePlaceholder'
+  | 'analysis.draft.warehouseLastReceipt'
+  | 'analysis.draft.groupMeta'
+  | 'analysis.draft.expected'
+  | 'analysis.draft.noSupplier.title_one'
+  | 'analysis.draft.noSupplier.title'
+  | 'analysis.draft.noSupplier.title_few'
+  | 'analysis.draft.noSupplier.title_many'
+  | 'analysis.draft.noSupplier.title_other'
+  | 'analysis.draft.noSupplier.text'
+  | 'analysis.draft.noSupplier.link'
+  | 'analysis.draft.neverSent'
+  | 'analysis.draft.submitNone'
+  | 'analysis.stockLevelHistory.title'
+  | 'analysis.stockLevelHistory.loading'
+  | 'analysis.stockLevelHistory.error'
+  | 'analysis.stockLevelHistory.empty'
+  | 'analysis.stockLevelHistory.unchanged'
+  | 'analysis.stockLevelHistory.reorderPoint'
+  | 'analysis.stockLevelHistory.maxLevel'
+  | 'analysis.stockLevelHistory.reorderQty'
+  | 'analysis.stockLevelHistory.fromForecast'
+  | 'analysis.stockLevelHistory.source.MANUAL'
+  | 'analysis.stockLevelHistory.source.IMPORT'
+  | 'analysis.stockLevelHistory.source.FORECAST'
+  | 'analysis.product.back'
+  | 'analysis.product.supplier'
+  | 'analysis.product.proLock'
+  | 'analysis.product.explain.method.MA4'
+  | 'analysis.product.explain.method.SES'
+  | 'analysis.product.explain.method.SBA'
+  | 'analysis.product.explain.method.SES_SEASONAL'
+  | 'analysis.product.explain.days_one'
+  | 'analysis.product.explain.days'
+  | 'analysis.product.explain.days_few'
+  | 'analysis.product.explain.days_many'
+  | 'analysis.product.explain.days_other'
+  | 'analysis.product.explain.receipts_one'
+  | 'analysis.product.explain.receipts'
+  | 'analysis.product.explain.receipts_few'
+  | 'analysis.product.explain.receipts_many'
+  | 'analysis.product.explain.receipts_other'
+  | 'analysis.product.explain.forecast'
+  | 'analysis.product.explain.error'
+  | 'analysis.product.explain.errorUndefined'
+  | 'analysis.product.explain.leadObserved'
+  | 'analysis.product.explain.leadFixed'
+  | 'analysis.product.explain.dlt'
+  | 'analysis.product.explain.safety'
+  | 'analysis.product.explain.sigmaFromSales'
+  | 'analysis.product.explain.rop'
+  | 'analysis.product.explain.position'
+  | 'analysis.product.explain.orderNow'
+  | 'analysis.product.explain.noDemand'
+  | 'analysis.product.explain.noOrder'
+  | 'analysis.product.verdict.TOO_MUCH'
+  | 'analysis.product.verdict.TOO_LITTLE'
+  | 'analysis.product.verdict.BALANCED'
+  | 'analysis.product.verdict.numbers'
+  | 'analysis.product.verdict.numbersNoSales'
+  | 'analysis.product.verdict.cover'
+  | 'analysis.product.verdict.need'
+  | 'analysis.product.verdict.coverNone'
+  | 'analysis.product.sales.title'
+  | 'analysis.product.sales.description'
+  | 'analysis.product.sales.perWeek'
+  | 'analysis.product.sales.v4'
+  | 'analysis.product.sales.v4Formula'
+  | 'analysis.product.sales.v13'
+  | 'analysis.product.sales.v13Formula'
+  | 'analysis.product.sales.v52'
+  | 'analysis.product.sales.v52Formula'
+  | 'analysis.product.sales.trend'
+  | 'analysis.product.sales.trendNone'
+  | 'analysis.product.sales.trendFormula'
+  | 'analysis.product.sales.chart'
+  | 'analysis.product.sales.direct'
+  | 'analysis.product.sales.market'
+  | 'analysis.product.sales.empty'
+  | 'analysis.product.sales.revenue'
+  | 'analysis.product.sales.lastSale'
+  | 'analysis.product.forecast.title'
+  | 'analysis.product.forecast.description'
+  | 'analysis.product.forecast.none.title'
+  | 'analysis.product.forecast.method'
+  | 'analysis.product.forecast.errorLabel'
+  | 'analysis.product.forecast.error'
+  | 'analysis.product.forecast.betterThanBaseline'
+  | 'analysis.product.forecast.worseThanBaseline'
+  | 'analysis.product.forecast.sameAsBaseline'
+  | 'analysis.product.forecast.biasNone'
+  | 'analysis.product.forecast.biasHigh'
+  | 'analysis.product.forecast.biasLow'
+  | 'analysis.product.forecast.wapeFormula'
+  | 'analysis.product.forecast.wapeFormulaValues'
+  | 'analysis.product.forecast.chart'
+  | 'analysis.product.forecast.legend.actual'
+  | 'analysis.product.forecast.legend.backtest'
+  | 'analysis.product.forecast.legend.forecast'
+  | 'analysis.product.forecast.legend.band'
+  | 'analysis.product.forecast.legend.window'
+  | 'analysis.product.forecast.optimism'
+  | 'analysis.product.forecast.details'
+  | 'analysis.product.forecast.candidates.method'
+  | 'analysis.product.forecast.candidates.bias'
+  | 'analysis.product.forecast.candidates.chosen'
+  | 'analysis.product.forecast.candidates.hint'
+  | 'analysis.product.seasonality.title'
+  | 'analysis.product.seasonality.description'
+  | 'analysis.product.seasonality.STRONG'
+  | 'analysis.product.seasonality.WEAK'
+  | 'analysis.product.seasonality.NONE'
+  | 'analysis.product.seasonality.shortHistory'
+  | 'analysis.product.seasonality.noneHint'
+  | 'analysis.product.seasonality.indices'
+  | 'analysis.product.seasonality.years'
+  | 'analysis.product.seasonality.formula'
+  | 'analysis.product.seasonality.NONE_VISIBLE'
+  | 'analysis.product.reorder.title'
+  | 'analysis.product.reorder.description'
+  | 'analysis.product.reorder.none.title'
+  | 'analysis.product.reorder.frozen'
+  | 'analysis.product.reorder.levels'
+  | 'analysis.product.reorder.noLevels'
+  | 'analysis.product.leadTime.title'
+  | 'analysis.product.leadTime.description'
+  | 'analysis.product.leadTime.value'
+  | 'analysis.product.leadTime.change'
+  | 'analysis.product.leadTime.exclude'
+  | 'analysis.product.leadTime.include'
+  | 'analysis.product.leadTime.excludedNote'
+  | 'analysis.product.leadTime.noObservations'
+  | 'analysis.product.leadTime.noSent'
+  | 'analysis.product.leadTime.columns.order'
+  | 'analysis.product.leadTime.columns.supplier'
+  | 'analysis.product.leadTime.columns.sent'
+  | 'analysis.product.leadTime.columns.receipt'
+  | 'analysis.product.leadTime.columns.days'
+  | 'analysis.product.leadTime.formula'
+  | 'analysis.product.leadTime.saved'
+  | 'analysis.product.leadTime.cleared'
+  | 'analysis.product.leadTime.excluded'
+  | 'analysis.product.leadTime.included'
+  | 'analysis.product.leadTime.dialog.title'
+  | 'analysis.product.leadTime.dialog.description'
+  | 'analysis.product.leadTime.dialog.save'
+  | 'analysis.product.leadTime.dialog.clear'
+  | 'analysis.product.leadTime.dialog.days'
+  | 'analysis.product.leadTime.dialog.hint'
+  | 'analysis.product.leadTime.dialog.invalid'
+  | 'analysis.product.leadTime.dialog.unit'
+  | 'analysis.product.prices.title'
+  | 'analysis.product.prices.description'
+  | 'analysis.product.prices.empty'
+  | 'analysis.product.prices.chart'
+  | 'analysis.product.prices.weighted'
+  | 'analysis.product.prices.change'
+  | 'analysis.product.prices.note'
+  | 'analysis.product.prices.columns.date'
+  | 'analysis.product.prices.columns.document'
+  | 'analysis.product.prices.columns.supplier'
+  | 'analysis.product.prices.columns.qty'
+  | 'analysis.product.prices.columns.price'
+  | 'analysis.product.prices.columns.amount'
+  | 'analysis.product.prices.columns.lead'
+  | 'analysis.product.prices.columns.avg'
+  | 'analysis.product.prices.columns.last'
+  | 'analysis.product.prices.columns.receipts'
+  | 'analysis.product.prices.columns.avgLead'
+  | 'analysis.product.prices.days_one'
+  | 'analysis.product.prices.days'
+  | 'analysis.product.prices.days_few'
+  | 'analysis.product.prices.days_many'
+  | 'analysis.product.prices.days_other'
+  | 'analysis.product.prices.cheapest'
+  | 'analysis.product.prices.showAll'
+  | 'analysis.product.prices.showLess'
+  | 'analysis.product.runs.description'
+  | 'analysis.product.runs.at'
+  | 'analysis.product.runs.who'
+  | 'analysis.product.runs.method'
+  | 'analysis.stockHealth.filterLabel'
+  | 'analysis.stockHealth.bucket.D0_30'
+  | 'analysis.stockHealth.bucket.D31_90'
+  | 'analysis.stockHealth.bucket.D91_180'
+  | 'analysis.stockHealth.bucket.D181_365'
+  | 'analysis.stockHealth.bucket.D365_PLUS'
+  | 'analysis.stockHealth.status.DEAD'
+  | 'analysis.stockHealth.status.SLOW'
+  | 'analysis.stockHealth.status.NEW'
+  | 'analysis.stockHealth.status.ACTIVE'
+  | 'analysis.stockHealth.statusRule.DEAD'
+  | 'analysis.stockHealth.statusRule.SLOW'
+  | 'analysis.stockHealth.statusRule.NEW'
+  | 'analysis.stockHealth.statusRule.ACTIVE'
+  | 'analysis.stockHealth.kpi.stock'
+  | 'analysis.stockHealth.kpi.dead'
+  | 'analysis.stockHealth.kpi.deadValue'
+  | 'analysis.stockHealth.kpi.deadNoValue'
+  | 'analysis.stockHealth.ageing.qty'
+  | 'analysis.stockHealth.ageing.value'
+  | 'analysis.stockHealth.ageing.rule'
+  | 'analysis.stockHealth.ageing.valueRule'
+  | 'analysis.stockHealth.ageing.empty'
+  | 'analysis.stockHealth.tableLabel'
+  | 'analysis.stockHealth.columns.product'
+  | 'analysis.stockHealth.columns.status'
+  | 'analysis.stockHealth.columns.available'
+  | 'analysis.stockHealth.columns.velocity'
+  | 'analysis.stockHealth.columns.trend'
+  | 'analysis.stockHealth.columns.lastSale'
+  | 'analysis.stockHealth.columns.cover'
+  | 'analysis.stockHealth.columns.age'
+  | 'analysis.stockHealth.velocity'
+  | 'analysis.stockHealth.trendFormula'
+  | 'analysis.stockHealth.neverSold'
+  | 'analysis.stockHealth.daysWithout_one'
+  | 'analysis.stockHealth.daysWithout'
+  | 'analysis.stockHealth.daysWithout_few'
+  | 'analysis.stockHealth.daysWithout_many'
+  | 'analysis.stockHealth.daysWithout_other'
+  | 'analysis.stockHealth.coverFormula'
+  | 'analysis.stockHealth.coverNone'
+  | 'analysis.stockHealth.batches'
+  | 'analysis.stockHealth.deadDays.label'
+  | 'analysis.stockHealth.deadDays.unit'
+  | 'analysis.stockHealth.deadDays.apply'
+  | 'analysis.stockHealth.deadDays.invalid'
+  | 'analysis.stockHealth.filteredEmpty'
+  | 'analysis.stockHealth.empty.title'
+  | 'analysis.stockHealth.empty.text'
+  | 'analysis.stockHealth.oldest'
+  | 'analysis.prices.tabs.prices'
+  | 'analysis.prices.tabs.spend'
+  | 'analysis.prices.tabs.costs'
+  | 'analysis.prices.period.label'
+  | 'analysis.prices.period.from'
+  | 'analysis.prices.period.to'
+  | 'analysis.prices.period.shown'
+  | 'analysis.prices.period.order'
+  | 'analysis.prices.period.long'
+  | 'analysis.prices.supplier'
+  | 'analysis.prices.supplierAll'
+  | 'analysis.prices.topIncreases'
+  | 'analysis.prices.changeFormula'
+  | 'analysis.prices.prevAvg'
+  | 'analysis.prices.note'
+  | 'analysis.prices.tableLabel'
+  | 'analysis.prices.columns.product'
+  | 'analysis.prices.columns.last'
+  | 'analysis.prices.columns.avg'
+  | 'analysis.prices.columns.change'
+  | 'analysis.prices.columns.range'
+  | 'analysis.prices.columns.receipts'
+  | 'analysis.prices.empty.title'
+  | 'analysis.prices.empty.text'
+  | 'analysis.prices.spend.title'
+  | 'analysis.prices.spend.description'
+  | 'analysis.prices.spend.others'
+  | 'analysis.prices.spend.month'
+  | 'analysis.prices.spend.supplier'
+  | 'analysis.prices.spend.amount'
+  | 'analysis.prices.spend.total'
+  | 'analysis.prices.spend.empty'
+  | 'analysis.prices.costs.channel'
+  | 'analysis.prices.costs.channels.ALL'
+  | 'analysis.prices.costs.channels.DIRECT'
+  | 'analysis.prices.costs.channels.MARKET'
+  | 'analysis.prices.costs.tableLabel'
+  | 'analysis.prices.costs.empty'
+  | 'analysis.prices.costs.sold'
+  | 'analysis.prices.costs.revenue'
+  | 'analysis.prices.costs.costedRevenue'
+  | 'analysis.prices.costs.cost'
+  | 'analysis.prices.costs.margin'
+  | 'analysis.prices.costs.marginPct'
+  | 'analysis.prices.costs.marginFormula'
+  | 'analysis.prices.costs.withoutCost'
+  | 'analysis.prices.costs.linesWithoutCost_one'
+  | 'analysis.prices.costs.linesWithoutCost'
+  | 'analysis.prices.costs.linesWithoutCost_few'
+  | 'analysis.prices.costs.linesWithoutCost_many'
+  | 'analysis.prices.costs.linesWithoutCost_other'
+  | 'analysis.prices.costs.note'
+  | 'analysis.prices.changeFormulaNote'
   | 'auth.redirect.title'
   | 'auth.redirect.redirecting'
   | 'auth.redirect.unavailableTitle'
@@ -24301,16 +25573,6 @@ export type TranslationPath =
   | 'supplier.sales.abc.openOffer'
   | 'supplier.sales.abc.empty'
   | 'supplier.sales.abc.emptyText'
-  | 'supplier.sales.forecast.back'
-  | 'supplier.sales.forecast.title'
-  | 'supplier.sales.forecast.subtitle'
-  | 'supplier.sales.forecast.banner.title'
-  | 'supplier.sales.forecast.banner.text'
-  | 'supplier.sales.forecast.banner.textS1'
-  | 'supplier.sales.forecast.chart.title'
-  | 'supplier.sales.forecast.chart.description'
-  | 'supplier.sales.forecast.chart.emptyTitle'
-  | 'supplier.sales.forecast.chart.emptyText'
   | 'supplier.sales.score.title'
   | 'supplier.sales.score.badge'
   | 'supplier.sales.score.bands.veryGood'
@@ -24409,6 +25671,10 @@ export type TranslationPath =
   | 'supplier.nav.financePayments'
   | 'supplier.nav.financeSettlements'
   | 'supplier.nav.financePurchaseInvoices'
+  | 'supplier.nav.analysis'
+  | 'supplier.nav.analysisReplenishment'
+  | 'supplier.nav.analysisStockHealth'
+  | 'supplier.nav.analysisPrices'
   | 'trade.kind.CUSTOMER'
   | 'trade.kind.SUPPLIER'
   | 'trade.errors.generic.title'
@@ -25269,6 +26535,10 @@ export type TranslationPath =
   | 'warehouse.nav.financePayments'
   | 'warehouse.nav.financeSettlements'
   | 'warehouse.nav.financePurchaseInvoices'
+  | 'warehouse.nav.analysis'
+  | 'warehouse.nav.analysisReplenishment'
+  | 'warehouse.nav.analysisStockHealth'
+  | 'warehouse.nav.analysisPrices'
   | 'warehouse.crumbs.loading'
   | 'warehouse.crumbs.fulfillment'
   | 'warehouse.common.pcs'

@@ -42,4 +42,42 @@ class TradeEventsContractTest {
         assertThat(schema.validate(TradeEvents.DIRECT_SALE_ISSUED, json.readTree(SALE.replace("\"revenueNet\":\"28.00\",", ""))))
                 .anyMatch(e -> e.contains("revenueNet"));
     }
+
+    private static final String PURCHASE = """
+            {"purchaseOrderId":"11111111-1111-1111-1111-111111111111","purchaseOrderNumber":"ZZ/2026/12/0001",
+             "counterpartyId":"22222222-2222-2222-2222-222222222222","companyId":"33333333-3333-3333-3333-333333333333",
+             "warehouseId":"44444444-4444-4444-4444-444444444444","documentId":"55555555-5555-5555-5555-555555555555",
+             "documentNumber":"PZ/WAW1/2026/12/0001","reversal":false,"postedAt":"2026-12-07T10:00:00Z",
+             "lines":[{"productId":"66666666-6666-6666-6666-666666666666","quantity":4,"amountNet":"28.00"}]}""";
+
+    @Test
+    void newFieldsAreValidAndOptional() throws Exception {
+        TradeEventSchema schema = TradeEventSchema.load();
+        String named = SALE.replace("\"reversal\":false,", "\"counterpartyName\":\"Hurtownia Północ\",\"reversal\":false,");
+        assertThat(schema.validate(TradeEvents.DIRECT_SALE_ISSUED, json.readTree(named))).isEmpty();
+        assertThat(schema.validate(TradeEvents.DIRECT_SALE_ISSUED, json.readTree(SALE))).isEmpty();
+        assertThat(schema.validate(TradeEvents.DIRECT_PURCHASE_RECEIVED, json.readTree(PURCHASE))).isEmpty();
+
+        String full = PURCHASE.replace("\"reversal\":false,", "\"counterpartyName\":\"Hurtownia Północ\","
+                + "\"purchaseOrderDate\":\"2026-11-12\",\"purchaseOrderSentAt\":\"2026-11-13T09:00:00Z\","
+                + "\"expectedDate\":\"2026-11-20\",\"reversal\":false,");
+        assertThat(schema.validate(TradeEvents.DIRECT_PURCHASE_RECEIVED, json.readTree(full))).isEmpty();
+        String nulls = full.replace("\"purchaseOrderSentAt\":\"2026-11-13T09:00:00Z\"", "\"purchaseOrderSentAt\":null")
+                .replace("\"expectedDate\":\"2026-11-20\"", "\"expectedDate\":null");
+        assertThat(schema.validate(TradeEvents.DIRECT_PURCHASE_RECEIVED, json.readTree(nulls))).isEmpty();
+        String badDate = full.replace("\"purchaseOrderDate\":\"2026-11-12\"", "\"purchaseOrderDate\":5");
+        assertThat(schema.validate(TradeEvents.DIRECT_PURCHASE_RECEIVED, json.readTree(badDate))).isNotEmpty();
+    }
+
+    @Test
+    void orderRefFactories() {
+        TradeEvents.OrderRef sale = TradeEvents.OrderRef.sale("ZS/1", "Acme");
+        assertThat(sale.number()).isEqualTo("ZS/1");
+        assertThat(sale.counterpartyName()).isEqualTo("Acme");
+        assertThat(sale.orderDate()).isNull();
+        java.time.LocalDate d = java.time.LocalDate.of(2026, 11, 12);
+        TradeEvents.OrderRef purchase = TradeEvents.OrderRef.purchase("ZZ/1", "Acme", d, null, null);
+        assertThat(purchase.orderDate()).isEqualTo(d);
+        assertThat(purchase.sentAt()).isNull();
+    }
 }

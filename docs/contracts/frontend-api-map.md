@@ -31,7 +31,7 @@ Conventions used in this document:
 | billing (8085) | 16 | 0 | 5 | 11 |
 | logistic (8084) | 2 | 1 | 0 | 1 |
 | notification (8086) | 5 | 2 | 3 | 0 |
-| analytics (8087) | 12 | 0 | 2 | 10 |
+| analytics (8087) | 12 (+15 WS-5, all exist: §8.1) | 0 | 2 | 10 |
 | rfq (8088) | 25 | 5 | 5 | 15 |
 | integration (8089) | 19 (+1 TODO-only) | 0 | 3 | 16 |
 | **Total** | **235** (+2 TODO-only) | **11** | **53** | **171** |
@@ -704,6 +704,39 @@ batch landed cost (`StockReceived` / movement `unitCostNet`) or observed actual 
 last seen for the offer (`profit_facts`, then `order_line_facts`), else NULL; COGS split by movement `unitCostNet` ×
 qty, else batch cost, else line price. Local profile: `db/seed/R__analytics_profit_seed.sql`
 mirrors the orders/inventory seeds for the demo orders `…00a0-…` that never emitted events.
+
+### 8.1 WS-5 analytics and forecast (screens SCR-A01 … SCR-A04 under `/supplier/inventory/analysis/**`, group "Analiza"; hooks `api/analytics/forecast.ts`, types `forecast-types.ts`)
+
+Owner service analytics (8087), paths under `/api/v1/analytics`. The company always comes from the token. Plan gate: the **Pro** rows need the plan feature `FORECAST`
+(Magazyn Pro): without it they answer 402 `FEATURE_NOT_IN_PLAN`, and the screens do not send them (`enabled: useHasFeature('FORECAST')`, a lock card instead). The
+**all plans** rows work on every plan. READ roles (`analysis.read`): admin, warehouse supervisor, sales manager, finance, purchaser; MANAGE (`analysis.manage`): admin,
+warehouse supervisor, purchaser; a warehouse operator gets 403. Quantities are JSON numbers, money strings (`"12.45"`, unit prices 4 places), percentages fractions (`0.1834`);
+an undefined value is `null` with a reason string. New error codes: 409 `FORECAST_RUN_TOO_SOON` (`nextAllowedAt`), 422 `FORECAST_SETTINGS_INVALID`.
+The stub route `/supplier/inventory/forecast` redirects to A01.
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/analytics/replenishment | `status`, `q`, `supplierId`, `sort` | – | `ReplenishmentList` `{run, settings, counts, items[]}` | `forecast.ts#useReplenishment` | E. Pro. A01 |
+| GET | /api/v1/analytics/replenishment.csv | same | – | CSV (`;`, UTF-8 BOM) | `#downloadReplenishmentCsv` (not a hook) | E. Pro |
+| GET | /api/v1/analytics/replenishment/{productId} | – | – | `ReplenishmentDetail` (history, forecast, backtest, candidates, seasonality, leadTime, calculation, levels, runs, productSettings) | `#useReplenishmentDetail` | E. Pro. A02; foreign or unknown product 404 |
+| GET | /api/v1/analytics/forecast/runs | `limit` (20) | – | `RunView[]` | `#useForecastRuns` | E. Pro |
+| POST | /api/v1/analytics/forecast/runs | – | – (MANAGE) | `RunView` | `#useRunForecast` | E. Pro. 409 `FORECAST_RUN_TOO_SOON` (10-minute limit, MANUAL and SETTINGS runs) |
+| GET | /api/v1/analytics/forecast/settings | – | – | `SettingsView` | `#useForecastSettings` | E. Pro |
+| PUT | /api/v1/analytics/forecast/settings | – | `{serviceLevel, reviewWeeks, overstockWeeks, deadStockDays, defaultLeadTimeDays, version}` (MANAGE) | `SettingsSaved` (+ `runDeferred`) | `#useSaveForecastSettings` | E. Pro. 422 `FORECAST_SETTINGS_INVALID`, 409 stale `version` |
+| PUT | /api/v1/analytics/forecast/products/{productId}/settings | – | `{leadTimeDays\|null, excluded, note, version}` (MANAGE) | `ProductSettingsSaved` | `#useSaveProductForecastSettings` | E. Pro. audit `PRODUCT_SETTINGS_UPDATED` |
+| GET | /api/v1/analytics/forecast/audit | `productId`, `limit` (50) | – | `AuditView[]` | `#useForecastAudit` | E. Pro. who recalculated or changed what |
+| GET | /api/v1/analytics/stock-health | `deadDays` (30…365) | – | `StockHealthView` | `#useStockHealth` | E. All plans. A03; 503 `DEPENDENCY_UNAVAILABLE` when inventory is down |
+| GET | /api/v1/analytics/products/{productId}/sales | `weeks` (52) | – | `ProductSales` | `#useProductSales` | E. All plans. A02 block "Sprzedaż" |
+| GET | /api/v1/analytics/purchase-prices | `from`, `to`, `supplierId` | – | `PurchasePriceList` | `#usePurchasePrices` | E. All plans. A04; range over 3 years 400 `VALIDATION_FAILED`; empty = no purchases |
+| GET | /api/v1/analytics/purchase-prices/{productId} | – | – | `ProductPrices` | `#useProductPurchasePrices` | E. All plans. A02 block "Ceny zakupu" |
+| GET | /api/v1/analytics/costs | `from`, `to` | – | `CostsView` | `#useCosts` | E. All plans. A04 tab "Koszty i marża"; 403 for PURCHASER (💰: roles OWN, WSV, SAL, CFN) |
+
+Inventory (existing owner, additive): `PUT /api/v1/inventory/warehouses/{warehouseId}/stock-levels/{productId}` takes the optional `source` (`MANUAL` default, `FORECAST`) and
+`forecastRunId` (`warehouse/queries.ts#useSaveStockLevelMutation`); `GET /api/v1/inventory/products/{productId}/stock-level-changes?limit=50` is the reorder-point history
+(`#useStockLevelChanges`). Inventory serves analytics `GET /api/v1/internal/inventory/companies/{companyId}/replenishment-snapshot` (system identity, not routed by the gateway; optional `productId` narrows it to one product, used by A02 detail and PRODUCT runs). For PURCHASER the stock-health `valueNet`/ageing values and the replenishment `excessValue` come as `null`.
+"Zamów" / "Utwórz zamówienia" use the existing `POST /api/v1/inventory/purchase-orders` (`useSavePurchaseOrder`) with `lines[]` and no `netPrice`.
+Events (additive): `DirectSaleIssued` + `counterpartyName`; `DirectPurchaseReceived` + `counterpartyName`, `purchaseOrderDate`, `purchaseOrderSentAt`, `expectedDate`;
+analytics consumer group `analytics-demand` (also `CompanyEntitlementsChanged`).
 
 ---
 

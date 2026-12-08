@@ -164,6 +164,9 @@ spec:
         # billing: WS-3 invoice source (internal sales-order snapshot)
         - podSelector:
             matchLabels: { app.kubernetes.io/name: billing }
+        # analytics: WS-5 replenishment snapshot (internal)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: analytics }
       ports:
         - { port: 8083, protocol: TCP }
 ---

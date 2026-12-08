@@ -144,7 +144,9 @@ public class StockLevelService {
             throw new ValidationException("REORDER_NOTIFY_INVALID", "notify must be WSV, SAL or OWN",
                     List.of(new FieldViolation("notify", "ENUM", "WSV | SAL | OWN")));
         }
-        s.setReorderPoint(withinMax(s, in.reorderPoint()));
+        int newPoint = withinMax(s, in.reorderPoint());
+        history.record(s, newPoint, s.getMaxLevel(), s.getReorderQty(), StockLevelHistory.MANUAL, null);
+        s.setReorderPoint(newPoint);
         s.notifyRoles(notify);
         settings.save(s);
         lowStock.check(Caller.companyId(), java.util.Set.of(Map.entry(s.getOfferId(), s.getWarehouseId())));
@@ -218,7 +220,7 @@ public class StockLevelService {
                 .filter(x -> warehouses.findById(x.getWarehouseId())
                         .map(w -> w.getOwnerCompanyId().equals(Caller.companyId())).orElse(false))
                 .orElseThrow(() -> new NotFoundException("STOCK_LEVEL_NOT_FOUND", "Stock level not found"));
-        applyBounds(s, in);
+        applyBounds(s, in, false);
     }
 
     /**
@@ -233,16 +235,21 @@ public class StockLevelService {
                 .orElseThrow(() -> new NotFoundException("WAREHOUSE_NOT_FOUND", "Warehouse not found"));
         com.marianciuc.nexifly.inventory.product.ProductLock.forReceipt(em, company, productId);
         checkBounds(in);
-        jdbc.update("""
+        int inserted = jdbc.update("""
                 INSERT INTO stock_levels (id, offer_id, warehouse_id) VALUES (?, ?, ?)
                 ON CONFLICT (offer_id, warehouse_id) DO NOTHING""", UUID.randomUUID(), productId, warehouseId);
         StockLevelSetting s = settings.findByOfferIdAndWarehouseId(productId, warehouseId).orElseThrow();
-        applyBounds(s, in);
+        applyBounds(s, in, inserted == 1);
         return new WarehouseDtos.StockLevelRef(s.getId().toString());
     }
 
     private static void checkBounds(WarehouseDtos.StockLevelBoundsInput in) {
         List<FieldViolation> bad = new ArrayList<>();
+        if (in != null && in.source() != null && !StockLevelHistory.ACCEPTED.contains(in.source())) {
+            bad.add(new FieldViolation("source", "ENUM", "MANUAL | FORECAST"));
+        } else if (in != null && in.forecastRunId() != null && !StockLevelHistory.FORECAST.equals(in.source())) {
+            bad.add(new FieldViolation("forecastRunId", "SOURCE", "only with source FORECAST"));
+        }
         if (in == null || in.min() == null || in.min() < 0) {
             bad.add(new FieldViolation("min", "MIN", "must be ≥ 0"));
         } else if (in.max() != null && in.max() < in.min()) {
@@ -256,8 +263,15 @@ public class StockLevelService {
         }
     }
 
-    private void applyBounds(StockLevelSetting s, WarehouseDtos.StockLevelBoundsInput in) {
+    /** {@code created}: the row was inserted by this very call, so its old values are "none", not the defaults. */
+    private void applyBounds(StockLevelSetting s, WarehouseDtos.StockLevelBoundsInput in, boolean created) {
         checkBounds(in);
+        String source = in.source() == null ? StockLevelHistory.MANUAL : in.source();
+        if (created) {
+            history.recordCreated(s, in.min(), in.max(), in.reorderQty(), source, in.forecastRunId());
+        } else {
+            history.record(s, in.min(), in.max(), in.reorderQty(), source, in.forecastRunId());
+        }
         s.setReorderPoint(in.min());
         s.setMaxLevel(in.max());
         s.setReorderQty(in.reorderQty());
@@ -271,6 +285,19 @@ public class StockLevelService {
     @org.springframework.beans.factory.annotation.Autowired
     void setEntityManager(jakarta.persistence.EntityManager em) {
         this.em = em;
+    }
+
+    private StockLevelHistory history;
+
+    /** Setter injection keeps the constructor (frozen ArchUnit cycle texts) unchanged. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setHistory(StockLevelHistory history) {
+        this.history = history;
+    }
+
+    @Transactional(readOnly = true)
+    public List<WarehouseDtos.StockLevelChangeView> changes(UUID productId, int limit) {
+        return history.list(productId, limit);
     }
 
     private LowStockMonitor lowStock;

@@ -131,7 +131,7 @@ public class SalesDocumentListener implements TradeDocumentPort {
             written.add(facts.save(fact));
         }
         refresh(order, orderLines, mine);
-        events.directSaleIssued(doc, order.getNumber(), false, written);
+        events.directSaleIssued(doc, TradeEvents.OrderRef.sale(order.getNumber(), order.getCpName()), false, written);
     }
 
     // ------------------------------------------------------------------------------------------------ onReversed
@@ -153,7 +153,7 @@ public class SalesDocumentListener implements TradeDocumentPort {
             }
         }
         refresh(order, orderLines, mine);
-        events.directSaleIssued(doc, order.getNumber(), true, reversed);
+        events.directSaleIssued(doc, TradeEvents.OrderRef.sale(order.getNumber(), order.getCpName()), true, reversed);
     }
 
     // ------------------------------------------------------------------------------------------------ helpers
