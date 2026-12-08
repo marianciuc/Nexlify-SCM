@@ -159,8 +159,11 @@ class ForecastSettingsIT extends ForecastServiceItBase {
                 new ProductSettingsInput(21, true, "  sezon  ", 0L), ANNA);
         assertThat(set.settings()).isEqualTo(new ProductSettingsView(P1.toString(), 21, true, "sezon", 1L,
                 "2026-12-08T10:00:00Z", "anna@firma.pl"));
-        assertThat(set.run().trigger()).isEqualTo("PRODUCT");
-        assertThat(set.run().products()).isEqualTo(1);
+        assertThat(text("SELECT trigger FROM forecast_runs")).isEqualTo("PRODUCT");
+        assertThat(count("SELECT products FROM forecast_runs")).isEqualTo(1);
+        assertThat(set.item().productId()).isEqualTo(P1.toString());
+        assertThat(set.item().status()).isEqualTo("EXCLUDED");
+        assertThat(set.item().leadTimeSource()).isEqualTo("OVERRIDE");
         assertThat(text("SELECT status FROM forecast_results")).isEqualTo("EXCLUDED");
         assertThat(text("SELECT lead_time_source FROM forecast_results")).isEqualTo("OVERRIDE");
 

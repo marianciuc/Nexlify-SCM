@@ -53,19 +53,22 @@ public class ForecastRunService {
     private final ForecastAudit audit;
     private final InventorySnapshotClient inventory;
     private final SnapshotStore snapshotStore;
+    private final ReplenishmentViews views;
     private final TransactionTemplate tx;
     private final JsonMapper json;
     private final Clock clock;
 
     public ForecastRunService(ForecastDao dao, ForecastSettingsService settings, ForecastCalculator calculator,
                               ForecastAudit audit, InventorySnapshotClient inventory, SnapshotStore snapshotStore,
-                              PlatformTransactionManager txManager, JsonMapper json, Clock clock) {
+                              ReplenishmentViews views, PlatformTransactionManager txManager, JsonMapper json,
+                              Clock clock) {
         this.dao = dao;
         this.settings = settings;
         this.calculator = calculator;
         this.audit = audit;
         this.inventory = inventory;
         this.snapshotStore = snapshotStore;
+        this.views = views;
         this.tx = new TransactionTemplate(txManager);
         this.json = json;
         this.clock = clock;
@@ -93,11 +96,15 @@ public class ForecastRunService {
         }
     }
 
-    /** Product settings saved, then a PRODUCT run of that product only (no limit). */
+    /**
+     * Product settings saved, then a PRODUCT run of that product only (no limit); the answer carries the product's
+     * recalculated item (null when it has no result).
+     */
     public ProductSettingsSaved saveProductSettingsAndRun(UUID companyId, UUID productId, ProductSettingsInput in,
                                                           Actor actor) {
         ProductSettingsView saved = settings.updateProduct(companyId, productId, in, actor);
-        return new ProductSettingsSaved(saved, run(companyId, RunTrigger.PRODUCT, productId, actor));
+        run(companyId, RunTrigger.PRODUCT, productId, actor);
+        return new ProductSettingsSaved(saved, views.item(companyId, productId));
     }
 
     public List<RunView> runs(UUID companyId, int limit) {

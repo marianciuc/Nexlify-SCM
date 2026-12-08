@@ -15,20 +15,20 @@ import com.marianciuc.nexifly.analytics.forecast.inventory.InventorySnapshot;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 
 /** Data helpers of the forecast service ITs: rows written with SQL, a clean schema and the clock reset per test. */
-abstract class ForecastServiceItBase extends ForecastItBase {
+public abstract class ForecastServiceItBase extends ForecastItBase {
 
-    static final UUID A = UUID.fromString("00000000-0000-0000-0000-00000000c0a1");
-    static final UUID B = UUID.fromString("00000000-0000-0000-0000-00000000c0b2");
-    static final UUID P1 = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
-    static final UUID P2 = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
-    static final UUID SUPPLIER = UUID.fromString("00000000-0000-0000-0000-0000000000d1");
-    static final Instant NOW = Instant.parse("2026-12-08T10:00:00Z");
+    public static final UUID A = UUID.fromString("00000000-0000-0000-0000-00000000c0a1");
+    public static final UUID B = UUID.fromString("00000000-0000-0000-0000-00000000c0b2");
+    public static final UUID P1 = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
+    public static final UUID P2 = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
+    public static final UUID SUPPLIER = UUID.fromString("00000000-0000-0000-0000-0000000000d1");
+    public static final Instant NOW = Instant.parse("2026-12-08T10:00:00Z");
     /** Today (Tuesday 2026-12-08) → the last complete week starts Monday 2026-11-30. */
-    static final LocalDate AS_OF_WEEK = LocalDate.of(2026, 11, 30);
-    static final Actor ANNA = new Actor(UUID.fromString("00000000-0000-0000-0000-0000000000e1"), "anna@firma.pl");
+    public static final LocalDate AS_OF_WEEK = LocalDate.of(2026, 11, 30);
+    public static final Actor ANNA = new Actor(UUID.fromString("00000000-0000-0000-0000-0000000000e1"), "anna@firma.pl");
 
     @BeforeEach
-    void cleanForecastTables() {
+    protected void cleanForecastTables() {
         CLOCK.set(NOW);
         jdbc.execute("""
                 TRUNCATE forecast_runs, forecast_results, forecast_audit, forecast_settings,
@@ -37,11 +37,11 @@ abstract class ForecastServiceItBase extends ForecastItBase {
     }
 
     /** Wednesday noon (Warsaw) of the week starting {@code monday}. */
-    static Instant midWeek(LocalDate monday) {
+    protected static Instant midWeek(LocalDate monday) {
         return monday.plusDays(2).atTime(LocalTime.NOON).atZone(NexlifyTime.ZONE).toInstant();
     }
 
-    void sale(UUID company, UUID product, Instant postedAt, int qty) {
+    protected void sale(UUID company, UUID product, Instant postedAt, int qty) {
         jdbc.update("""
                 INSERT INTO direct_sale_lines (document_id, product_id, company_id, posted_at, quantity,
                                                revenue_net, cost_net)
@@ -49,7 +49,7 @@ abstract class ForecastServiceItBase extends ForecastItBase {
                 new BigDecimal(qty * 10), new BigDecimal(qty * 6));
     }
 
-    void reversedSale(UUID company, UUID product, Instant postedAt, int qty) {
+    protected void reversedSale(UUID company, UUID product, Instant postedAt, int qty) {
         jdbc.update("""
                 INSERT INTO direct_sale_lines (document_id, product_id, company_id, posted_at, quantity, reversed_at)
                 VALUES (?, ?, ?, ?, ?, ?)""", UUID.randomUUID(), product, company, Timestamp.from(postedAt), qty,
@@ -57,14 +57,14 @@ abstract class ForecastServiceItBase extends ForecastItBase {
     }
 
     /** One direct sale of {@code qty} in each of the {@code weeks} complete weeks ending with {@code AS_OF_WEEK}. */
-    void weeklySales(UUID company, UUID product, int weeks, int qty) {
+    protected void weeklySales(UUID company, UUID product, int weeks, int qty) {
         for (int i = 0; i < weeks; i++) {
             sale(company, product, midWeek(AS_OF_WEEK.minusWeeks(i)), qty);
         }
     }
 
     /** A marketplace order with one line per {@code offerIds} entry, each of {@code qty}. */
-    void marketOrder(UUID seller, Instant submittedAt, String status, Instant cancelledAt, int qty,
+    protected void marketOrder(UUID seller, Instant submittedAt, String status, Instant cancelledAt, int qty,
                      String... offerIds) {
         UUID order = UUID.randomUUID();
         jdbc.update("""
@@ -80,7 +80,7 @@ abstract class ForecastServiceItBase extends ForecastItBase {
         }
     }
 
-    void receipt(UUID company, UUID product, UUID supplier, String supplierName, UUID purchaseOrder,
+    protected void receipt(UUID company, UUID product, UUID supplier, String supplierName, UUID purchaseOrder,
                  Instant sentAt, Instant postedAt, int qty) {
         jdbc.update("""
                 INSERT INTO direct_purchase_lines (document_id, product_id, company_id, supplier_id, supplier_name,
@@ -92,33 +92,33 @@ abstract class ForecastServiceItBase extends ForecastItBase {
                 new BigDecimal(qty * 5));
     }
 
-    void forecastPlan(UUID company) {
+    protected void forecastPlan(UUID company) {
         jdbc.update("""
                 INSERT INTO company_entitlements (company_id, plan, modules, features, version, updated_at)
                 VALUES (?, 'MAGAZYN_PRO', 'MARKET', 'API,BIN_LOCATIONS,FORECAST', 1, now())""", company);
     }
 
-    void startPlan(UUID company) {
+    protected void startPlan(UUID company) {
         jdbc.update("""
                 INSERT INTO company_entitlements (company_id, plan, modules, features, version, updated_at)
                 VALUES (?, 'START', 'MARKET', '', 1, now())""", company);
     }
 
-    void productDim(UUID company, UUID product) {
+    protected void productDim(UUID company, UUID product) {
         jdbc.update("""
                 INSERT INTO product_dim (company_id, product_id, sku, name, base_unit, status, updated_at)
                 VALUES (?, ?, 'SKU', 'Name', 'szt.', 'ACTIVE', now())""", company, product);
     }
 
-    static InventorySnapshot snap(InventorySnapshot.ProductStock... products) {
+    protected static InventorySnapshot snap(InventorySnapshot.ProductStock... products) {
         return new InventorySnapshot(NOW, List.of(products));
     }
 
-    String text(String sql, Object... args) {
+    protected String text(String sql, Object... args) {
         return jdbc.queryForObject(sql, String.class, args);
     }
 
-    int count(String sql, Object... args) {
+    protected int count(String sql, Object... args) {
         Integer n = jdbc.queryForObject(sql, Integer.class, args);
         return n == null ? 0 : n;
     }

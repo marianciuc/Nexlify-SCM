@@ -334,6 +334,93 @@ public class ForecastDao {
         return new LatestResult(rs.getObject("run_id", UUID.class), instant(rs, "run_finished_at"), row);
     }
 
+    // ------------------------------------------------------------------------------------------------ read side
+
+    /** Identity of a product as last seen in an inventory snapshot. */
+    public record ProductDim(UUID productId, String sku, String name, String unit) {
+    }
+
+    /** One result of a product in one run, for the history table of the product screen. */
+    public record ResultOfRun(UUID runId, Instant finishedAt, String trigger, String requestedByEmail, String method,
+                              Double forecastWeekly, Integer reorderPoint, Double wape) {
+    }
+
+    /** One {@code forecast_audit} row; {@code details} is JSON text. */
+    public record AuditRow(long id, Instant at, String actorEmail, String action, UUID productId, String details) {
+    }
+
+    public Map<UUID, ProductDim> productDims(UUID companyId) {
+        Map<UUID, ProductDim> out = new HashMap<>();
+        jdbc.query("SELECT product_id, sku, name, base_unit FROM product_dim WHERE company_id = :company",
+                new MapSqlParameterSource("company", companyId), rs -> {
+                    UUID id = rs.getObject("product_id", UUID.class);
+                    out.put(id, new ProductDim(id, rs.getString("sku"), rs.getString("name"),
+                            rs.getString("base_unit")));
+                });
+        return out;
+    }
+
+    /** Warehouse of each product's latest live PZ (any PZ line, purchase order or not). */
+    public Map<UUID, UUID> lastReceiptWarehouses(UUID companyId) {
+        Map<UUID, UUID> out = new HashMap<>();
+        jdbc.query("""
+                SELECT DISTINCT ON (product_id) product_id, warehouse_id FROM direct_purchase_lines
+                WHERE company_id = :company AND reversed_at IS NULL AND posted_at IS NOT NULL
+                  AND warehouse_id IS NOT NULL
+                ORDER BY product_id, posted_at DESC, document_id""", new MapSqlParameterSource("company", companyId),
+                rs -> {
+                    out.put(rs.getObject("product_id", UUID.class), rs.getObject("warehouse_id", UUID.class));
+                });
+        return out;
+    }
+
+    /**
+     * The run the screens name: the latest OK run that covered the whole company; only when there is none, the latest
+     * OK PRODUCT run.
+     */
+    public Optional<RunView> latestOkRun(UUID companyId, Instant staleBefore) {
+        return jdbc.query(RUN_COLUMNS + """
+                 WHERE company_id = :company AND status = 'OK'
+                ORDER BY (trigger = 'PRODUCT'), finished_at DESC, started_at DESC LIMIT 1""",
+                new MapSqlParameterSource("company", companyId).addValue("staleBefore", Timestamp.from(staleBefore)),
+                ForecastDao::runView).stream().findFirst();
+    }
+
+    /** The settings JSON a run of the company ran with. */
+    public Optional<String> runSettings(UUID companyId, UUID runId) {
+        return jdbc.query("SELECT settings::text AS settings FROM forecast_runs WHERE company_id = :company AND id = :id",
+                new MapSqlParameterSource("company", companyId).addValue("id", runId),
+                (rs, n) -> rs.getString("settings")).stream().findFirst();
+    }
+
+    /** The product's results in OK runs, latest first. */
+    public List<ResultOfRun> resultsOfProduct(UUID companyId, UUID productId, int limit) {
+        return jdbc.query("""
+                SELECT r.run_id, fr.finished_at, fr.trigger, fr.requested_by_email, r.method, r.forecast_weekly,
+                       r.reorder_point, r.wape
+                FROM forecast_results r JOIN forecast_runs fr ON fr.id = r.run_id
+                WHERE r.company_id = :company AND fr.company_id = :company AND fr.status = 'OK'
+                  AND r.product_id = :product
+                ORDER BY fr.finished_at DESC, fr.started_at DESC, fr.id LIMIT :limit""",
+                new MapSqlParameterSource("company", companyId).addValue("product", productId)
+                        .addValue("limit", limit),
+                (rs, n) -> new ResultOfRun(rs.getObject("run_id", UUID.class), instant(rs, "finished_at"),
+                        rs.getString("trigger"), rs.getString("requested_by_email"), rs.getString("method"),
+                        dbl(rs, "forecast_weekly"), integer(rs, "reorder_point"), dbl(rs, "wape")));
+    }
+
+    /** Audit entries of the company, newest first; {@code productId} null = all. */
+    public List<AuditRow> audit(UUID companyId, UUID productId, int limit) {
+        return jdbc.query("""
+                SELECT id, at, actor_email, action, product_id, details::text AS details FROM forecast_audit
+                WHERE company_id = :company AND (CAST(:product AS uuid) IS NULL OR product_id = :product)
+                ORDER BY at DESC, id DESC LIMIT :limit""",
+                new MapSqlParameterSource("company", companyId).addValue("product", productId)
+                        .addValue("limit", limit),
+                (rs, n) -> new AuditRow(rs.getLong("id"), instant(rs, "at"), rs.getString("actor_email"),
+                        rs.getString("action"), rs.getObject("product_id", UUID.class), rs.getString("details")));
+    }
+
     // ------------------------------------------------------------------------------------------------ nightly job
 
     /** Companies with a live direct sale, a live PZ or a marketplace order as seller since {@code since}. */
