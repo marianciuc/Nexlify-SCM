@@ -123,6 +123,35 @@ describe('InvoiceScreen (SCR-T12)', () => {
     expect(screen.queryByRole('button', { name: 'Anuluj' })).toBeNull();
   });
 
+  it('cancelDialogWarnsAboutReleasedPayments', async () => {
+    // paid in part: cancelling puts the assigned money back to the counterparty's unallocated payments
+    add({ id: 'inv-part', number: 'FV/2026/12/00003', ksefStatus: 'NOT_APPLICABLE', ksefNumber: null, hasUpo: false, settled: '300.00', open: '1077.60', paymentStatus: 'PARTIALLY_PAID', actions: { ...noActions, canCancel: true } });
+    open('inv-part');
+    fireEvent.click(await screen.findByRole('button', { name: 'Anuluj' }));
+    const dialog = await screen.findByRole('alertdialog');
+    const warning = within(dialog).getByTestId('cancel-releases-payments');
+    expect(warning.textContent).toMatch(/Przypisane płatności \(300,00\s*zł\) wrócą do nierozliczonych wpłat kontrahenta/);
+    cleanup();
+
+    // nothing assigned: nothing to warn about
+    add({ id: 'inv-none', number: 'FV/2026/12/00004', ksefStatus: 'NOT_APPLICABLE', ksefNumber: null, hasUpo: false, settled: '0.00', open: '1377.60', paymentStatus: 'UNPAID', actions: { ...noActions, canCancel: true } });
+    open('inv-none');
+    fireEvent.click(await screen.findByRole('button', { name: 'Anuluj' }));
+    const second = await screen.findByRole('alertdialog');
+    expect(within(second).queryByTestId('cancel-releases-payments')).toBeNull();
+  });
+
+  it('showsThePaymentsBlockOfAnInvoiceWithItsStatus', async () => {
+    open('inv-fv-1');
+    const block = await screen.findByTestId('invoice-payments');
+    expect(within(block).getByText('Opłacona')).toBeTruthy();
+    cleanup();
+    add({ id: 'inv-pro2', number: 'PRO/2026/12/0002', kind: 'PROFORMA', faKind: null, ksefStatus: 'NOT_APPLICABLE', ksefNumber: null, hasXml: false, hasUpo: false, lines: [], totals: [], advances: [], actions: noActions });
+    open('inv-pro2');
+    await screen.findByTestId('invoice-details');
+    expect(screen.queryByTestId('invoice-payments')).toBeNull();
+  });
+
   it('pendingHidesCancel', async () => {
     add({ id: 'inv-pending', number: 'FV/2026/12/00001', ksefStatus: 'PENDING', ksefNumber: null, hasUpo: false, actions: noActions });
     open('inv-pending');

@@ -1,14 +1,16 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetAllFixtures } from '@/api/fixture-store';
+import { ApiError } from '@/api/http';
 import { salesOrderFixtures } from '@/api/trade';
 import { documentFixtures } from '@/api/warehouse/documents';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 
 import { installDomPolyfills } from '../../warehouse/__tests__/dom-polyfills';
 import { orderWrapper as wrapper, signIn } from '../orders/order-test-utils';
+import { useTradeError } from '../trade-errors';
 
 import { NEW_ORDER, SalesOrderScreen } from './SalesOrderScreen';
 
@@ -166,6 +168,29 @@ describe('SalesOrderScreen (SCR-T07)', () => {
     expect((screen.getByRole('button', { name: 'Wydaj' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.focus(screen.getByTestId('disabled-reason'));
     expect((await screen.findAllByText(/wymaga roli magazynowej/)).length).toBeGreaterThan(0);
+  });
+
+  it('cancelExplainsAdvances', async () => {
+    // a confirmed order cancels; with live advances the button is disabled and the hint says what to do instead
+    const before = render(<SalesOrderScreen orderId='so-1' />, { wrapper });
+    await screen.findByText('ZS/2026/11/0003');
+    expect((screen.getByRole('button', { name: 'Anuluj' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByTestId('cancel-blocked-by-advances')).toBeNull();
+    before.unmount();
+
+    salesOrderFixtures.update(o => o.id === 'so-1', o => ({ ...o, advanceGross: 615 }));
+    render(<SalesOrderScreen orderId='so-1' />, { wrapper });
+    await screen.findByText('ZS/2026/11/0003');
+    expect((screen.getByRole('button', { name: 'Anuluj' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.focus(screen.getByTestId('cancel-blocked-by-advances'));
+    const hint = await screen.findAllByText(/Skoryguj faktury zaliczkowe do zera lub je anuluj/);
+    expect(hint.length).toBeGreaterThan(0);
+    // the same words answer the server's 409, never its code
+    const { result } = renderHook(() => useTradeError());
+    const copy = result.current(new ApiError({ status: 409, code: 'SALES_ORDER_HAS_ADVANCES', detail: 'x' }));
+    expect(copy.title).toBe('Nie można anulować zamówienia z zaliczkami');
+    expect(copy.description).toMatch(/Skoryguj faktury zaliczkowe do zera lub je anuluj/);
+    expect(copy.description).not.toContain('SALES_ORDER_HAS_ADVANCES');
   });
 
   it('issueNavigatesToDraftDocument', async () => {

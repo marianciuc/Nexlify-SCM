@@ -50,6 +50,18 @@ describe('CounterpartyCardScreen (SCR-T03)', () => {
     expect(screen.getByText('3 %')).toBeTruthy();
   });
 
+  it('offersTheSettlementTabOnlyWithFinanceRead', async () => {
+    render(<CounterpartyCardScreen counterpartyId='cp-nowak' />, { wrapper });
+    expect(await screen.findByRole('tab', { name: 'Rozrachunki' })).toBeTruthy();
+    // the data tab stays the first and the open one
+    expect(screen.getByRole('tab', { name: 'Dane' }).getAttribute('aria-selected')).toBe('true');
+    cleanup();
+    signIn(['WAREHOUSE_OPERATOR']);
+    render(<CounterpartyCardScreen counterpartyId='cp-nowak' />, { wrapper });
+    await waitFor(() => expect(screen.getByText('Dane')).toBeTruthy());
+    expect(screen.queryByRole('tab', { name: 'Rozrachunki' })).toBeNull();
+  });
+
   it('gives a warehouse operator no "Rabat stały" row, no price list and no turnover', async () => {
     signIn(['WAREHOUSE_OPERATOR']);
     render(<CounterpartyCardScreen counterpartyId='cp-nowak' />, { wrapper });

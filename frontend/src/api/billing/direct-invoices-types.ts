@@ -4,6 +4,8 @@
  * Invoices are addressed by id: a number contains slashes (`FV/2026/12/00001`).
  */
 
+import type { PaymentMethodKind, PaymentWarning } from './settlements-types';
+
 export type DirectInvoiceKind = 'PROFORMA' | 'ADVANCE' | 'DIRECT' | 'DIRECT_CORRECTION';
 /** Null for a pro forma. */
 export type FaKind = 'VAT' | 'ZAL' | 'ROZ' | 'KOR' | 'KOR_ZAL' | 'KOR_ROZ';
@@ -28,12 +30,31 @@ export interface InvoicePaymentFields {
   daysOverdue: number | null;
 }
 
-/** `IssueInput`; `amountGross` and `paidAt` only for an advance. */
+/**
+ * `IssueInput.payment` of an advance (WS-4 §5.8.1): the payment is registered in the same transaction (a KP for cash).
+ * The advance's payment method follows the payment, so `paymentMethod` is not sent with it.
+ */
+export interface AdvancePaymentInput {
+  method: PaymentMethodKind;
+  /** `YYYY-MM-DD`, not in the future; cash: inside the open period of the register. */
+  date: string;
+  registerId?: string;
+  bankReference?: string;
+  acknowledgedWarnings?: PaymentWarning[];
+}
+
+/**
+ * `IssueInput`; `amountGross` only for an advance. An advance names its money with exactly one of `paymentId` (an
+ * unallocated IN payment of the same counterparty, at least `amountGross`) or `payment` (registered now); `paidAt` is
+ * the pre-WS-4 way and the server still accepts it.
+ */
 export interface IssueInput {
   salesOrderId: string;
   kind: 'PROFORMA' | 'ADVANCE' | 'DIRECT';
   amountGross?: string;
   paidAt?: string;
+  paymentId?: string;
+  payment?: AdvancePaymentInput;
   paymentMethod?: PaymentMethod;
   splitPayment?: boolean;
 }
@@ -221,6 +242,10 @@ export interface DirectInvoicesParams {
   salesOrderId?: string;
   kind?: DirectInvoiceKind | '';
   ksefStatus?: KsefStatus | '';
+  /** Payment state (WS-4); `''` = any. */
+  paymentStatus?: InvoicePaymentStatus | '';
+  /** Only invoices with something open after their due day. */
+  overdue?: boolean;
   q?: string;
   page?: number;
   size?: number;

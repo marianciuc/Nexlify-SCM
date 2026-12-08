@@ -206,6 +206,29 @@ describe('OrderInvoicingSection', () => {
     expect(screen.getByTestId('invoice-disabled-reason')).toBeTruthy();
   });
 
+  it('paymentStatusPerInvoice', async () => {
+    state = invoicing({
+      invoices: [
+        summary({ id: 'inv-a', number: 'FV/2026/12/00001', paymentStatus: 'UNPAID', open: '123.00', daysOverdue: 0 }),
+        summary({ id: 'inv-b', number: 'FV/2026/12/00002', paymentStatus: 'PARTIALLY_PAID', settled: '50.00', open: '73.00', daysOverdue: 3 }),
+        summary({ id: 'inv-c', number: 'FV/2026/12/00003', paymentStatus: 'PAID', settled: '123.00', open: '0.00', daysOverdue: 0 }),
+        summary({ id: 'inv-d', number: 'PRO/2026/12/0001', kind: 'PROFORMA', faKind: null, payable: null, settled: null, open: null, paymentStatus: 'NOT_APPLICABLE', daysOverdue: null }),
+      ],
+    });
+    renderSection(order('CONFIRMED'));
+    await loaded();
+    expect(await screen.findByRole('columnheader', { name: 'Płatność' })).toBeTruthy();
+    const row = (id: string) => screen.getByTestId(`invoice-row-${id}`);
+    expect(within(row('inv-a')).getByText('Nieopłacona')).toBeTruthy();
+    expect(row('inv-a').textContent).toMatch(/123,00/);
+    expect(within(row('inv-b')).getByText('Częściowo opłacona')).toBeTruthy();
+    expect(row('inv-b').textContent).toMatch(/73,00/);
+    expect(row('inv-b').textContent).toMatch(/3 dni po terminie/);
+    expect(within(row('inv-c')).getByText('Opłacona')).toBeTruthy();
+    // a pro forma is not a settlement item: no chip, no amount
+    expect(within(row('inv-d')).queryByText(/opłacona|Nieopłacona/i)).toBeNull();
+  });
+
   it('ksefBadgePerInvoice', async () => {
     const retryable = { canCancel: true, canCorrect: false, canRetryKsef: true };
     state = invoicing({

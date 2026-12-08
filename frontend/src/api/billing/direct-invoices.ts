@@ -82,6 +82,8 @@ export function refresh(queryClient: QueryClient, tenant: string | undefined) {
   setTimeout(() => void invalidateTradeOrders(queryClient, tenant), ORDER_STATUS_RECHECK_MS);
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: directKeys.all(tenant) }),
+    // an advance from a new payment, a cancelled invoice that releases its payments: the journal and balances moved too
+    queryClient.invalidateQueries({ queryKey: ['billing', 'settlement', tenant] }),
     invalidateTradeOrders(queryClient, tenant),
   ]);
 }
@@ -186,6 +188,9 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
     if (!['CONFIRMED', 'PARTIALLY_ISSUED'].includes(order.status)) {
       throw reject(409, 'INVOICE_ORDER_STATUS_INVALID', `ADVANCE cannot be issued for an order in status ${order.status}`);
     }
+    if (input.paymentId && input.payment) {
+      throw reject(422, 'INVOICE_ADVANCE_PAYMENT_INVALID', 'Give either paymentId or payment, not both');
+    }
     const gross = toGrosze(input.amountGross);
     if (gross === null || gross <= 0n) throw reject(422, 'INVOICE_ADVANCE_AMOUNT_INVALID', 'amountGross must be a positive amount');
     const orderGross = toGrosze((order.totalGross ?? 0).toFixed(2)) ?? 0n;
@@ -199,7 +204,8 @@ function issueFixture(input: IssueInput): DirectInvoiceView {
       net: fromGrosze(net), vat: fromGrosze(gross - net), gross: fromGrosze(gross),
       ksefStatus: 'PENDING', lines: [], totals: [{ vatCode: '23', net: fromGrosze(net), vat: fromGrosze(gross - net), gross: fromGrosze(gross) }],
       actions: { ...NO_ACTIONS, canCancel: true },
-      ...paymentFieldsOf({ kind: 'ADVANCE', status: 'ISSUED', dueDate: null }, fromGrosze(gross)),
+      // an advance from a payment is allocated at once (WS-4 §5.8.1): paid in full
+      ...paymentFieldsOf({ kind: 'ADVANCE', status: 'ISSUED', dueDate: null }, fromGrosze(gross), input.paymentId || input.payment ? fromGrosze(gross) : '0.00'),
     };
     return directInvoiceFixtures.upsert(view, i => i.id);
   }
@@ -324,6 +330,8 @@ export function useDirectInvoicesQuery(params: DirectInvoicesParams = {}) {
     salesOrderId: params.salesOrderId ?? '',
     kind: params.kind ?? '',
     ksefStatus: params.ksefStatus ?? '',
+    paymentStatus: params.paymentStatus ?? '',
+    overdue: params.overdue ?? false,
     q: params.q ?? '',
     page: params.page ?? 0,
     size: params.size ?? 20,
@@ -340,6 +348,8 @@ export function useDirectInvoicesQuery(params: DirectInvoicesParams = {}) {
             salesOrderId: normalized.salesOrderId || undefined,
             kind: normalized.kind || undefined,
             ksefStatus: normalized.ksefStatus || undefined,
+            paymentStatus: normalized.paymentStatus || undefined,
+            overdue: normalized.overdue || undefined,
             q: normalized.q || undefined,
             page: normalized.page,
             size: normalized.size,
@@ -355,6 +365,8 @@ export function useDirectInvoicesQuery(params: DirectInvoicesParams = {}) {
               (!normalized.salesOrderId || i.salesOrderId === normalized.salesOrderId) &&
               (!normalized.kind || i.kind === normalized.kind) &&
               (!normalized.ksefStatus || i.ksefStatus === normalized.ksefStatus) &&
+              (!normalized.paymentStatus || i.paymentStatus === normalized.paymentStatus) &&
+              (!normalized.overdue || ((i.daysOverdue ?? 0) > 0 && (toGrosze(i.open) ?? 0n) > 0n)) &&
               (!q || i.number.toLowerCase().includes(q) || i.buyer.name.toLowerCase().includes(q))
           )
           .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt))

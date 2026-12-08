@@ -22,6 +22,7 @@ import { TRADE_PATHS } from '../TradeAccess';
 
 import { AdvanceInvoiceDialog } from './AdvanceInvoiceDialog';
 import { invoiceTypeLabel, useInvoiceError } from './invoice-labels';
+import { InvoicePaymentCell } from './InvoicePaymentCell';
 import { IssueInvoiceDialog } from './IssueInvoiceDialog';
 import { KsefStatusBadge } from './KsefStatusBadge';
 
@@ -101,6 +102,9 @@ function InvoiceRow({ invoice, canManage }: { invoice: DirectInvoiceSummary; can
       </TableCell>
       <TableCell>{formatDate(invoice.issuedAt)}</TableCell>
       <TableCell className='text-right tabular-nums'>{formatMoney(invoice.gross)}</TableCell>
+      <TableCell>
+        <InvoicePaymentCell invoice={invoice} />
+      </TableCell>
       <TableCell>
         <div className='flex flex-col items-start gap-1'>
           <KsefStatusBadge
@@ -246,6 +250,7 @@ export function OrderInvoicingSection({ order }: { order: SalesOrder }) {
                   <TableHead>{t('trade.invoices.columns.number')}</TableHead>
                   <TableHead>{t('trade.invoices.columns.issuedAt')}</TableHead>
                   <TableHead className='text-right'>{t('trade.invoices.columns.gross')}</TableHead>
+                  <TableHead>{t('trade.invoices.columns.payment')}</TableHead>
                   <TableHead>{t('trade.invoices.columns.ksef')}</TableHead>
                   <TableHead className='w-24' />
                 </TableRow>
@@ -304,6 +309,7 @@ export function OrderInvoicingSection({ order }: { order: SalesOrder }) {
         open={dialog === 'ADVANCE'}
         onOpenChange={next => !next && setDialog(null)}
         salesOrderId={order.id}
+        counterpartyId={order.counterpartyId ?? null}
         orderGross={order.totalGross == null ? null : order.totalGross.toFixed(2)}
         advancesGross={invoicing?.advancesGross ?? '0.00'}
       />

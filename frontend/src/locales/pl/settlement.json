@@ -230,7 +230,7 @@
       },
       "SALES_ORDER_HAS_ADVANCES": {
         "title": "Nie można anulować zamówienia z zaliczkami",
-        "description": "Zamówienie ma aktywne faktury zaliczkowe. Najpierw anuluj faktury zaliczkowe i zwolnij wpłaty."
+        "description": "Skoryguj faktury zaliczkowe do zera lub je anuluj; zwrot wpłaty zrobisz w Rozrachunkach."
       },
       "ALLOCATION_NOT_RELEASABLE": {
         "title": "Nie można zwolnić tego rozliczenia",
@@ -850,6 +850,49 @@
           "allocations": "Rozliczenia"
         }
       }
+    },
+    "invoicePayments": {
+      "title": "Płatności",
+      "payable": "Do zapłaty",
+      "settled": "Zapłacono",
+      "open": "Pozostało",
+      "refund": "Do zwrotu",
+      "status": "Status",
+      "due": "Termin płatności",
+      "overdue": "{{days}} po terminie",
+      "openCell": "Pozostało {{amount}}",
+      "refundCell": "Do zwrotu {{amount}}",
+      "allocations": "Przypisane płatności",
+      "allocationsLabel": "Płatności przypisane do faktury",
+      "none": "Do tej faktury nie przypisano jeszcze żadnej płatności.",
+      "loadError": "Nie udało się wczytać płatności tej faktury.",
+      "columns": {
+        "payment": "Płatność",
+        "date": "Data",
+        "amount": "Kwota",
+        "status": "Status"
+      },
+      "register": "Zarejestruj wpłatę",
+      "cash": "Przyjmij gotówkę (KP)",
+      "refundAction": "Zwróć",
+      "release": "Zwolnij",
+      "releaseFor": "Zwolnij płatność {{number}}",
+      "releaseTitle": "Zwolnić płatność {{number}} z faktury {{invoice}}?",
+      "releaseText": "Kwota {{amount}} wróci do nierozliczonych wpłat kontrahenta.",
+      "released": "Zwolniono płatność {{number}}",
+      "releasedInfo": "Zwolniono {{at}} ({{who}}). Powód: {{reason}}",
+      "refundDescription": "Zwrot nadpłaty kontrahentowi"
+    },
+    "counterpartyTab": {
+      "title": "Rozrachunki kontrahenta",
+      "net": "Saldo",
+      "receivableOverdue": "Należności po terminie",
+      "payableOverdue": "Zobowiązania po terminie",
+      "oldest": "Najstarsza zaległość",
+      "noOverdue": "Brak zaległości.",
+      "empty": "Brak rozrachunków z tym kontrahentem.",
+      "loadError": "Nie udało się wczytać rozrachunków kontrahenta.",
+      "open": "Otwórz rozrachunki kontrahenta"
     }
   }
 }

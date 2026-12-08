@@ -93,6 +93,34 @@ describe('InvoicesScreen (SCR-T11)', () => {
     await waitFor(() => expect(numbers()).toEqual(['FV/2026/11/00101', 'FZ/2026/11/0002']));
   });
 
+  it('paymentColumnAndFilters', async () => {
+    // an invoice 5 days after its due day, nothing paid
+    const base = directInvoiceFixtures.all().find(i => i.id === 'inv-fv-1')!;
+    directInvoiceFixtures.upsert(
+      { ...base, id: 'inv-late', number: 'FV/2026/11/00099', issuedAt: '2026-11-20T09:00:00Z', dueDate: '2026-12-02', payable: '500.00', settled: '0.00', open: '500.00', paymentStatus: 'UNPAID', daysOverdue: 5 } as DirectInvoiceView,
+      v => v.id
+    );
+    render(<InvoicesScreen />, { wrapper });
+    await waitFor(() => expect(numbers()).toHaveLength(4));
+    expect(within(table()).getByRole('columnheader', { name: /^Płatność/ })).toBeTruthy();
+    const rowOf = (n: string) => within(table()).getByText(n).closest('tr') as HTMLElement;
+    // status and what is left; an overdue one says for how long
+    expect(within(rowOf('FZ/2026/11/0001')).getByText('Nieopłacona')).toBeTruthy();
+    expect(rowOf('FZ/2026/11/0001').textContent).toMatch(/615,00/);
+    expect(within(rowOf('FV/2026/11/00101')).getByText('Opłacona')).toBeTruthy();
+    expect(rowOf('FV/2026/11/00099').textContent).toMatch(/500,00/);
+    expect(rowOf('FV/2026/11/00099').textContent).toMatch(/5 dni po terminie/);
+
+    await pick(/^Płatność/, 'Nieopłacone');
+    await waitFor(() => expect(numbers()).toEqual(['FZ/2026/11/0001', 'FV/2026/11/00099']));
+    await pick(/^Termin/, 'Po terminie');
+    await waitFor(() => expect(numbers()).toEqual(['FV/2026/11/00099']));
+    await pick(/^Płatność/, 'Wszystkie płatności');
+    await waitFor(() => expect(numbers()).toEqual(['FV/2026/11/00099']));
+    await pick(/^Termin/, 'Wszystkie terminy');
+    await waitFor(() => expect(numbers()).toHaveLength(4));
+  });
+
   it('pollsWhileAShownRowIsPendingOrSentAndStopsOtherwise', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const Wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;

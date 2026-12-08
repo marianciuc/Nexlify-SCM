@@ -230,7 +230,7 @@
       },
       "SALES_ORDER_HAS_ADVANCES": {
         "title": "An order with advances cannot be cancelled",
-        "description": "The order has live advance invoices. Cancel the advance invoices and release the payments first."
+        "description": "Correct the advance invoices to zero or cancel them; the payment is refunded in Settlements."
       },
       "ALLOCATION_NOT_RELEASABLE": {
         "title": "This allocation cannot be released",
@@ -848,6 +848,49 @@
           "allocations": "Allocations"
         }
       }
+    },
+    "invoicePayments": {
+      "title": "Payments",
+      "payable": "To pay",
+      "settled": "Paid",
+      "open": "Remaining",
+      "refund": "To refund",
+      "status": "Status",
+      "due": "Due date",
+      "overdue": "{{days}} overdue",
+      "openCell": "Remaining {{amount}}",
+      "refundCell": "To refund {{amount}}",
+      "allocations": "Assigned payments",
+      "allocationsLabel": "Payments assigned to the invoice",
+      "none": "No payment has been assigned to this invoice yet.",
+      "loadError": "Could not load the payments of this invoice.",
+      "columns": {
+        "payment": "Payment",
+        "date": "Date",
+        "amount": "Amount",
+        "status": "Status"
+      },
+      "register": "Register a payment",
+      "cash": "Take cash (KP)",
+      "refundAction": "Refund",
+      "release": "Release",
+      "releaseFor": "Release payment {{number}}",
+      "releaseTitle": "Release payment {{number}} from invoice {{invoice}}?",
+      "releaseText": "The amount {{amount}} goes back to the counterparty's unallocated payments.",
+      "released": "Released payment {{number}}",
+      "releasedInfo": "Released {{at}} ({{who}}). Reason: {{reason}}",
+      "refundDescription": "Refund of an overpayment to the counterparty"
+    },
+    "counterpartyTab": {
+      "title": "Counterparty settlements",
+      "net": "Balance",
+      "receivableOverdue": "Receivables overdue",
+      "payableOverdue": "Payables overdue",
+      "oldest": "Oldest overdue item",
+      "noOverdue": "Nothing overdue.",
+      "empty": "No settlements with this counterparty.",
+      "loadError": "Could not load the counterparty's settlements.",
+      "open": "Open the counterparty's settlements"
     }
   }
 }

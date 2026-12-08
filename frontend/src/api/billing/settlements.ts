@@ -688,10 +688,11 @@ export function useCashReport(id: string | null | undefined) {
   });
 }
 
-export function usePaymentJournal(filter: PaymentJournalFilter = {}) {
+export function usePaymentJournal(filter: PaymentJournalFilter = {}, enabled = true) {
   const tenant = useTenantId();
   const normalized: PaymentJournalFilter = { ...filter, page: filter.page ?? 0, size: sizeOf(filter.size) };
   return useQuery({
+    enabled,
     queryKey: settlementKeys.journal(tenant, normalized),
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<PageResponse<PaymentSummary>> => {
