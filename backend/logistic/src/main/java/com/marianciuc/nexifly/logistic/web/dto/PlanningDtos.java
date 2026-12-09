@@ -40,12 +40,20 @@ public final class PlanningDtos {
     public record TripCostShare(String order, double share) {
     }
 
+    /**
+     * Vehicle base. {@code plannedKm} counts the leg from here to the first stop and the leg back from the
+     * last stop; the coordinates live on the depot, not on the trip.
+     */
+    public record PlanDepot(String code, String name, double lat, double lng) {
+    }
+
     public record PlanTrip(String id, int route, String vehicleType, String plate, String driver, double km,
                            int durationMin, double cost, double weightKg, double weightCapacityKg, double ldm,
                            double ldmCapacity, List<PlanStop> stops,
                            @JsonInclude(JsonInclude.Include.ALWAYS) List<PlanPallet> slots,
                            List<TripCostShare> costShares, String crewMode, int restMinutes,
-                           double crewExtraCost) {
+                           double crewExtraCost,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) PlanDepot depot) {
     }
 
     public record UnassignedShipment(String number, String summary, String reason) {

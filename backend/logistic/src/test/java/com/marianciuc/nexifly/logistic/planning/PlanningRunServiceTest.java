@@ -35,6 +35,7 @@ import com.marianciuc.nexifly.logistic.domain.TripEn;
 import com.marianciuc.nexifly.logistic.domain.TripStopEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleTypeEn;
+import com.marianciuc.nexifly.logistic.domain.repo.DepotRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.DriverRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.PlanningParamsRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.PlanningRunRepository;
@@ -107,7 +108,8 @@ class PlanningRunServiceTest {
         LogisticsProperties props = new LogisticsProperties(CARRIER, null,
                 new LogisticsProperties.Planning("15:30", null, 45, 0, 0, null, 0, 0, schedulerEnabled), null, null,
                 null);
-        PlanningViews views = new PlanningViews(trips, stops, shipments, types, vehicles, json);
+        PlanningViews views = new PlanningViews(trips, stops, shipments, types, vehicles,
+                mock(DepotRepository.class), json);
         return new PlanningRunService(runs, paramsRepo, shipments, trips, stops, vehicles, types, drivers, worker, views,
                 editing, docks, documents, events, props, executor, jdbc, json, clock);
     }

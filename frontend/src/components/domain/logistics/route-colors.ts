@@ -31,3 +31,9 @@ export function routeBgClass(route: number): string {
 export function routeColorVar(route: number): string {
   return `var(--route-${routeSlot(route)})`;
 }
+
+/**
+ * Dotted out-and-back between the depot and the first or last stop. Customer legs stay solid so this
+ * pattern only means "the kilometres that leave the stops and come back to the base".
+ */
+export const DEPOT_LEG_DASH = '2 7';

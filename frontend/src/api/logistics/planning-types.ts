@@ -86,6 +86,16 @@ export interface PlanStop {
   shipments?: StopShipment[];
 }
 
+/** Vehicle base. Planned km includes the legs from here to the first stop and back from the last. */
+export interface PlanDepot {
+  /** `SZC1` */
+  code: string;
+  /** `SZC1 · Szczecin` */
+  name: string;
+  lat: number;
+  lng: number;
+}
+
 /** One pallet place of the load plan; `null` = empty place. */
 export interface PlanPallet {
   stop: number;
@@ -120,6 +130,11 @@ export interface PlanTrip {
   stops: PlanStop[];
   slots: (PlanPallet | null)[];
   costShares: TripCostShare[];
+  /**
+   * Base the vehicle starts from and returns to. Null when that base has no coordinates yet
+   * (the map then draws the stops only).
+   */
+  depot?: PlanDepot | null;
   /** Hours-of-service check result; absent on runs planned before the check existed. */
   crewMode?: CrewMode | null;
   /** Daily rests on the way (OVERNIGHT_REST), part of `durationMin`; 0 otherwise. */

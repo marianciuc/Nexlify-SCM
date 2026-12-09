@@ -239,7 +239,14 @@ interface TripTemplate {
   stops: StopSeed[];
   slots?: (PlanPallet | null)[];
   costShares: { order: string; share: number }[];
+  /** Vehicle base. Omitted when the template has no base the kilometre figure was built around. */
+  depot?: { code: string; name: string; lat: number; lng: number };
 }
+
+const FIXTURE_DEPOTS = {
+  SZC1: { code: 'SZC1', name: 'SZC1 · Szczecin', lat: 53.4129, lng: 14.5869 },
+  POZ1: { code: 'POZ1', name: 'POZ1 · Poznań', lat: 52.3842, lng: 16.8754 },
+} as const;
 
 const TEMPLATES: TripTemplate[] = [
   {
@@ -318,6 +325,7 @@ const TEMPLATES: TripTemplate[] = [
       { stop: 1, wrongOrder: true },
       ...[1, 2, 2, 2, 3, 3, 3, 4, 4].map(stop => ({ stop })),
     ],
+    depot: FIXTURE_DEPOTS.SZC1,
     costShares: [
       { order: 'ZAM/2026/11/0142', share: 0.029 },
       { order: 'ZAM/2026/11/0139', share: 0.214 },
@@ -414,6 +422,7 @@ const TEMPLATES: TripTemplate[] = [
         20.9977,
       ],
     ],
+    depot: FIXTURE_DEPOTS.POZ1,
     costShares: [
       { order: 'ZAM/2026/11/0137', share: 0.31 },
       { order: 'ZAM/2026/11/0148', share: 0.27 },
@@ -667,6 +676,7 @@ export function buildPlanTrips(firstNumber: number): PlanTrip[] {
       stops,
       slots: tpl.slots ?? loadSlots(tpl.vehicleType, stops),
       costShares: tpl.costShares,
+      ...(tpl.depot ? { depot: tpl.depot } : {}),
       // Every template fits one driver's day (≤ 9 h driving, ≤ 13 h shift), as the planner would decide.
       crewMode: 'SOLO',
       restMinutes: 0,
@@ -880,8 +890,14 @@ export function attachPoolShipments(trips: PlanTrip[], pool: PoolShipment[]): Pl
   let result = trips;
   for (const shipment of pool) {
     if (!shipment.orderNumber) continue;
-    const ref: StopShipment = { orderNumber: shipment.orderNumber, shipmentNumber: shipment.number };
-    const add = (stop: PlanStop): PlanStop => ({ ...stop, shipments: [...(stop.shipments ?? []), ref] });
+    const ref: StopShipment = {
+      orderNumber: shipment.orderNumber,
+      shipmentNumber: shipment.number,
+    };
+    const add = (stop: PlanStop): PlanStop => ({
+      ...stop,
+      shipments: [...(stop.shipments ?? []), ref],
+    });
     const target =
       result.find(
         t =>
@@ -889,7 +905,9 @@ export function attachPoolShipments(trips: PlanTrip[], pool: PoolShipment[]): Pl
           t.stops.some(s => s.kind === 'DELIVERY' && s.company === shipment.receiver)
       ) ?? result[0];
     if (!target) continue;
-    const pickup = target.stops.findIndex(s => s.kind === 'PICKUP' && s.company === shipment.sender);
+    const pickup = target.stops.findIndex(
+      s => s.kind === 'PICKUP' && s.company === shipment.sender
+    );
     const delivery = target.stops.findIndex(
       s => s.kind === 'DELIVERY' && s.company === shipment.receiver
     );

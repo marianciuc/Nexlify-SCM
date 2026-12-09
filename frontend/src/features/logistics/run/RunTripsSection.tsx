@@ -1,8 +1,8 @@
-import { Ellipsis, Map as MapIcon, Table2, Truck } from 'lucide-react';
+import { Ellipsis, Map as MapIcon, Table2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { PlanTrip } from '@/api/logistics';
-import { LoadBar } from '@/components/domain/logistics';
+import { LoadBar, routeBgClass } from '@/components/domain/logistics';
 import { Section } from '@/components/layout/Section';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +20,8 @@ export interface RunTripsSectionProps {
   trips: PlanTrip[];
   /** Trip highlighted on the map (hover / focus). */
   focusedId: string | null;
+  /** Trip open in the drawer. Stays marked after the pointer leaves. */
+  selectedId?: string | null;
   onFocus: (id: string | null) => void;
   /** 84 SCR-403.01 → DRW-401. */
   onOpen: (id: string) => void;
@@ -34,6 +36,7 @@ export interface RunTripsSectionProps {
 export function RunTripsSection({
   trips,
   focusedId,
+  selectedId = null,
   onFocus,
   onOpen,
   view,
@@ -66,26 +69,31 @@ export function RunTripsSection({
     >
       <ul aria-label={t('logistics.run.trips.label')} className='flex flex-col'>
         {trips.map(trip => {
-          const active = trip.id === focused?.id;
+          const active = trip.id === focusedId || trip.id === selectedId;
           return (
             <li key={trip.id} className='border-b border-border last:border-b-0'>
               <button
                 type='button'
                 onClick={() => onOpen(trip.id)}
                 onMouseEnter={() => onFocus(trip.id)}
+                onMouseLeave={() => onFocus(null)}
                 onFocus={() => onFocus(trip.id)}
+                onBlur={() => onFocus(null)}
                 aria-label={t('logistics.run.trips.open', { id: trip.id })}
                 aria-current={active ? 'true' : undefined}
                 className={cn(
                   'flex w-full items-center gap-3 rounded-md px-3 py-3 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring',
-                  active && 'bg-primary/10 hover:bg-primary/15'
+                  active && 'bg-accent'
                 )}
               >
                 <span
                   aria-hidden
-                  className='flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground'
+                  className={cn(
+                    'type-caption-strong flex size-8 shrink-0 items-center justify-center rounded-full text-primary-foreground',
+                    routeBgClass(trip.route)
+                  )}
                 >
-                  <Truck className='size-4' />
+                  {trip.route}
                 </span>
                 <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
                   <span className='type-body-strong truncate text-foreground'>
@@ -98,7 +106,12 @@ export function RunTripsSection({
                       duration: fmt.duration(trip.durationMin),
                     })}
                   </span>
-                  <CrewHos variant='compact' crewMode={trip.crewMode} restMinutes={trip.restMinutes} className='pt-0.5' />
+                  <CrewHos
+                    variant='compact'
+                    crewMode={trip.crewMode}
+                    restMinutes={trip.restMinutes}
+                    className='pt-0.5'
+                  />
                 </span>
                 <span className='flex shrink-0 flex-col items-end gap-0.5'>
                   <span className='type-body-strong tabular-nums text-foreground'>

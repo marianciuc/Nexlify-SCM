@@ -24,7 +24,8 @@ import { formatDelta, formatQuantity } from '@/lib/format';
 import { DetailPage, StateFrame } from '@/patterns';
 
 import { useStartRun } from '../planner/useStartRun';
-import { tripsToMapRoutes, useLogisticsFormat } from '../shared/format';
+import { useLogisticsFormat } from '../shared/format';
+import { tripsToMapRoutes } from '../shared/map-route';
 
 import { ApprovePlanDialog } from './ApprovePlanDialog';
 import { RejectPlanDialog } from './RejectPlanDialog';
@@ -63,7 +64,14 @@ export function RunResultScreen({
   const { start, pending } = useStartRun();
   const [focusedTrip, setFocusedTrip] = React.useState<string | null>(null);
   const run = query.data;
-  const routes = React.useMemo(() => tripsToMapRoutes(run?.trips ?? []), [run?.trips]);
+  const routes = React.useMemo(
+    () =>
+      tripsToMapRoutes(run?.trips ?? []).map(route => ({
+        ...route,
+        detail: route.km === undefined ? undefined : fmt.km(route.km),
+      })),
+    [run?.trips, fmt]
+  );
 
   const backLink = <BackLink to='/logistics/planner'>{t('logistics.run.back')}</BackLink>;
 
@@ -162,7 +170,14 @@ export function RunResultScreen({
             comparison={t('logistics.run.kpi.vsSolo', { amount: fmt.money(run.soloCost) })}
           />
           <KpiCard
-            label={t('logistics.run.kpi.km')}
+            label={
+              <span className='flex flex-col gap-0.5'>
+                <span>{t('logistics.run.kpi.km')}</span>
+                <span className='type-caption font-sans font-normal normal-case tracking-normal text-muted-foreground'>
+                  {t('logistics.run.kpi.kmScope')}
+                </span>
+              </span>
+            }
             icon={RouteIcon}
             value={fmt.km(km)}
             delta={{ value: pct(km, run.naiveKm), direction: 'down', positive: true }}
@@ -197,6 +212,7 @@ export function RunResultScreen({
             <RunTripsSection
               trips={run.trips}
               focusedId={focusedTrip}
+              selectedId={tripId}
               onFocus={setFocusedTrip}
               onOpen={onTripChange}
               view={view}
@@ -210,7 +226,9 @@ export function RunResultScreen({
           <MapPanel
             mode='routes'
             routes={routes}
-            highlightedRouteId={focusedTrip}
+            highlightedRouteId={focusedTrip ?? tripId}
+            onHighlightRoute={setFocusedTrip}
+            selectedRouteId={tripId}
             view={view}
             onViewChange={onViewChange}
             height={420}

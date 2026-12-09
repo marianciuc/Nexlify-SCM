@@ -1376,6 +1376,15 @@
         },
         "type": "object"
       },
+      "PlanDepot": {
+        "properties": {
+          "code": { "type": "string" },
+          "lat": { "format": "double", "type": "number" },
+          "lng": { "format": "double", "type": "number" },
+          "name": { "type": "string" }
+        },
+        "type": "object"
+      },
       "PlanTrip": {
         "properties": {
           "cost": {
@@ -1394,6 +1403,9 @@
           },
           "crewMode": {
             "type": "string"
+          },
+          "depot": {
+            "$ref": "#/components/schemas/PlanDepot"
           },
           "driver": {
             "type": "string"
