@@ -23,7 +23,13 @@ import { EMPTY_VALUE } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 import { MapLegend } from './MapLegend';
-import { DEPOT_LEG_DASH, routeBgClass, routeColorVar } from './route-colors';
+import {
+  DEPOT_LEG_DASH,
+  STRAIGHT_DEPOT_DASH,
+  STRAIGHT_LEG_DASH,
+  routeBgClass,
+  routeColorVar,
+} from './route-colors';
 
 /** Figma MapPanel `Mode`. */
 export type MapPanelMode = 'routes' | 'vehicles' | 'single' | 'loading' | 'tilesUnavailable';
@@ -55,6 +61,15 @@ export interface MapRoute {
   detail?: string;
   depot?: LatLng & { id?: string; name?: string };
   stops: MapRouteStop[];
+  /**
+   * Per-leg polylines from GraphHopper, same order as the depot out, the stops and the depot back.
+   * Absent while geometry is still loading. `road: false` is the straight chord.
+   */
+  roads?: {
+    kind: 'outbound' | 'between' | 'return';
+    road: boolean;
+    points: LatLng[];
+  }[];
 }
 
 export interface MapVehicle extends LatLng {
@@ -75,6 +90,8 @@ export interface MapDelivery {
   destination: LatLng & { name: string; eta: string; detail?: string; title?: string };
   /** Colour of the path (default route 1). */
   route?: number;
+  /** `false` when the path is a straight chord because road geometry was unavailable. */
+  road?: boolean;
 }
 
 /** Extra depot / base marker (warehouse icon), e.g. SCR-412 Bazy. */
@@ -332,13 +349,13 @@ export function MapPanel({
       const visible = routes.filter(r => !hidden.has(r.id));
       const anyHighlighted =
         activeHighlight !== null && visible.some(r => r.id === activeHighlight);
-      const drawLeg = (route: MapRoute, points: L.LatLngTuple[], dashed: boolean) => {
+      const drawLeg = (route: MapRoute, points: L.LatLngTuple[], dash?: string) => {
         const dim = anyHighlighted && route.id !== activeHighlight;
         const emphasized = route.id === activeHighlight;
+        const dashed = Boolean(dash);
         let weight = 3;
         if (dashed) weight = emphasized ? 4 : 2.5;
         else if (emphasized) weight = 5;
-        const dash = dashed ? DEPOT_LEG_DASH : undefined;
         const casing = L.polyline(points, {
           weight: weight + (dashed ? 3 : 4),
           opacity: dim ? 0.2 : 0.9,
@@ -364,18 +381,37 @@ export function MapPanel({
       for (const route of visible) {
         const dim = anyHighlighted && route.id !== activeHighlight;
         const emphasized = route.id === activeHighlight;
-        const through = route.stops.map(s => [s.lat, s.lng] as L.LatLngTuple);
-        if (through.length >= 2) drawLeg(route, through, false);
-        for (const leg of buildRouteLegs(route)) {
-          if (!leg.dashed) continue;
-          drawLeg(
-            route,
-            [
-              [leg.from.lat, leg.from.lng],
-              [leg.to.lat, leg.to.lng],
-            ],
-            true
-          );
+        if (route.roads && route.roads.length > 0) {
+          for (const leg of route.roads) {
+            if (leg.points.length < 2) continue;
+            const depot = leg.kind !== 'between';
+            const dash = leg.road
+              ? depot
+                ? DEPOT_LEG_DASH
+                : undefined
+              : depot
+                ? STRAIGHT_DEPOT_DASH
+                : STRAIGHT_LEG_DASH;
+            drawLeg(
+              route,
+              leg.points.map(p => [p.lat, p.lng] as L.LatLngTuple),
+              dash
+            );
+          }
+        } else {
+          const through = route.stops.map(s => [s.lat, s.lng] as L.LatLngTuple);
+          if (through.length >= 2) drawLeg(route, through);
+          for (const leg of buildRouteLegs(route)) {
+            if (!leg.dashed) continue;
+            drawLeg(
+              route,
+              [
+                [leg.from.lat, leg.from.lng],
+                [leg.to.lat, leg.to.lng],
+              ],
+              DEPOT_LEG_DASH
+            );
+          }
         }
         route.stops.forEach((stop, i) => {
           const kind =
@@ -457,9 +493,12 @@ export function MapPanel({
     if (effectiveMode === 'single' && delivery) {
       const route = delivery.route ?? 1;
       const pts = delivery.path.map(p => [p.lat, p.lng] as L.LatLngTuple);
-      const line = L.polyline(pts, { weight: 3, lineCap: 'round', interactive: false }).addTo(
-        group
-      );
+      const line = L.polyline(pts, {
+        weight: 3,
+        lineCap: 'round',
+        interactive: false,
+        ...(delivery.road === false ? { dashArray: STRAIGHT_LEG_DASH } : {}),
+      }).addTo(group);
       tintLine(line, route);
       if (delivery.vehicle) {
         const title = t('ops.map.vehicleMarker', { name: delivery.vehicle.name ?? '' });
@@ -541,8 +580,13 @@ export function MapPanel({
 
   // Fit the whole plan on load, and the selected trip when one is open. Hover does not move the frame.
   const boundsKey = `${selectedRouteId ?? '*'}|${hiddenRouteIds.join(',')}|${routes
-    .map(r => `${r.id}:${r.depot?.lat ?? ''}:${r.depot?.lng ?? ''}:${r.stops.length}`)
-    .join(';')}|${vehicles.length}|${depots.length}|${delivery ? 'd' : ''}`;
+    .map(
+      r =>
+        `${r.id}:${r.depot?.lat ?? ''}:${r.depot?.lng ?? ''}:${r.stops.length}:${
+          r.roads?.reduce((n, leg) => n + leg.points.length, 0) ?? 0
+        }`
+    )
+    .join(';')}|${vehicles.length}|${depots.length}|${delivery ? delivery.path.length : ''}`;
   React.useEffect(() => {
     const map = mapRef.current;
     if (!map || !showMap) return;
@@ -555,6 +599,9 @@ export function MapPanel({
       for (const route of source) {
         if (route.depot) pts.push([route.depot.lat, route.depot.lng]);
         for (const stop of route.stops) pts.push([stop.lat, stop.lng]);
+        for (const leg of route.roads ?? []) {
+          for (const p of leg.points) pts.push([p.lat, p.lng]);
+        }
       }
     } else if (effectiveMode === 'vehicles') {
       for (const v of vehicles) pts.push([v.lat, v.lng]);

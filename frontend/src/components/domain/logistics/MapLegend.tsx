@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 import type { MapRoute } from './MapPanel';
-import { DEPOT_LEG_DASH, routeBgClass } from './route-colors';
+import { DEPOT_LEG_DASH, STRAIGHT_LEG_DASH, routeBgClass } from './route-colors';
 
 export interface MapLegendProps {
   routes: MapRoute[];
@@ -43,6 +43,7 @@ export function MapLegend({
 }: MapLegendProps) {
   const { t } = useTranslation();
   if (routes.length === 0) return null;
+  const straight = routes.some(route => route.roads?.some(leg => !leg.road));
 
   return (
     <div className='absolute inset-x-3 bottom-6 z-[1000] flex flex-col gap-1 rounded-md border border-border bg-card px-2 py-1.5 text-card-foreground'>
@@ -99,6 +100,12 @@ export function MapLegend({
           <Dash pattern={DEPOT_LEG_DASH} />
           {t('ops.map.depotLeg')}
         </span>
+        {straight ? (
+          <span className='inline-flex items-center gap-1'>
+            <Dash pattern={STRAIGHT_LEG_DASH} />
+            {t('ops.map.straightLeg')}
+          </span>
+        ) : null}
       </p>
     </div>
   );

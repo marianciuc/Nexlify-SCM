@@ -1,4 +1,4 @@
-import type { PlanTrip } from '@/api/logistics';
+import type { PlanTrip, RunGeometry } from '@/api/logistics';
 import type { MapDepot, MapRoute } from '@/components/domain/logistics';
 
 export type RouteLegKind = 'outbound' | 'between' | 'return';
@@ -56,6 +56,56 @@ export function buildRouteLegs(route: Pick<MapRoute, 'depot' | 'stops'>): RouteL
     legs.push({ kind: 'return', dashed: true, from: last, to: depot });
   }
   return legs;
+}
+
+/**
+ * Attach GraphHopper polylines to routes. A missing payload leaves the straight chords. A leg with `road: false`
+ * (or fewer than two points) stays a straight chord so the map can draw it differently.
+ */
+export function applyTripGeometry(routes: MapRoute[], geometry: RunGeometry | undefined): MapRoute[] {
+  if (!geometry) return routes;
+  const byId = new Map(geometry.trips.map(trip => [trip.id, trip]));
+  return routes.map(route => {
+    const trip = byId.get(route.id);
+    if (!trip || trip.legs.length === 0) return route;
+    const chords = buildRouteLegs(route);
+    const roads = trip.legs.flatMap((leg, i) => {
+      const chord = chords[i];
+      const decoded =
+        leg.points.length >= 2
+          ? leg.points
+          : chord
+            ? [latLng(chord.from), latLng(chord.to)]
+            : [];
+      if (decoded.length < 2) return [];
+      return [
+        {
+          kind: leg.kind,
+          road: leg.road && leg.points.length >= 2,
+          points: decoded,
+        },
+      ];
+    });
+    return roads.length > 0 ? { ...route, roads } : route;
+  });
+}
+
+/** Every leg becomes a straight chord marked as not a road (GraphHopper unreachable for the whole run). */
+export function straightFallbackRoads(route: MapRoute): MapRoute {
+  const legs = buildRouteLegs(route);
+  if (legs.length === 0) return route;
+  return {
+    ...route,
+    roads: legs.map(leg => ({
+      kind: leg.kind,
+      road: false,
+      points: [latLng(leg.from), latLng(leg.to)],
+    })),
+  };
+}
+
+function latLng(point: { lat: number; lng: number }): { lat: number; lng: number } {
+  return { lat: point.lat, lng: point.lng };
 }
 
 /** One marker per base. Trips that share a depot (same code, or the same point) keep a single pin. */

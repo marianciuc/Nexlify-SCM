@@ -12,7 +12,7 @@ import {
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isRunInProgress, usePlanningRunQuery } from '@/api/logistics';
+import { isRunInProgress, usePlanningRunQuery, useRunGeometryQuery } from '@/api/logistics';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { MapPanel } from '@/components/domain/logistics';
@@ -25,7 +25,7 @@ import { DetailPage, StateFrame } from '@/patterns';
 
 import { useStartRun } from '../planner/useStartRun';
 import { useLogisticsFormat } from '../shared/format';
-import { tripsToMapRoutes } from '../shared/map-route';
+import { applyTripGeometry, straightFallbackRoads, tripsToMapRoutes } from '../shared/map-route';
 
 import { ApprovePlanDialog } from './ApprovePlanDialog';
 import { RejectPlanDialog } from './RejectPlanDialog';
@@ -59,19 +59,24 @@ export function RunResultScreen({
   const fmt = useLogisticsFormat();
   const navigate = useNavigate();
   const query = usePlanningRunQuery(runId);
+  const runForGeometry = query.data;
+  const geometry = useRunGeometryQuery(
+    runId,
+    !!runForGeometry && !isRunInProgress(runForGeometry.status) && runForGeometry.status !== 'FAILED'
+  );
   const approve = useUrlDialog('DLG-403');
   const reject = useUrlDialog('DLG-402');
   const { start, pending } = useStartRun();
   const [focusedTrip, setFocusedTrip] = React.useState<string | null>(null);
   const run = query.data;
-  const routes = React.useMemo(
-    () =>
-      tripsToMapRoutes(run?.trips ?? []).map(route => ({
-        ...route,
-        detail: route.km === undefined ? undefined : fmt.km(route.km),
-      })),
-    [run?.trips, fmt]
-  );
+  const routes = React.useMemo(() => {
+    const base = tripsToMapRoutes(run?.trips ?? []).map(route => ({
+      ...route,
+      detail: route.km === undefined ? undefined : fmt.km(route.km),
+    }));
+    if (geometry.isError) return base.map(straightFallbackRoads);
+    return applyTripGeometry(base, geometry.data);
+  }, [run?.trips, fmt, geometry.data, geometry.isError]);
 
   const backLink = <BackLink to='/logistics/planner'>{t('logistics.run.back')}</BackLink>;
 

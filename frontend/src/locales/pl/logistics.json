@@ -952,6 +952,7 @@
       "depotOut": "Wyjazd z bazy",
       "depotBack": "Powrót do bazy",
       "depotLeg": "Dojazd i powrót do bazy",
+      "straightLeg": "Odcinek prosty — brak geometrii drogi",
       "pickup": "Odbiór",
       "delivery": "Dostawa",
       "legendLabel": "Legenda kursów",

@@ -934,6 +934,7 @@
       "depotOut": "Leave the depot",
       "depotBack": "Return to the depot",
       "depotLeg": "Out and back to the depot",
+      "straightLeg": "Straight segment — no road geometry",
       "pickup": "Pickup",
       "delivery": "Delivery",
       "legendLabel": "Trip legend",

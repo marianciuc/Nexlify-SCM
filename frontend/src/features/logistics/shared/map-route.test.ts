@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import type { PlanTrip } from '@/api/logistics';
 
-import { buildRouteLegs, collectRouteDepots, tripsToMapRoutes } from './map-route';
+import {
+  applyTripGeometry,
+  buildRouteLegs,
+  collectRouteDepots,
+  straightFallbackRoads,
+  tripsToMapRoutes,
+} from './map-route';
 
 function trip(overrides: Partial<PlanTrip> = {}): PlanTrip {
   return {
@@ -138,6 +144,63 @@ describe('buildRouteLegs', () => {
     const empty = onlyRoute([trip({ depot: WAW, stops: [] })]);
 
     expect(buildRouteLegs(empty)).toEqual([]);
+  });
+});
+
+describe('applyTripGeometry', () => {
+  it('replaces chords with the road polyline and keeps a failed leg straight', () => {
+    const route = onlyRoute([trip({ depot: WAW })]);
+    const [withRoads] = applyTripGeometry([route], {
+      trips: [
+        {
+          id: route.id,
+          profile: 'truck',
+          legs: [
+            {
+              kind: 'outbound',
+              road: true,
+              points: [
+                { lat: WAW.lat, lng: WAW.lng },
+                { lat: 52.1, lng: 20.4 },
+                { lat: 52.292, lng: 21.028 },
+              ],
+            },
+            {
+              kind: 'between',
+              road: false,
+              points: [
+                { lat: 52.292, lng: 21.028 },
+                { lat: 50.067, lng: 19.945 },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(withRoads?.roads?.[0]?.road).toBe(true);
+    expect(withRoads?.roads?.[0]?.points[1]).toEqual({ lat: 52.1, lng: 20.4 });
+    expect(withRoads?.roads?.[0]?.points).toHaveLength(3);
+    expect(withRoads?.roads?.[1]).toMatchObject({ road: false });
+    expect(withRoads?.km).toBe(726);
+  });
+
+  it('marks every chord as not a road when geometry failed for the run', () => {
+    const route = onlyRoute([trip({ depot: WAW })]);
+    const [fallback] = [route].map(straightFallbackRoads);
+
+    expect(fallback?.roads?.every(leg => !leg.road)).toBe(true);
+    expect(fallback?.roads?.map(leg => leg.kind)).toEqual(['outbound', 'between', 'between', 'return']);
+    expect(fallback?.roads?.[0]?.points).toEqual([
+      { lat: WAW.lat, lng: WAW.lng },
+      { lat: 52.292, lng: 21.028 },
+    ]);
+  });
+
+  it('leaves the route unchanged when geometry has not arrived', () => {
+    const route = onlyRoute([trip({ depot: WAW })]);
+
+    expect(applyTripGeometry([route], undefined)[0]?.roads).toBeUndefined();
   });
 });
 

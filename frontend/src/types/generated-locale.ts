@@ -9643,6 +9643,7 @@ export interface TranslationKeys_Ops_Map {
   depotOut: string;
   depotBack: string;
   depotLeg: string;
+  straightLeg: string;
   pickup: string;
   delivery: string;
   legendLabel: string;
@@ -23416,6 +23417,7 @@ export type TranslationPath =
   | 'ops.map.depotOut'
   | 'ops.map.depotBack'
   | 'ops.map.depotLeg'
+  | 'ops.map.straightLeg'
   | 'ops.map.pickup'
   | 'ops.map.delivery'
   | 'ops.map.legendLabel'

@@ -243,6 +243,27 @@ export interface Trip {
   crewExtraCost?: number | null;
 }
 
+/**
+ * Road polyline of one planned run (`GET /planning/runs/{id}/geometry`). Display only: planned kilometres stay the
+ * matrix values. `road: false` is the straight chord for a leg GraphHopper could not draw.
+ */
+export interface TripGeometryLeg {
+  kind: 'outbound' | 'between' | 'return';
+  road: boolean;
+  points: { lat: number; lng: number }[];
+}
+
+export interface TripGeometry {
+  id: string;
+  /** GraphHopper profile of the vehicle type (`car` or `truck`), the same one the matrix used. */
+  profile: string;
+  legs: TripGeometryLeg[];
+}
+
+export interface RunGeometry {
+  trips: TripGeometry[];
+}
+
 /** 422 from the manual reorder (DRW-401.02 → DLG-404). */
 export interface ConstraintViolation {
   /** Stop that would be late (1-based position after the change). */

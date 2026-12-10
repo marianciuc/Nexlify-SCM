@@ -3,13 +3,13 @@ import { Route as RouteIcon } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { PlanStop, PlanTrip } from '@/api/logistics';
+import type { PlanStop, PlanTrip, RunGeometry } from '@/api/logistics';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { MapPanel } from '@/components/domain/logistics';
 import { RunTripsSection } from '@/features/logistics/run/RunTripsSection';
 import { useLogisticsFormat } from '@/features/logistics/shared/format';
-import { tripsToMapRoutes } from '@/features/logistics/shared/map-route';
+import { applyTripGeometry, tripsToMapRoutes } from '@/features/logistics/shared/map-route';
 import { formatDelta } from '@/lib/format';
 
 const SZC = { code: 'SZC1', name: 'SZC1 · Szczecin', lat: 53.4129, lng: 14.5869 };
@@ -263,6 +263,69 @@ const DEMO_TRIPS: PlanTrip[] = [
   },
 ];
 
+/** Quadratic bend standing in for a GraphHopper polyline. The gallery has no routing service. */
+function bend(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+  side: number
+): { lat: number; lng: number }[] {
+  const dLat = to.lat - from.lat;
+  const dLng = to.lng - from.lng;
+  const len = Math.hypot(dLat, dLng) || 1;
+  const mag = len * 0.16 * side;
+  const ctrl = {
+    lat: (from.lat + to.lat) / 2 + (-dLng / len) * mag,
+    lng: (from.lng + to.lng) / 2 + (dLat / len) * mag,
+  };
+  const steps = 16;
+  const points: { lat: number; lng: number }[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const u = 1 - t;
+    points.push({
+      lat: u * u * from.lat + 2 * u * t * ctrl.lat + t * t * to.lat,
+      lng: u * u * from.lng + 2 * u * t * ctrl.lng + t * t * to.lng,
+    });
+  }
+  return points;
+}
+
+function demoGeometry(routes: ReturnType<typeof tripsToMapRoutes>): RunGeometry {
+  return {
+    trips: routes.map(route => ({
+      id: route.id,
+      profile: route.number === 5 ? 'truck' : 'car',
+      legs: buildLegs(route),
+    })),
+  };
+}
+
+function buildLegs(route: ReturnType<typeof tripsToMapRoutes>[number]): RunGeometry['trips'][number]['legs'] {
+  const stops = route.stops;
+  const depot = route.depot;
+  const side = route.number % 2 === 0 ? 1 : -1;
+  const legs: RunGeometry['trips'][number]['legs'] = [];
+  const push = (
+    kind: 'outbound' | 'between' | 'return',
+    from: { lat: number; lng: number },
+    to: { lat: number; lng: number }
+  ) => {
+    legs.push({ kind, road: true, points: bend(from, to, side) });
+  };
+  if (stops.length === 0) return legs;
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  if (!first || !last) return legs;
+  if (depot) push('outbound', depot, first);
+  for (let i = 0; i < stops.length - 1; i++) {
+    const from = stops[i];
+    const to = stops[i + 1];
+    if (from && to) push('between', from, to);
+  }
+  if (depot) push('return', last, depot);
+  return legs;
+}
+
 function PlanResultMap() {
   const { t } = useTranslation();
   const fmt = useLogisticsFormat();
@@ -271,14 +334,13 @@ function PlanResultMap() {
   const [view, setView] = React.useState<'map' | 'table'>('map');
   const km = DEMO_TRIPS.reduce((sum, trip) => sum + trip.km, 0);
   const naiveKm = 1240;
-  const routes = React.useMemo(
-    () =>
-      tripsToMapRoutes(DEMO_TRIPS).map(route => ({
-        ...route,
-        detail: route.km === undefined ? undefined : fmt.km(route.km),
-      })),
-    [fmt]
-  );
+  const routes = React.useMemo(() => {
+    const base = tripsToMapRoutes(DEMO_TRIPS).map(route => ({
+      ...route,
+      detail: route.km === undefined ? undefined : fmt.km(route.km),
+    }));
+    return applyTripGeometry(base, demoGeometry(base));
+  }, [fmt]);
 
   return (
     <div data-shot='plan-result' className='flex flex-col gap-4'>
