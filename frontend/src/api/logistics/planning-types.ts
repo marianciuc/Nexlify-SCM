@@ -86,6 +86,16 @@ export interface PlanStop {
   shipments?: StopShipment[];
 }
 
+/** Vehicle base. Planned km includes the legs from here to the first stop and back from the last. */
+export interface PlanDepot {
+  /** `SZC1` */
+  code: string;
+  /** `SZC1 · Szczecin` */
+  name: string;
+  lat: number;
+  lng: number;
+}
+
 /** One pallet place of the load plan; `null` = empty place. */
 export interface PlanPallet {
   stop: number;
@@ -120,6 +130,11 @@ export interface PlanTrip {
   stops: PlanStop[];
   slots: (PlanPallet | null)[];
   costShares: TripCostShare[];
+  /**
+   * Base the vehicle starts from and returns to. Null when that base has no coordinates yet
+   * (the map then draws the stops only).
+   */
+  depot?: PlanDepot | null;
   /** Hours-of-service check result; absent on runs planned before the check existed. */
   crewMode?: CrewMode | null;
   /** Daily rests on the way (OVERNIGHT_REST), part of `durationMin`; 0 otherwise. */
@@ -226,6 +241,27 @@ export interface Trip {
   restMinutes?: number | null;
   /** Crew surcharge in PLN (see `PlanTrip.crewExtraCost`). */
   crewExtraCost?: number | null;
+}
+
+/**
+ * Road polyline of one planned run (`GET /planning/runs/{id}/geometry`). Display only: planned kilometres stay the
+ * matrix values. `road: false` is the straight chord for a leg GraphHopper could not draw.
+ */
+export interface TripGeometryLeg {
+  kind: 'outbound' | 'between' | 'return';
+  road: boolean;
+  points: { lat: number; lng: number }[];
+}
+
+export interface TripGeometry {
+  id: string;
+  /** GraphHopper profile of the vehicle type (`car` or `truck`), the same one the matrix used. */
+  profile: string;
+  legs: TripGeometryLeg[];
+}
+
+export interface RunGeometry {
+  trips: TripGeometry[];
 }
 
 /** 422 from the manual reorder (DRW-401.02 → DLG-404). */

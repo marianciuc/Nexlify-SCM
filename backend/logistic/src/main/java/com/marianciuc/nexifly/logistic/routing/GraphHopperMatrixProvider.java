@@ -9,11 +9,13 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
@@ -43,15 +45,26 @@ public class GraphHopperMatrixProvider implements DistanceMatrixProvider {
     private static final Logger log = LoggerFactory.getLogger(GraphHopperMatrixProvider.class);
     static final int CELL_PRECISION = 8;
 
+    /** Display polylines only. Kept small: a leg is a list of points, not a pair of doubles. */
+    private static final int GEOMETRY_CACHE_CAP = 4_000;
+    private static final Duration GEOMETRY_NEGATIVE_TTL = Duration.ofSeconds(30);
+    private static final Duration GEOMETRY_PAUSE = Duration.ofSeconds(30);
+    private static final int GEOMETRY_FAILURES_BEFORE_PAUSE = 3;
+
     private final RestClient client;
     private final JdbcTemplate jdbc;
     private final ExecutorService pool;
     private final MatrixCellCache l1;
+    private final GeometryCache geometries;
+    private final Duration cacheTtl;
     private final Duration infoRefresh;
     private final Clock clock;
     private final AtomicLong routeRequests = new AtomicLong();
+    private final AtomicLong geometryRequests = new AtomicLong();
+    private final AtomicInteger geometryFailures = new AtomicInteger();
     private volatile String osmVersion;
     private volatile Instant osmVersionCheckedAt = Instant.EPOCH;
+    private volatile Instant geometryPausedUntil = Instant.EPOCH;
 
     /**
      * @param jdbc {@code null} disables the persistent level (contract tests without a database)
@@ -68,6 +81,8 @@ public class GraphHopperMatrixProvider implements DistanceMatrixProvider {
             return t;
         });
         this.l1 = new MatrixCellCache(props.cacheMaxEntries(), props.cacheTtl(), clock);
+        this.geometries = new GeometryCache(Math.min(props.cacheMaxEntries(), GEOMETRY_CACHE_CAP), clock);
+        this.cacheTtl = props.cacheTtl();
         this.infoRefresh = props.infoRefresh();
         this.clock = clock;
     }
@@ -141,6 +156,96 @@ public class GraphHopperMatrixProvider implements DistanceMatrixProvider {
             store(rows);
         }
         return new DistanceMatrix(dist, time, MatrixSource.GRAPHHOPPER);
+    }
+
+    /**
+     * Road polyline of one leg, for the map. Same profile and {@code [lon, lat]} order as {@link #matrix}, with
+     * {@code calc_points=true}. A request-level custom model is not sent: it disables contraction hierarchies, so the
+     * line would no longer be the path whose length the matrix stored. The profile name ({@code car} / {@code truck})
+     * is what selects the server-side custom model (mass, height, width, length, speed).
+     *
+     * <p>Does not read or write {@code distance_cache} and does not count as a matrix failure. Empty when GraphHopper
+     * is down, the leg is outside the extract, or a short run of failures has paused geometry for
+     * {@link #GEOMETRY_PAUSE}.
+     */
+    public Optional<List<GeoPoint>> geometry(String profile, GeoPoint a, GeoPoint b) {
+        GeometryCache.Key key = null;
+        try {
+            String version = osmVersion();
+            key = new GeometryCache.Key(profile,
+                    Geohash.encode(a.lat(), a.lng(), CELL_PRECISION),
+                    Geohash.encode(b.lat(), b.lng(), CELL_PRECISION),
+                    version);
+            Optional<List<GeoPoint>> hit = geometries.get(key);
+            if (hit.isPresent()) {
+                return hit.get().size() >= 2 ? Optional.of(hit.get()) : Optional.empty();
+            }
+            if (!clock.instant().isBefore(geometryPausedUntil)) {
+                List<GeoPoint> points = fetchGeometryRetry(profile, a, b);
+                geometries.put(key, points, cacheTtl);
+                geometryFailures.set(0);
+                return Optional.of(points);
+            }
+            return Optional.empty();
+        } catch (RuntimeException e) {
+            if (key != null) {
+                geometries.put(key, List.of(), GEOMETRY_NEGATIVE_TTL);
+            }
+            int failures = geometryFailures.incrementAndGet();
+            if (failures >= GEOMETRY_FAILURES_BEFORE_PAUSE) {
+                geometryPausedUntil = clock.instant().plus(GEOMETRY_PAUSE);
+                geometryFailures.set(0);
+            }
+            log.debug("GraphHopper geometry unavailable: {}", e.toString());
+            return Optional.empty();
+        }
+    }
+
+    private List<GeoPoint> fetchGeometryRetry(String profile, GeoPoint a, GeoPoint b) {
+        try {
+            return fetchGeometry(profile, a, b);
+        } catch (RuntimeException first) {
+            log.debug("GraphHopper geometry retry after {}", first.toString());
+            return fetchGeometry(profile, a, b);
+        }
+    }
+
+    private List<GeoPoint> fetchGeometry(String profile, GeoPoint a, GeoPoint b) {
+        geometryRequests.incrementAndGet();
+        JsonNode body = client.post().uri("/route")
+                .body(Map.of(
+                        "points", List.of(List.of(a.lng(), a.lat()), List.of(b.lng(), b.lat())),
+                        "profile", profile,
+                        "calc_points", true,
+                        "instructions", false,
+                        "points_encoded", true))
+                .retrieve()
+                .body(JsonNode.class);
+        JsonNode path = body == null ? null : body.path("paths").path(0);
+        JsonNode points = path == null ? null : path.get("points");
+        if (points == null || points.isMissingNode() || points.isNull()) {
+            throw new IllegalStateException("GraphHopper returned no geometry");
+        }
+        List<GeoPoint> decoded = points.isTextual()
+                ? PolylineCodec.decode(points.asString())
+                : decodeCoordinates(points);
+        if (decoded.size() < 2) {
+            throw new IllegalStateException("GraphHopper geometry has fewer than 2 points");
+        }
+        return decoded;
+    }
+
+    /** GeoJSON LineString ({@code coordinates} are {@code [lon, lat]}) or a bare array of the same. */
+    private static List<GeoPoint> decodeCoordinates(JsonNode points) {
+        JsonNode coordinates = points.has("coordinates") ? points.get("coordinates") : points;
+        if (!coordinates.isArray()) {
+            throw new IllegalStateException("GraphHopper geometry is not a line");
+        }
+        List<GeoPoint> path = new ArrayList<>();
+        for (JsonNode pair : coordinates) {
+            path.add(new GeoPoint(pair.path(1).asDouble(), pair.path(0).asDouble()));
+        }
+        return path;
     }
 
     private Map<String, MatrixCellCache.Cell> loadStored(String profile, String version, List<int[]> missing,
@@ -231,6 +336,9 @@ public class GraphHopperMatrixProvider implements DistanceMatrixProvider {
             if (osmVersion != null && !osmVersion.equals(v)) {
                 log.info("GraphHopper graph version changed {} -> {}: matrix cache invalidated", osmVersion, v);
                 l1.clear();
+                geometries.clear();
+                geometryPausedUntil = Instant.EPOCH;
+                geometryFailures.set(0);
             }
             osmVersion = v;
             osmVersionCheckedAt = now;
@@ -241,6 +349,11 @@ public class GraphHopperMatrixProvider implements DistanceMatrixProvider {
     /** Number of {@code POST /route} calls made (cache misses incl. retries). */
     public long routeRequests() {
         return routeRequests.get();
+    }
+
+    /** Number of geometry {@code POST /route} calls (cache misses). Matrix calls are not included. */
+    public long geometryRequests() {
+        return geometryRequests.get();
     }
 
     public MatrixCellCache l1() {

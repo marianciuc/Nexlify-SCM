@@ -110,6 +110,12 @@ export interface DriverTrip {
   documents: DriverDocument[];
 }
 
+/** Road polyline of the current leg (`GET /driver/trip/leg`). `road: false` is a straight chord. */
+export interface DriverLegGeometry {
+  road: boolean;
+  points: { lat: number; lng: number }[];
+}
+
 /** Result of a scan on SCR-503 (85: HU_UNKNOWN / HU_WRONG_STOP / HU_LOCKED). */
 export type DriverScanResult =
   | { ok: true; unit: DriverHandlingUnit }

@@ -1,7 +1,7 @@
 import { ArrowLeft, CircleAlert, Navigation } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { useDriverTripQuery, type DriverTrip } from '@/api/driver';
+import { useDriverLegGeometryQuery, useDriverTripQuery, type DriverTrip } from '@/api/driver';
 import { MapPanel, type MapDelivery } from '@/components/domain/logistics';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -33,16 +33,24 @@ function MapContent({ trip }: { trip: DriverTrip }) {
   const next = stops.find(s => s.status === 'current') ?? stops.find(s => s.status === 'upcoming');
   const previous = next ? [...stops].reverse().find(s => s.sequence < next.sequence) : undefined;
   const from = previous ?? next;
+  const geometry = useDriverLegGeometryQuery(Boolean(next && from));
+  const roadPoints =
+    geometry.data?.road && geometry.data.points.length >= 2 ? geometry.data.points : undefined;
+  const straightPoints =
+    geometry.data && !geometry.data.road && geometry.data.points.length >= 2
+      ? geometry.data.points
+      : undefined;
 
-  // TODO(api): GraphHopper polyline of the leg + live GPS position; until then the leg is drawn from the
-  // previous stop and the truck stands there.
+  // The truck stays on the previous stop until a live position exists. The line is the road of this leg.
   const delivery: MapDelivery | undefined =
     next && from
       ? {
-          path: [
-            { lat: from.lat, lng: from.lng },
-            { lat: next.lat, lng: next.lng },
-          ],
+          road: roadPoints ? true : geometry.isError || geometry.data?.road === false ? false : undefined,
+          path: roadPoints ??
+            straightPoints ?? [
+              { lat: from.lat, lng: from.lng },
+              { lat: next.lat, lng: next.lng },
+            ],
           vehicle: gpsDenied
             ? undefined
             : { lat: from.lat, lng: from.lng, name: trip.vehiclePlate },

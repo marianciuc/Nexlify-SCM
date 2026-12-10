@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.logistic.common.Json;
@@ -15,12 +16,14 @@ import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.domain.Enums.StopKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.StopStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.TripStatus;
+import com.marianciuc.nexifly.logistic.domain.DepotEn;
 import com.marianciuc.nexifly.logistic.domain.PlanningRunEn;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
 import com.marianciuc.nexifly.logistic.domain.TripEn;
 import com.marianciuc.nexifly.logistic.domain.TripStopEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleTypeEn;
+import com.marianciuc.nexifly.logistic.domain.repo.DepotRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.ShipmentRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.TripRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.TripStopRepository;
@@ -44,15 +47,17 @@ public class PlanningViews {
     private final ShipmentRepository shipments;
     private final VehicleTypeRepository types;
     private final VehicleRepository vehicles;
+    private final DepotRepository depots;
     private final Json json;
 
     public PlanningViews(TripRepository trips, TripStopRepository stops, ShipmentRepository shipments,
-                         VehicleTypeRepository types, VehicleRepository vehicles, Json json) {
+                         VehicleTypeRepository types, VehicleRepository vehicles, DepotRepository depots, Json json) {
         this.trips = trips;
         this.stops = stops;
         this.shipments = shipments;
         this.types = types;
         this.vehicles = vehicles;
+        this.depots = depots;
         this.json = json;
     }
 
@@ -83,7 +88,24 @@ public class PlanningViews {
                 t.getDriverName(), round1(t.getPlannedKm()), t.getPlannedDurationMin(), money(t.getPlannedCost()),
                 round1(t.getPeakWeightKg()), type.getPayloadKg(), round1(t.getPeakLdm()), type.getLdm(),
                 ordered.stream().map(s -> planStop(s, byId)).toList(), slots(ordered, type.getPallets()),
-                costShares(ordered, byId), t.getCrewMode().name(), t.getRestMinutes(), money(t.getCrewExtraCost()));
+                costShares(ordered, byId), t.getCrewMode().name(), t.getRestMinutes(), money(t.getCrewExtraCost()),
+                depotOf(t));
+    }
+
+    /**
+     * Base coordinates for the map. Planned km already includes the out and return legs; without this the
+     * client can only draw the stops.
+     */
+    private PlanningDtos.PlanDepot depotOf(TripEn t) {
+        if (t.getCarrierCompanyId() == null || t.getDepotCode() == null || t.getDepotCode().isBlank()) {
+            return null;
+        }
+        Optional<DepotEn> found = depots.findByCarrierCompanyIdAndCode(t.getCarrierCompanyId(), t.getDepotCode());
+        if (found == null || found.isEmpty()) {
+            return null;
+        }
+        DepotEn depot = found.get();
+        return new PlanningDtos.PlanDepot(depot.getCode(), depot.getName(), depot.getLat(), depot.getLng());
     }
 
     public PlanningDtos.PlanStop planStop(TripStopEn s, Map<String, ShipmentEn> byId) {

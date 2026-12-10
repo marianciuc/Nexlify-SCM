@@ -31,3 +31,15 @@ export function routeBgClass(route: number): string {
 export function routeColorVar(route: number): string {
   return `var(--route-${routeSlot(route)})`;
 }
+
+/**
+ * Dotted out-and-back between the depot and the first or last stop. Customer legs stay solid so this
+ * pattern only means "the kilometres that leave the stops and come back to the base".
+ */
+export const DEPOT_LEG_DASH = '2 7';
+
+/** Straight stop-to-stop chord used when the road polyline is missing. Longer gaps than the depot dots. */
+export const STRAIGHT_LEG_DASH = '8 6';
+
+/** Straight depot chord: the depot dots, then a longer gap, so it is not read as a road back to the base. */
+export const STRAIGHT_DEPOT_DASH = '2 3 8 5';
