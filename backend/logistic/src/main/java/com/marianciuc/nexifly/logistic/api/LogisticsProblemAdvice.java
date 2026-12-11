@@ -1,4 +1,4 @@
-package com.marianciuc.nexifly.logistic.web;
+package com.marianciuc.nexifly.logistic.api;
 
 import java.util.List;
 

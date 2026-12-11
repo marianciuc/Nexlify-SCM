@@ -77,8 +77,7 @@ public class DocumentService {
         String key = String.format("%s/%d/%02d", prefix, trip.getTripDate().getYear(), trip.getTripDate().getMonthValue());
         TransportDocumentEn doc = new TransportDocumentEn();
         doc.setId(UUID.randomUUID());
-        // WS6-T3
-        long serial = sequences.next(CarrierScope.platformSystem(props), key, 300);
+        long serial = sequences.next(CarrierScope.ofCarrier(trip.getCarrierCompanyId(), props), key, 300);
         doc.setNumber(key + "/" + String.format("%04d", serial));
         doc.setCarrierCompanyId(trip.getCarrierCompanyId());
         doc.setKind(kind);
@@ -124,18 +123,17 @@ public class DocumentService {
     }
 
     @Transactional(readOnly = true)
-    public List<OpsDtos.TransportDocument> list(String tripNumber) {
-        List<TripEn> scope;
+    public List<OpsDtos.TransportDocument> list(CarrierScope scope, String tripNumber) {
+        List<TripEn> own;
         if (tripNumber == null || tripNumber.isBlank()) {
-            scope = trips.findByCarrierCompanyIdAndStatusNotOrderByTripDateDescNumberAsc(props.platformCarrierId(),
+            own = trips.findByCarrierCompanyIdAndStatusNotOrderByTripDateDescNumberAsc(scope.carrierId(),
                     TripStatus.DRAFT);
         } else {
-            // WS6-T3
-            scope = trips.findByCarrierCompanyIdAndNumber(props.platformCarrierId(), tripNumber).map(List::of)
+            own = trips.findByCarrierCompanyIdAndNumber(scope.carrierId(), tripNumber).map(List::of)
                     .orElse(List.of());
         }
         Map<UUID, TripEn> byId = new LinkedHashMap<>();
-        scope.forEach(t -> byId.put(t.getId(), t));
+        own.forEach(t -> byId.put(t.getId(), t));
         if (byId.isEmpty()) {
             return List.of();
         }

@@ -10,16 +10,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.error.ForbiddenException;
+import com.marianciuc.nexifly.logistic.access.ShipmentAccess;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
-import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
 import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.StopKind;
@@ -48,17 +48,15 @@ import tools.jackson.databind.JsonNode;
  * <ul>
  *   <li>upload: the assigned DRIVER of a started trip, DELIVERY stop still open or delivered; JPEG / PNG / WebP by
  *       file signature, ≤ {@code logistics.pod.max-file-bytes} each (413), ≤ {@code max-photos-per-stop} (422);</li>
- *   <li>read: the buyer and the seller of a shipment served by the stop, the carrier (platform logistics staff; a
- *       DRIVER only on the own trip) and the moderator — everybody else 403 {@code POD_ACCESS_DENIED}.</li>
+ *   <li>read (WS-6 §5.15, {@link ShipmentAccess}): the parties of a shipment served by the stop (a DIRECT shipment:
+ *       its seller only), the fleet staff of its carrier, the DRIVER of the trip, the moderator (never DIRECT) —
+ *       everybody else 403 {@code POD_ACCESS_DENIED}.</li>
  * </ul>
  */
 @Service
 public class PodPhotoService {
 
     private static final Logger log = LoggerFactory.getLogger(PodPhotoService.class);
-    private static final Set<String> MODERATOR_ROLES = Set.of("PLATFORM_MODERATOR", "PLATFORM_ADMIN");
-    private static final Set<String> CARRIER_ROLES = Set.of("LOGISTICS_PLANNER", "LOGISTICS_OPERATOR", "HUB_OPERATOR",
-            "PLATFORM_ADMIN");
 
     /** Photo metadata as served to the UI; {@code url} downloads the bytes. */
     public record PodPhoto(String id, String stopId, int seq, String contentType, int size, String sha256,
@@ -76,20 +74,18 @@ public class PodPhotoService {
     private final TripRepository trips;
     private final ShipmentRepository shipments;
     private final DriverRepository drivers;
-    private final LogisticsProperties logistics;
     private final Json json;
     private final Clock clock;
 
     public PodPhotoService(PodPhotoStore store, PodPhotoProperties props, TripStopRepository stops,
                            TripRepository trips, ShipmentRepository shipments, DriverRepository drivers,
-                           LogisticsProperties logistics, Json json, Clock clock) {
+                           Json json, Clock clock) {
         this.store = store;
         this.props = props;
         this.stops = stops;
         this.trips = trips;
         this.shipments = shipments;
         this.drivers = drivers;
-        this.logistics = logistics;
         this.json = json;
         this.clock = clock;
     }
@@ -97,13 +93,13 @@ public class PodPhotoService {
     // ------------------------------------------------------------------------------------------------ upload
 
     @Transactional
-    public List<PodPhoto> upload(UUID stopId, List<MultipartFile> files, String email) {
-        DriverEn driver = driver(email);
-        TripStopEn stop = stops.findById(stopId).orElseThrow(() -> LogisticsErrors.notFound("Stop " + stopId));
-        TripEn trip = trips.findById(stop.getTripId()).orElseThrow(() -> LogisticsErrors.notFound("Stop " + stopId));
-        if (!driver.getId().equals(trip.getDriverId())) {
+    public List<PodPhoto> upload(CarrierScope scope, UUID stopId, List<MultipartFile> files, String email) {
+        DriverEn driver = driver(scope, email);
+        TripStopEn stop = stops.findById(stopId).orElseThrow(() -> LogisticsErrors.notFound("Stop"));
+        TripEn trip = trips.findById(stop.getTripId()).orElseThrow(() -> LogisticsErrors.notFound("Stop"));
+        if (!driver.getId().equals(trip.getDriverId()) || !scope.owns(trip.getCarrierCompanyId())) {
             // A foreign stop is not disclosed (T-LOG-04).
-            throw LogisticsErrors.notFound("Stop " + stopId);
+            throw LogisticsErrors.notFound("Stop");
         }
         if (stop.getKind() != StopKind.DELIVERY) {
             throw LogisticsErrors.unprocessable("POD_PHOTO_NOT_DELIVERY_STOP", "PoD photos belong to a delivery stop");
@@ -176,19 +172,19 @@ public class PodPhotoService {
 
     @Transactional(readOnly = true)
     public List<PodPhoto> ofStop(UUID stopId) {
-        TripStopEn stop = stops.findById(stopId).orElseThrow(() -> LogisticsErrors.notFound("Stop " + stopId));
-        TripEn trip = trips.findById(stop.getTripId()).orElseThrow(() -> LogisticsErrors.notFound("Stop " + stopId));
+        TripStopEn stop = stops.findById(stopId).orElseThrow(() -> LogisticsErrors.notFound("Stop"));
+        TripEn trip = trips.findById(stop.getTripId()).orElseThrow(() -> LogisticsErrors.notFound("Stop"));
         requireAccess(trip, stop);
         return store.list(List.of(stopId)).stream().map(this::view).toList();
     }
 
     @Transactional(readOnly = true)
     public PodPhotoStore.Photo download(UUID photoId) {
-        PodPhotoStore.PhotoMeta meta = store.meta(photoId).orElseThrow(() -> LogisticsErrors.notFound("Photo " + photoId));
-        TripStopEn stop = stops.findById(meta.stopId()).orElseThrow(() -> LogisticsErrors.notFound("Photo " + photoId));
-        TripEn trip = trips.findById(stop.getTripId()).orElseThrow(() -> LogisticsErrors.notFound("Photo " + photoId));
+        PodPhotoStore.PhotoMeta meta = store.meta(photoId).orElseThrow(() -> LogisticsErrors.notFound("Photo"));
+        TripStopEn stop = stops.findById(meta.stopId()).orElseThrow(() -> LogisticsErrors.notFound("Photo"));
+        TripEn trip = trips.findById(stop.getTripId()).orElseThrow(() -> LogisticsErrors.notFound("Photo"));
         requireAccess(trip, stop);
-        return store.load(photoId).orElseThrow(() -> LogisticsErrors.notFound("Photo " + photoId));
+        return store.load(photoId).orElseThrow(() -> LogisticsErrors.notFound("Photo"));
     }
 
     /** Delivery stops of the order's shipments with their PoD photos (order parties, carrier, moderator). */
@@ -197,21 +193,24 @@ public class PodPhotoService {
         List<ShipmentEn> ofOrder = shipments.findByOrderIdOrderByCreatedAt(orderId).stream()
                 .filter(s -> s.getStatus() != ShipmentStatus.CANCELLED).toList();
         if (ofOrder.isEmpty()) {
-            throw LogisticsErrors.notFound("Shipment of order " + orderId);
+            throw LogisticsErrors.notFound("Shipment");
         }
         CurrentUser user = TenantContext.require();
-        if (!moderator(user) && !carrierStaff(user) && ofOrder.stream().noneMatch(s -> party(user, s))) {
+        Map<UUID, TripEn> tripById = new LinkedHashMap<>();
+        ofOrder.stream().map(ShipmentEn::getTripId).filter(Objects::nonNull).distinct()
+                .forEach(id -> trips.findById(id).ifPresent(t -> tripById.put(id, t)));
+        List<ShipmentEn> visible = ofOrder.stream()
+                .filter(s -> ShipmentAccess.pod(user, s) || ownTrip(user, tripById.get(s.getTripId()))).toList();
+        if (visible.isEmpty()) {
             throw denied();
         }
         List<StopPhotos> result = new ArrayList<>();
-        for (ShipmentEn s : ofOrder) {
-            if (s.getTripId() == null) {
+        for (ShipmentEn s : visible) {
+            TripEn trip = s.getTripId() == null ? null : tripById.get(s.getTripId());
+            if (trip == null) {
                 continue;
             }
-            TripEn trip = trips.findById(s.getTripId()).orElse(null);
-            if (trip == null || (driverRole(user) && !ownTrip(user, trip))) {
-                continue;
-            }
+            boolean driver = ownTrip(user, trip);
             for (TripStopEn stop : stops.findByTripIdOrderBySeq(trip.getId())) {
                 if (stop.getKind() != StopKind.DELIVERY || !json.strings(stop.getShipmentIds()).contains(s.getId().toString())) {
                     continue;
@@ -219,7 +218,7 @@ public class PodPhotoService {
                 JsonNode pod = stop.getPod() == null ? null : json.tree(stop.getPod());
                 // Only the own shipments of the stop are named (other customers of the trip stay private).
                 List<String> numbers = shipments.findByIdIn(json.uuids(stop.getShipmentIds())).stream()
-                        .filter(x -> moderator(user) || carrierStaff(user) || party(user, x))
+                        .filter(x -> driver || ShipmentAccess.pod(user, x))
                         .map(ShipmentEn::getNumber).sorted().toList();
                 result.add(new StopPhotos(stop.getId().toString(), trip.getNumber(), numbers, stop.getStatus().name(),
                         pod == null ? null : pod.path("signerName").asString(null),
@@ -248,14 +247,11 @@ public class PodPhotoService {
 
     void requireAccess(TripEn trip, TripStopEn stop) {
         CurrentUser user = TenantContext.require();
-        if (moderator(user) || carrierStaff(user)) {
+        if (ownTrip(user, trip)) {
             return;
         }
-        if (driverRole(user) && ownTrip(user, trip)) {
-            return;
-        }
-        boolean party = shipments.findByIdIn(json.uuids(stop.getShipmentIds())).stream().anyMatch(s -> party(user, s));
-        if (!party) {
+        if (shipments.findByIdIn(json.uuids(stop.getShipmentIds())).stream()
+                .noneMatch(s -> ShipmentAccess.pod(user, s))) {
             throw denied();
         }
     }
@@ -264,36 +260,20 @@ public class PodPhotoService {
         return new ForbiddenException("POD_ACCESS_DENIED", "Only the order parties, the carrier and the moderator see the PoD");
     }
 
-    private static boolean moderator(CurrentUser user) {
-        return user.roles().stream().anyMatch(MODERATOR_ROLES::contains);
-    }
-
-    private boolean carrierStaff(CurrentUser user) {
-        return logistics.platformCarrierId().equals(user.companyId())
-                && user.roles().stream().anyMatch(CARRIER_ROLES::contains);
-    }
-
-    private static boolean driverRole(CurrentUser user) {
-        return user.hasRole("DRIVER");
-    }
-
+    /** The caller is the driver of this trip: a profile of the trip's own carrier bound to the caller's account. */
     private boolean ownTrip(CurrentUser user, TripEn trip) {
-        return trip.getDriverId() != null && drivers.findByUserId(user.userId())
-                .map(d -> d.getId().equals(trip.getDriverId())).orElse(false);
-    }
-
-    private static boolean party(CurrentUser user, ShipmentEn s) {
-        UUID company = user.companyId();
-        return company != null && (company.equals(s.getBuyerCompanyId()) || company.equals(s.getSellerCompanyId()));
+        return trip != null && trip.getDriverId() != null && user.hasRole("DRIVER")
+                && drivers.findByUserId(user.userId())
+                .map(d -> d.getId().equals(trip.getDriverId())
+                        && Objects.equals(d.getCarrierCompanyId(), trip.getCarrierCompanyId())).orElse(false);
     }
 
     /** The DRIVER profile of the caller: by user id, else (first use) by the verified e-mail. */
-    private DriverEn driver(String email) {
+    private DriverEn driver(CarrierScope scope, String email) {
         UUID userId = TenantContext.require().userId();
-        return drivers.findByUserId(userId)
+        return drivers.findByUserId(userId).filter(d -> scope.owns(d.getCarrierCompanyId()))
                 .or(() -> email == null || email.isBlank() ? java.util.Optional.empty()
-                        : drivers.findByCarrierCompanyIdAndEmailIgnoreCase(   // WS6-T3
-                                logistics.platformCarrierId(), email.trim())
+                        : drivers.findByCarrierCompanyIdAndEmailIgnoreCase(scope.carrierId(), email.trim())
                                 .filter(d -> d.getUserId() == null || userId.equals(d.getUserId())))
                 .orElseThrow(() -> new DomainException("DRIVER_NOT_FOUND", HttpStatus.NOT_FOUND,
                         "No driver profile for this account"));

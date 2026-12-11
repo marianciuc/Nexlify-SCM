@@ -13,6 +13,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.logistic.MutableClock;
 import com.marianciuc.nexifly.logistic.TestTypes;
+import com.marianciuc.nexifly.logistic.carrier.CarrierKind;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
@@ -58,6 +60,7 @@ import static org.mockito.Mockito.when;
 class ShipmentServiceTest {
 
     static final UUID CARRIER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final CarrierScope SCOPE = new CarrierScope(CARRIER, CarrierKind.PLATFORM, null, null);
     static final UUID SELLER = UUID.randomUUID();
     static final UUID BUYER = UUID.randomUUID();
     /** Friday 2026-11-27 09:00 Warsaw. */
@@ -440,7 +443,7 @@ class ShipmentServiceTest {
     @Test
     void numbersAndJsonHelpers() {
         when(sequences.next(any(), eq("DST/2026/03"), eq(100L))).thenReturn(87L);
-        assertThat(service.nextNumber(LocalDate.of(2026, 3, 1))).isEqualTo("DST/2026/03/0087");
+        assertThat(service.nextNumber(SCOPE, LocalDate.of(2026, 3, 1))).isEqualTo("DST/2026/03/0087");
 
         JsonNode n = tree(Map.of("a", "", "b", UUID.randomUUID().toString(), "t", "x", "d", "12.5"));
         assertThat(ShipmentService.uuid(n, "a")).isNull();

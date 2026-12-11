@@ -1,4 +1,4 @@
-package com.marianciuc.nexifly.logistic.web;
+package com.marianciuc.nexifly.logistic.api;
 
 import com.marianciuc.nexifly.logistic.routing.Gazetteer;
 import com.marianciuc.nexifly.logistic.web.dto.TrackingDtos;

@@ -1,7 +1,8 @@
-package com.marianciuc.nexifly.logistic.web;
+package com.marianciuc.nexifly.logistic.api;
 
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
 import com.marianciuc.nexifly.logistic.common.Roles;
 import com.marianciuc.nexifly.logistic.trip.DriverService;
 import com.marianciuc.nexifly.logistic.web.dto.DriverDtos;
@@ -26,31 +27,33 @@ import org.springframework.web.bind.annotation.RestController;
 public class DriverController {
 
     private final DriverService drivers;
+    private final CarrierScopeResolver resolver;
 
-    public DriverController(DriverService drivers) {
+    public DriverController(DriverService drivers, CarrierScopeResolver resolver) {
         this.drivers = drivers;
+        this.resolver = resolver;
     }
 
     /** Trip of the day; JSON {@code null} when there is none (SCR-501 E1). */
     @GetMapping("/trip/today")
     public ResponseEntity<DriverDtos.DriverTrip> today() {
-        return ResponseEntity.ok(drivers.today(email()));
+        return ResponseEntity.ok(drivers.today(resolver.forDriver(), email()));
     }
 
     @PostMapping("/trips/{tripId}/events")
     public DriverDtos.DriverEventResult event(@PathVariable String tripId, @Valid @RequestBody DriverDtos.DriverEvent body) {
-        return drivers.handle(email(), tripId, body);
+        return drivers.handle(resolver.forDriver(), email(), tripId, body);
     }
 
     /** Offline queue flush: the trip comes from the event (or the trip of the day). */
     @PostMapping("/events")
     public DriverDtos.DriverEventResult queued(@Valid @RequestBody DriverDtos.DriverEvent body) {
-        return drivers.handle(email(), null, body);
+        return drivers.handle(resolver.forDriver(), email(), null, body);
     }
 
     @PostMapping("/positions")
     public ResponseEntity<Void> position(@RequestBody DriverDtos.PositionInput body) {
-        drivers.position(email(), body);
+        drivers.position(resolver.forDriver(), email(), body);
         return ResponseEntity.noContent().build();
     }
 

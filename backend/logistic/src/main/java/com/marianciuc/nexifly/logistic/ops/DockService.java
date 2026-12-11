@@ -15,6 +15,7 @@ import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.context.TenantContext;
 import com.marianciuc.nexifly.commons.error.DomainException;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.Sscc;
@@ -67,10 +68,10 @@ public class DockService {
     private final TransportDocumentRepository documents;
     private final LogisticsEventPublisher events;
     private final PlanningViews views;
-    private final LogisticsProperties props;
     private final Json json;
     private final Clock clock;
 
+    /** {@code props} is unused: the signature is recorded in the T-ARCH-01 freeze store. */
     public DockService(DockSlotRepository slots, PickupPointRepository pickupPoints, TripRepository trips,
                        TripStopRepository stops, ShipmentRepository shipments, HandlingUnitRepository units,
                        VehicleTypeRepository types, TransportDocumentRepository documents,
@@ -86,7 +87,6 @@ public class DockService {
         this.documents = documents;
         this.events = events;
         this.views = views;
-        this.props = props;
         this.json = json;
         this.clock = clock;
     }
@@ -113,7 +113,7 @@ public class DockService {
             slot.setWarehouseOwnerId(pp != null ? pp.getOwnerCompanyId()
                     : served.stream().map(ShipmentEn::getSellerCompanyId).filter(Objects::nonNull).findFirst().orElse(null));
             slot.setWarehouseLabel((pp != null ? pp.getCode() + " · " : "") + stop.getCompany());
-            slot.setDock(freeDock(stop.getWarehouseId(), trip.getTripDate(), start, end, pp == null ? 2 : pp.getDockCount()));
+            slot.setDock(freeDock(trip.getCarrierCompanyId(), stop.getWarehouseId(), trip.getTripDate(), start, end, pp == null ? 2 : pp.getDockCount()));
             slot.setStartAt(start);
             slot.setEndAt(end);
             slot.setTripId(trip.getId());
@@ -142,9 +142,9 @@ public class DockService {
         events.publish("DockSlotsAssigned", "DockSlot", first.getId(), payload);
     }
 
-    private String freeDock(UUID warehouseId, LocalDate date, Instant start, Instant end, int dockCount) {
+    private String freeDock(UUID carrierId, UUID warehouseId, LocalDate date, Instant start, Instant end, int dockCount) {
         List<DockSlotEn> sameDay = slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(
-                props.platformCarrierId(), date)
+                carrierId, date)
                 .stream().filter(s -> Objects.equals(s.getWarehouseId(), warehouseId)
                         && s.getStatus() != DockSlotStatus.CANCELLED).toList();
         for (int i = 1; i <= Math.max(1, dockCount); i++) {
@@ -170,10 +170,10 @@ public class DockService {
     // ------------------------------------------------------------------------------------------- carrier board (SCR-413)
 
     @Transactional(readOnly = true)
-    public OpsDtos.DockBoard board(LocalDate requested) {
-        LocalDate date = requested != null ? requested : boardDate();
+    public OpsDtos.DockBoard board(CarrierScope scope, LocalDate requested) {
+        LocalDate date = requested != null ? requested : boardDate(scope);
         List<DockSlotEn> day = slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(
-                props.platformCarrierId(), date);
+                scope.carrierId(), date);
         List<String> docks = day.stream().map(DockSlotEn::getDock).distinct().sorted().toList();
         if (docks.isEmpty()) {
             docks = List.of("Rampa 1", "Rampa 2", "Rampa 3", "Rampa 4");
@@ -189,22 +189,22 @@ public class DockService {
                         s.getRemindedAt() == null ? null : s.getRemindedAt().toString())).toList());
     }
 
-    private LocalDate boardDate() {
+    private LocalDate boardDate(CarrierScope scope) {
         LocalDate today = TimeSupport.today(clock);
         return slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(
-                props.platformCarrierId(), today.plusDays(1)).isEmpty()
+                scope.carrierId(), today.plusDays(1)).isEmpty()
                 && !slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(
-                props.platformCarrierId(), today).isEmpty()
+                scope.carrierId(), today).isEmpty()
                 ? today : today.plusDays(1);
     }
 
     /** SCR-413.02: reminds every warehouse with a PROPOSED slot; infeasible ones are reported back. */
     @Transactional
-    public OpsDtos.DockReminderResult remind(LocalDate requested) {
-        LocalDate date = requested != null ? requested : boardDate();
+    public OpsDtos.DockReminderResult remind(CarrierScope scope, LocalDate requested) {
+        LocalDate date = requested != null ? requested : boardDate(scope);
         Instant now = clock.instant();
         List<DockSlotEn> pending = slots.findByCarrierCompanyIdAndSlotDateOrderByStartAt(
-                props.platformCarrierId(), date)
+                scope.carrierId(), date)
                 .stream().filter(s -> s.getStatus() == DockSlotStatus.PROPOSED).toList();
         Map<UUID, String> tripNumbers = tripNumbers(pending);
         List<String> infeasible = pending.stream().filter(DockSlotEn::isInfeasible)
@@ -319,7 +319,7 @@ public class DockService {
         } catch (IllegalArgumentException e) {
             throw LogisticsErrors.notFound("Dock slot");
         }
-        if (!owner.equals(slot.getWarehouseOwnerId()) && !owner.equals(props.platformCarrierId())) {
+        if (!owner.equals(slot.getWarehouseOwnerId()) && !owner.equals(slot.getCarrierCompanyId())) {
             throw LogisticsErrors.notFound("Dock slot");
         }
         return slot;

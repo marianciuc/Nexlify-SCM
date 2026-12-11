@@ -1,4 +1,4 @@
-package com.marianciuc.nexifly.logistic.web;
+package com.marianciuc.nexifly.logistic.api;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -13,8 +13,11 @@ import com.marianciuc.nexifly.commons.idempotency.InMemoryIdempotencyStore;
 import com.marianciuc.nexifly.commons.test.TestJwtDecoderAutoConfiguration;
 import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.logistic.TestTypes;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
+import com.marianciuc.nexifly.logistic.carrier.LogisticEntitlements;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
+import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.config.SecurityConfig;
 import com.marianciuc.nexifly.logistic.crew.CrewRatesService;
 import com.marianciuc.nexifly.logistic.hos.CrewPlanner;
@@ -24,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -32,6 +36,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -44,7 +49,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** SCR-418 crew rates: read / update, Bean Validation as ProblemDetail, RBAC, Idempotency-Key replay (commons). */
 @WebMvcTest(controllers = CrewRatesController.class)
-@Import({SecurityConfig.class, LogisticsProblemAdvice.class, Json.class, CrewRatesControllerTest.Store.class})
+@EnableConfigurationProperties(LogisticsProperties.class)
+@Import({SecurityConfig.class, CarrierScopeResolver.class, LogisticsProblemAdvice.class, Json.class, CrewRatesControllerTest.Store.class})
 @ImportAutoConfiguration({TestJwtDecoderAutoConfiguration.class, NexlifyJwtAutoConfiguration.class,
         NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class,
         NexlifyIdempotencyAutoConfiguration.class})
@@ -68,6 +74,8 @@ class CrewRatesControllerTest {
     @Autowired
     MockMvc mvc;
     @MockitoBean
+    LogisticEntitlements entitlements;
+    @MockitoBean
     CrewRatesService crewRates;
 
     String planner;
@@ -75,8 +83,8 @@ class CrewRatesControllerTest {
     @BeforeEach
     void setUp() {
         planner = TestJwts.bearer(USER, CARRIER, "LOGISTICS_PLANNER", "CARRY");
-        when(crewRates.view()).thenReturn(new CrewRatesService.View(TestTypes.crewRates(), null));
-        when(crewRates.update(any(), any(), any())).thenReturn(new CrewRatesService.View(
+        when(crewRates.view(any())).thenReturn(new CrewRatesService.View(TestTypes.crewRates(), null));
+        when(crewRates.update(any(), any(), any(), any())).thenReturn(new CrewRatesService.View(
                 new CrewPlanner.Rates(new BigDecimal("210.50"), new BigDecimal("52.00"), new BigDecimal("1.750")),
                 Instant.parse("2026-11-27T10:00:00Z")));
     }
@@ -100,7 +108,7 @@ class CrewRatesControllerTest {
                 .andExpect(jsonPath("$.overnightAllowance").value(210.5))
                 .andExpect(jsonPath("$.overtimeFactor").value(1.75))
                 .andExpect(jsonPath("$.updatedAt").value("2026-11-27T10:00:00Z"));
-        verify(crewRates).update(new BigDecimal("210.50"), new BigDecimal("52"), new BigDecimal("1.75"));
+        verify(crewRates).update(any(), eq(new BigDecimal("210.50")), eq(new BigDecimal("52")), eq(new BigDecimal("1.75")));
     }
 
     @Test
@@ -117,14 +125,14 @@ class CrewRatesControllerTest {
                     .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                     .andExpect(jsonPath("$.errors[0].field").exists());
         }
-        verify(crewRates, never()).update(any(), any(), any());
+        verify(crewRates, never()).update(any(), any(), any(), any());
     }
 
     @Test
     @DisplayName("service-level rejection → 422 ProblemDetail")
     void serviceRejection() throws Exception {
         DomainException ex = LogisticsErrors.unprocessable("CREW_RATES_INVALID", "Overtime factor must be at least 1");
-        when(crewRates.update(any(), any(), any())).thenThrow(ex);
+        when(crewRates.update(any(), any(), any(), any())).thenThrow(ex);
         mvc.perform(put(URL).header("Authorization", planner).contentType(MediaType.APPLICATION_JSON).content(VALID))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("CREW_RATES_INVALID"));
@@ -142,7 +150,7 @@ class CrewRatesControllerTest {
         String driver = TestJwts.bearer(USER, CARRIER, "DRIVER", "CARRY");
         mvc.perform(put(URL).header("Authorization", driver).contentType(MediaType.APPLICATION_JSON).content(VALID))
                 .andExpect(status().isForbidden());
-        verify(crewRates, never()).update(any(), any(), any());
+        verify(crewRates, never()).update(any(), any(), any(), any());
         mvc.perform(put(URL).header("Authorization", TestJwts.bearer(USER, CARRIER, "PLATFORM_ADMIN", "CARRY"))
                         .contentType(MediaType.APPLICATION_JSON).content(VALID))
                 .andExpect(status().isOk());
@@ -156,6 +164,6 @@ class CrewRatesControllerTest {
                             .contentType(MediaType.APPLICATION_JSON).content(VALID))
                     .andExpect(status().isOk());
         }
-        verify(crewRates, times(1)).update(any(), any(), any());
+        verify(crewRates, times(1)).update(any(), any(), any(), any());
     }
 }

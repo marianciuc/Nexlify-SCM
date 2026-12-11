@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.messaging.OutboxWriter;
 import com.marianciuc.nexifly.commons.money.Money;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.config.LogisticsConfig;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind;
@@ -26,7 +27,7 @@ public class LogisticsEventPublisher {
 
     public LogisticsEventPublisher(OutboxWriter outbox, LogisticsProperties props) {
         this.outbox = outbox;
-        this.carrier = props.platformCarrierId();
+        this.carrier = CarrierScope.platformSystem(props).carrierId();
     }
 
     public void publish(String eventType, String aggregateType, UUID aggregateId, Map<String, Object> payload) {

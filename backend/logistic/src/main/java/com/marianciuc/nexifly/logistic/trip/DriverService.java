@@ -17,6 +17,7 @@ import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.context.TenantContext;
 import com.marianciuc.nexifly.commons.error.DomainException;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.Sscc;
@@ -126,18 +127,17 @@ public class DriverService {
 
     // ------------------------------------------------------------------------------------------- identity
 
-    /** The DRIVER profile of the caller: by user id, else bound on first use by the gateway e-mail. */
+    /** The DRIVER profile of the caller: by user id, else bound on first use by the gateway e-mail within the caller's carrier. */
     @Transactional
-    public DriverEn currentDriver(String email) {
+    public DriverEn currentDriver(CarrierScope scope, String email) {
         UUID userId = TenantContext.require().userId();
         Optional<DriverEn> byUser = drivers.findByUserId(userId);
-        if (byUser.isPresent()) {
+        if (byUser.isPresent() && scope.owns(byUser.get().getCarrierCompanyId())) {
             return byUser.get();
         }
-        if (email != null && !email.isBlank()) {
-            // WS6-T3
+        if (byUser.isEmpty() && email != null && !email.isBlank()) {
             Optional<DriverEn> byEmail = drivers.findByCarrierCompanyIdAndEmailIgnoreCase(
-                    props.platformCarrierId(), email.trim());
+                    scope.carrierId(), email.trim());
             if (byEmail.isPresent() && byEmail.get().getUserId() == null) {
                 DriverEn d = byEmail.get();
                 d.setUserId(userId);
@@ -168,23 +168,24 @@ public class DriverService {
                 // not a UUID
             }
         }
-        return trip.filter(t -> driver.getId().equals(t.getDriverId()) && DRIVER_VISIBLE.contains(t.getStatus()))
+        return trip.filter(t -> driver.getId().equals(t.getDriverId())
+                        && driver.getCarrierCompanyId().equals(t.getCarrierCompanyId()) && DRIVER_VISIBLE.contains(t.getStatus()))
                 .orElseThrow(() -> LogisticsErrors.notFound("Trip"));
     }
 
     // ------------------------------------------------------------------------------------------- queries
 
     @Transactional
-    public DriverDtos.DriverTrip today(String email) {
-        DriverEn driver = currentDriver(email);
+    public DriverDtos.DriverTrip today(CarrierScope scope, String email) {
+        DriverEn driver = currentDriver(scope, email);
         return tripOfDay(driver).map(this::view).orElse(null);
     }
 
     // ------------------------------------------------------------------------------------------- events
 
     @Transactional
-    public DriverDtos.DriverEventResult handle(String email, String tripRef, DriverEvent event) {
-        DriverEn driver = currentDriver(email);
+    public DriverDtos.DriverEventResult handle(CarrierScope scope, String email, String tripRef, DriverEvent event) {
+        DriverEn driver = currentDriver(scope, email);
         TripEn trip = ownTrip(driver, tripRef != null ? tripRef : event.tripId());
         Optional<DriverActionEn> done = actions.findById(event.id());
         if (done.isPresent()) {
@@ -557,8 +558,8 @@ public class DriverService {
 
     /** Driver GPS fix: rate limited to one per {@code logistics.driver.min-position-interval-s}. */
     @Transactional
-    public void position(String email, DriverDtos.PositionInput input) {
-        DriverEn driver = currentDriver(email);
+    public void position(CarrierScope scope, String email, DriverDtos.PositionInput input) {
+        DriverEn driver = currentDriver(scope, email);
         TripEn trip = tripOfDay(driver).filter(t -> t.getStatus() == TripStatus.IN_PROGRESS)
                 .orElseThrow(() -> LogisticsErrors.notFound("Trip in progress"));
         VehicleEn v = vehicles.findById(trip.getVehicleId()).orElseThrow(() -> LogisticsErrors.notFound("Vehicle"));

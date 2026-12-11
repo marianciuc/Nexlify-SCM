@@ -1,11 +1,14 @@
-package com.marianciuc.nexifly.logistic.web;
+package com.marianciuc.nexifly.logistic.api;
 
 import java.util.List;
 
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifyJwtAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifySecurityAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
+import com.marianciuc.nexifly.logistic.carrier.LogisticEntitlements;
 import com.marianciuc.nexifly.logistic.common.Json;
+import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.config.SecurityConfig;
 import com.marianciuc.nexifly.logistic.ops.DockService;
 import com.marianciuc.nexifly.logistic.ops.DocumentService;
@@ -23,6 +26,7 @@ import com.marianciuc.nexifly.commons.test.TestJwts;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -42,13 +46,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Web slice: TS field names, role checks, problem codes (frontend-api-map §11). */
 @WebMvcTest(controllers = {OperationsController.class, PlanningController.class, DriverController.class})
-@Import({SecurityConfig.class, LogisticsProblemAdvice.class, Json.class})
+@EnableConfigurationProperties(LogisticsProperties.class)
+@Import({SecurityConfig.class, CarrierScopeResolver.class, LogisticsProblemAdvice.class, Json.class})
 @ImportAutoConfiguration({TestJwtDecoderAutoConfiguration.class, NexlifyJwtAutoConfiguration.class,
         NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
 class ControllerSliceTest {
 
     @Autowired
     MockMvc mvc;
+    @MockitoBean
+    LogisticEntitlements entitlements;
     @MockitoBean
     OperationsService ops;
     @MockitoBean
@@ -90,7 +97,7 @@ class ControllerSliceTest {
 
     @Test
     void vehicleClashIs409WithJsonDetail() throws Exception {
-        when(planning.assign(eq("TR-0418"), any())).thenThrow(new ConflictException("VEHICLE_ALREADY_ASSIGNED",
+        when(planning.assign(any(), eq("TR-0418"), any())).thenThrow(new ConflictException("VEHICLE_ALREADY_ASSIGNED",
                 "{\"plate\":\"ZS 4521K\",\"date\":\"21.11\",\"trip\":\"TR-0415\"}"));
 
         mvc.perform(as(post("/api/v1/logistics/trips/TR-0418/assignment"), "LOGISTICS_OPERATOR")
@@ -103,7 +110,7 @@ class ControllerSliceTest {
 
     @Test
     void reorderViolationIs422WithConstraint() throws Exception {
-        when(planning.reorder(eq("1188"), eq("TR-0412"), anyInt(), anyString())).thenThrow(new ConstraintViolationException(
+        when(planning.reorder(any(), eq("1188"), eq("TR-0412"), anyInt(), anyString())).thenThrow(new ConstraintViolationException(
                 new PlanningDtos.ConstraintViolation(3, "Delikatesy Centrum", "Hotel Radisson", "Delikatesy Centrum",
                         "14:07", "10:00", "12:10", 117)));
 
@@ -120,7 +127,7 @@ class ControllerSliceTest {
         DriverDtos.DriverTrip trip = new DriverDtos.DriverTrip("id", "TR-0412", "2026-11-26", "ZS 4521K", "SEMI",
                 "PL4402117", "SZC1", "06:00", 618, 640, "IN_PROGRESS", 412300, null, null, null, 412300, List.of(), List.of());
         // e-mail comes from the JWT claim (TestJwts default), a client X-User-Email header is ignored
-        when(drivers.handle(eq("test@nexlify.test"), eq("TR-0412"), any())).thenReturn(new DriverDtos.DriverEventResult(trip,
+        when(drivers.handle(any(), eq("test@nexlify.test"), eq("TR-0412"), any())).thenReturn(new DriverDtos.DriverEventResult(trip,
                 new DriverDtos.DriverScanResult(false, null, "HU_WRONG_STOP", "00359012340000008910", 2)));
 
         mvc.perform(as(post("/api/v1/logistics/driver/trips/TR-0412/events"), "DRIVER")

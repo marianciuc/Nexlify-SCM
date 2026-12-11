@@ -7,15 +7,17 @@ import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
+import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
-import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.DepotEn;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
 import com.marianciuc.nexifly.logistic.domain.Enums.DriverStatus;
@@ -53,12 +55,12 @@ public class FleetService {
     private final TripRepository trips;
     private final TripStopRepository stops;
     private final Gazetteer gazetteer;
-    private final LogisticsProperties props;
+    private final Json json;
     private final Clock clock;
 
     public FleetService(VehicleTypeRepository types, VehicleRepository vehicles, DriverRepository drivers,
                         DepotRepository depots, TripRepository trips, TripStopRepository stops, Gazetteer gazetteer,
-                        LogisticsProperties props, Clock clock) {
+                        Json json, Clock clock) {
         this.types = types;
         this.vehicles = vehicles;
         this.drivers = drivers;
@@ -66,12 +68,8 @@ public class FleetService {
         this.trips = trips;
         this.stops = stops;
         this.gazetteer = gazetteer;
-        this.props = props;
+        this.json = json;
         this.clock = clock;
-    }
-
-    private UUID carrier() {   // WS6-T3: replaced by the scope passed from the controller
-        return props.platformCarrierId();
     }
 
     // ------------------------------------------------------------------------------------------- vehicle types
@@ -90,7 +88,7 @@ public class FleetService {
     /** DLG-407: affects the next planning runs. */
     @Transactional
     public OpsDtos.VehicleTypeSpec saveVehicleType(String code, OpsDtos.VehicleTypeSpec input) {
-        VehicleTypeEn t = types.findById(code).orElseThrow(() -> LogisticsErrors.notFound("Vehicle type " + code));
+        VehicleTypeEn t = types.findById(code).orElseThrow(() -> LogisticsErrors.notFound("Vehicle type"));
         t.setLabel(input.label());
         t.setPayloadKg(input.payloadKg());
         t.setPallets(input.pallets());
@@ -124,16 +122,21 @@ public class FleetService {
                 status(v), v.getServiceUntil() == null ? null : v.getServiceUntil().toString(), nextTrip(v.getId()));
     }
 
-    @Transactional(readOnly = true)
-    public List<OpsDtos.FleetVehicle> vehicles() {
-        return vehicles.findByCarrierCompanyIdOrderByPlate(carrier()).stream().map(this::fleetVehicle).toList();
+    /** A missing vehicle and a vehicle of another carrier answer the same 404 (the key is not repeated). */
+    private VehicleEn ownVehicle(CarrierScope scope, String slug) {
+        return vehicles.findByCarrierCompanyIdAndSlug(scope.carrierId(), slug)
+                .filter(v -> scope.owns(v.getCarrierCompanyId()))
+                .orElseThrow(() -> LogisticsErrors.notFound("Vehicle"));
     }
 
     @Transactional(readOnly = true)
-    public OpsDtos.VehicleDetail vehicle(String slug) {
-        VehicleEn v = vehicles.findByCarrierCompanyIdAndSlug(carrier(), slug)
-                .filter(x -> x.getCarrierCompanyId().equals(carrier()))
-                .orElseThrow(() -> LogisticsErrors.notFound("Vehicle " + slug));
+    public List<OpsDtos.FleetVehicle> vehicles(CarrierScope scope) {
+        return vehicles.findByCarrierCompanyIdOrderByPlate(scope.carrierId()).stream().map(this::fleetVehicle).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public OpsDtos.VehicleDetail vehicle(CarrierScope scope, String slug) {
+        VehicleEn v = ownVehicle(scope, slug);
         VehicleTypeEn type = types.findById(v.getTypeCode()).orElseThrow();
         LocalDate today = TimeSupport.today(clock);
         YearMonth month = YearMonth.from(today);
@@ -160,25 +163,48 @@ public class FleetService {
         return sb.toString();
     }
 
-    /** DLG-406: 422 INVALID_PLATE, 409 PLATE_TAKEN. */
     @Transactional
-    public OpsDtos.FleetVehicle saveVehicle(String id, OpsDtos.VehicleInput input) {
+    public OpsDtos.FleetVehicle createVehicle(CarrierScope scope, OpsDtos.VehicleInput input) {
+        return save(scope, Optional.empty(), input);
+    }
+
+    @Transactional
+    public OpsDtos.FleetVehicle updateVehicle(CarrierScope scope, String slug, OpsDtos.VehicleInput input) {
+        return save(scope, Optional.of(ownVehicle(scope, slug)), input);
+    }
+
+    /**
+     * Takes the vehicle out of the fleet for good (the row stays: trips refer to it). 409 VEHICLE_ALREADY_ASSIGNED while
+     * a trip needs it, including a draft of a proposal that could still be approved. Repeating the call is a no-op.
+     */
+    @Transactional
+    public OpsDtos.FleetVehicle retire(CarrierScope scope, String slug) {
+        VehicleEn v = ownVehicle(scope, slug);
+        if (v.getStatus() == VehicleStatus.RETIRED) {
+            return fleetVehicle(v);
+        }
+        trips.findByVehicleIdOrderByTripDateDesc(v.getId()).stream().filter(t -> UPCOMING.contains(t.getStatus()))
+                .findFirst().ifPresent(t -> {
+                    throw LogisticsErrors.conflict("VEHICLE_ALREADY_ASSIGNED", json.write(Map.of("plate", v.getPlate(),
+                            "date", TimeSupport.dayMonth(t.getTripDate()), "trip", t.getNumber())));
+                });
+        v.setStatus(VehicleStatus.RETIRED);
+        v.setRetiredAt(clock.instant());
+        return fleetVehicle(v);
+    }
+
+    /** DLG-406: 422 INVALID_PLATE, 409 PLATE_TAKEN (within the carrier's own fleet). */
+    private OpsDtos.FleetVehicle save(CarrierScope scope, Optional<VehicleEn> previous, OpsDtos.VehicleInput input) {
         String plate = input.plate().trim().toUpperCase().replaceAll("\\s+", " ");
         if (!PLATE.matcher(plate).matches()) {
             throw LogisticsErrors.unprocessable("INVALID_PLATE", plate);
         }
         VehicleTypeEn type = types.findById(input.typeCode())
                 .orElseThrow(() -> LogisticsErrors.unprocessable("VEHICLE_TYPE_UNKNOWN", input.typeCode()));
-        depots.findByCarrierCompanyIdAndCode(carrier(), input.depot())
+        depots.findByCarrierCompanyIdAndCode(scope.carrierId(), input.depot())
                 .orElseThrow(() -> LogisticsErrors.unprocessable("DEPOT_UNKNOWN", input.depot()));
         String slug = VehicleEn.slugOf(plate);
-        Optional<VehicleEn> previous = id == null ? Optional.empty()
-                : vehicles.findByCarrierCompanyIdAndSlug(carrier(), id)
-                        .filter(x -> x.getCarrierCompanyId().equals(carrier()));
-        if (id != null && previous.isEmpty()) {
-            throw LogisticsErrors.notFound("Vehicle " + id);
-        }
-        vehicles.findByCarrierCompanyIdAndSlug(carrier(), slug)
+        vehicles.findByCarrierCompanyIdAndSlug(scope.carrierId(), slug)
                 .filter(other -> previous.map(p -> !p.getId().equals(other.getId())).orElse(true))
                 .ifPresent(c -> {
                     throw LogisticsErrors.conflict("PLATE_TAKEN", plate);
@@ -186,7 +212,7 @@ public class FleetService {
         VehicleEn v = previous.orElseGet(() -> {
             VehicleEn n = new VehicleEn();
             n.setId(UUID.randomUUID());
-            n.setCarrierCompanyId(carrier());
+            n.setCarrierCompanyId(scope.carrierId());
             n.setStatus(VehicleStatus.AVAILABLE);
             return n;
         });
@@ -204,10 +230,10 @@ public class FleetService {
     // ------------------------------------------------------------------------------------------- drivers
 
     @Transactional(readOnly = true)
-    public List<OpsDtos.FleetDriver> drivers() {
+    public List<OpsDtos.FleetDriver> drivers(CarrierScope scope) {
         LocalDate today = TimeSupport.today(clock);
-        List<TripEn> active = trips.findByCarrierCompanyIdAndStatusIn(carrier(), UPCOMING);
-        return drivers.findByCarrierCompanyIdOrderByName(carrier()).stream().map(d -> {
+        List<TripEn> active = trips.findByCarrierCompanyIdAndStatusIn(scope.carrierId(), UPCOMING);
+        return drivers.findByCarrierCompanyIdOrderByName(scope.carrierId()).stream().map(d -> {
             boolean onRoute = active.stream().anyMatch(t -> d.getId().equals(t.getDriverId()) && t.getStatus() == TripStatus.IN_PROGRESS);
             String next = active.stream().filter(t -> d.getId().equals(t.getDriverId()) && !t.getTripDate().isBefore(today)
                             && t.getStatus() != TripStatus.DRAFT)
@@ -223,20 +249,20 @@ public class FleetService {
      * the users service; the profile binds to the account on the driver's first request (same e-mail).
      */
     @Transactional
-    public OpsDtos.FleetDriver inviteDriver(OpsDtos.DriverInviteInput input) {
+    public OpsDtos.FleetDriver inviteDriver(CarrierScope scope, OpsDtos.DriverInviteInput input) {
         String email = input.email().trim().toLowerCase();
-        if (drivers.findByCarrierCompanyIdAndEmailIgnoreCase(carrier(), email).isPresent()) {
+        if (drivers.findByCarrierCompanyIdAndEmailIgnoreCase(scope.carrierId(), email).isPresent()) {
             throw LogisticsErrors.conflict("EMAIL_TAKEN", email);
         }
         DriverEn d = new DriverEn();
         d.setId(UUID.randomUUID());
         String base = "drv-" + email.split("@")[0].replaceAll("[^a-z0-9]", "");
         String slug = base;
-        for (int i = 2; drivers.findByCarrierCompanyIdAndSlug(carrier(), slug).isPresent(); i++) {
+        for (int i = 2; drivers.findByCarrierCompanyIdAndSlug(scope.carrierId(), slug).isPresent(); i++) {
             slug = base + i;
         }
         d.setSlug(slug);
-        d.setCarrierCompanyId(carrier());
+        d.setCarrierCompanyId(scope.carrierId());
         d.setName(input.name().trim());
         d.setPhone(input.phone().trim());
         d.setEmail(email);
@@ -250,9 +276,9 @@ public class FleetService {
     // ------------------------------------------------------------------------------------------- depots
 
     @Transactional(readOnly = true)
-    public List<OpsDtos.DepotWithVehicles> depots() {
-        List<VehicleEn> fleet = vehicles.findByCarrierCompanyIdOrderByPlate(carrier());
-        return depots.findByCarrierCompanyIdOrderByCode(carrier()).stream()
+    public List<OpsDtos.DepotWithVehicles> depots(CarrierScope scope) {
+        List<VehicleEn> fleet = vehicles.findByCarrierCompanyIdOrderByPlate(scope.carrierId());
+        return depots.findByCarrierCompanyIdOrderByCode(scope.carrierId()).stream()
                 .map(d -> new OpsDtos.DepotWithVehicles(d.getCode(), d.getName(), d.getAddress(), d.getLat(), d.getLng(),
                         (int) fleet.stream().filter(v -> v.getDepotCode().equals(d.getCode())).count()))
                 .toList();
@@ -260,23 +286,23 @@ public class FleetService {
 
     /** DLG-409: code = part of the name before `·`; 409 DEPOT_CODE_TAKEN, 422 INVALID_COORDINATES. */
     @Transactional
-    public OpsDtos.Depot saveDepot(String existingCode, OpsDtos.DepotInput input) {
+    public OpsDtos.Depot saveDepot(CarrierScope scope, String existingCode, OpsDtos.DepotInput input) {
         String name = input.name().trim();
         String code = name.split("·")[0].trim().toUpperCase().replaceAll("\\s+", "");
-        Optional<DepotEn> clash = depots.findByCarrierCompanyIdAndCode(carrier(), code);
+        Optional<DepotEn> clash = depots.findByCarrierCompanyIdAndCode(scope.carrierId(), code);
         if (clash.isPresent() && !code.equals(existingCode)) {
             throw LogisticsErrors.conflict("DEPOT_CODE_TAKEN", code);
         }
         GeoPoint point = coordinates(input);
-        DepotEn d = existingCode == null ? null : depots.findByCarrierCompanyIdAndCode(carrier(), existingCode)
-                .orElseThrow(() -> LogisticsErrors.notFound("Depot " + existingCode));
+        DepotEn d = existingCode == null ? null : depots.findByCarrierCompanyIdAndCode(scope.carrierId(), existingCode)
+                .orElseThrow(() -> LogisticsErrors.notFound("Depot"));
         if (d == null) {
             d = new DepotEn();
             d.setId(UUID.randomUUID());
-            d.setCarrierCompanyId(carrier());
+            d.setCarrierCompanyId(scope.carrierId());
         } else if (!d.getCode().equals(code)) {
             String old = d.getCode();
-            vehicles.findByCarrierCompanyIdOrderByPlate(carrier()).stream()
+            vehicles.findByCarrierCompanyIdOrderByPlate(scope.carrierId()).stream()
                     .filter(v -> v.getDepotCode().equals(old)).forEach(v -> v.setDepotCode(code));
         }
         d.setCode(code);

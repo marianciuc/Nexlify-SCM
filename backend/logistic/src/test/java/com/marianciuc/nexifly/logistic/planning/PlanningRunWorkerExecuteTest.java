@@ -158,7 +158,7 @@ class PlanningRunWorkerExecuteTest {
             savedStops.put(list.get(0).getTripId(), list);
             return list;
         });
-        when(crewRates.current()).thenReturn(TestTypes.crewRates());
+        when(crewRates.current(org.mockito.ArgumentMatchers.any())).thenReturn(TestTypes.crewRates());
         when(runs.findById(RUN_ID)).thenAnswer(inv -> Optional.ofNullable(run));
         run = newRun(new PlanningDtos.PlanningParams(10, "SZC1", List.of("VAN", "TRUCK"), false));
     }

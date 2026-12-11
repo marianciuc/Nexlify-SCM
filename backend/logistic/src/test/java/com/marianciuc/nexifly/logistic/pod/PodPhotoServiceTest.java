@@ -11,6 +11,8 @@ import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.test.TestJwts;
+import com.marianciuc.nexifly.logistic.carrier.CarrierKind;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
@@ -48,6 +50,7 @@ import static org.mockito.Mockito.when;
 class PodPhotoServiceTest {
 
     private static final UUID CARRIER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final CarrierScope SCOPE = new CarrierScope(CARRIER, CarrierKind.PLATFORM, null, null);
     private static final UUID BUYER = UUID.randomUUID();
     private static final UUID SELLER = UUID.randomUUID();
     private static final UUID STRANGER = UUID.randomUUID();
@@ -70,10 +73,13 @@ class PodPhotoServiceTest {
     @BeforeEach
     void setUp() {
         service = new PodPhotoService(store, new PodPhotoProperties(1024L, 3, null, Duration.ofDays(90)), stops, trips,
-                shipments, drivers, new LogisticsProperties(CARRIER, null, null, null, null, null), json,
+                shipments, drivers, json,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         driver.setId(UUID.randomUUID());
         driver.setUserId(DRIVER_USER);
+        driver.setCarrierCompanyId(CARRIER);
+        trip.setCarrierCompanyId(CARRIER);
+        shipment.setCarrierCompanyId(CARRIER);
         trip.setId(UUID.randomUUID());
         trip.setNumber("TR-0999");
         trip.setDriverId(driver.getId());
@@ -119,7 +125,7 @@ class PodPhotoServiceTest {
     void driverUploadsAJpegTheTypeComesFromTheSignature() {
         as(DRIVER_USER, CARRIER, "DRIVER");
 
-        List<PodPhotoService.PodPhoto> saved = service.upload(stop.getId(),
+        List<PodPhotoService.PodPhoto> saved = service.upload(SCOPE, stop.getId(),
                 List.of(file(ImageSignatureTest.JPEG, "application/octet-stream")), null);
 
         assertThat(saved).singleElement().satisfies(p -> {
@@ -137,7 +143,7 @@ class PodPhotoServiceTest {
         stop.setPod(json.write(java.util.Map.of("podId", "p1", "signerName", "Jan", "photos", 0)));
         when(store.count(stop.getId())).thenReturn(0, 2);
 
-        service.upload(stop.getId(), List.of(file(ImageSignatureTest.PNG, "image/png"),
+        service.upload(SCOPE, stop.getId(), List.of(file(ImageSignatureTest.PNG, "image/png"),
                 file(ImageSignatureTest.WEBP, "image/webp")), null);
 
         assertThat(json.tree(stop.getPod()).path("photos").asInt()).isEqualTo(2);
@@ -148,20 +154,20 @@ class PodPhotoServiceTest {
     void rejectsNonImagesOversizedFilesAndTooManyPhotos() {
         as(DRIVER_USER, CARRIER, "DRIVER");
 
-        assertThatThrownBy(() -> service.upload(stop.getId(), List.of(file("%PDF-1.7".getBytes(), "image/jpeg")), null))
+        assertThatThrownBy(() -> service.upload(SCOPE, stop.getId(), List.of(file("%PDF-1.7".getBytes(), "image/jpeg")), null))
                 .satisfies(e -> assertThat(((DomainException) e).getCode()).isEqualTo("POD_PHOTO_TYPE_NOT_ALLOWED"))
                 .satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT));
         byte[] big = new byte[2048];
         System.arraycopy(ImageSignatureTest.JPEG, 0, big, 0, ImageSignatureTest.JPEG.length);
-        assertThatThrownBy(() -> service.upload(stop.getId(), List.of(file(big, "image/jpeg")), null))
+        assertThatThrownBy(() -> service.upload(SCOPE, stop.getId(), List.of(file(big, "image/jpeg")), null))
                 .satisfies(e -> assertThat(((DomainException) e).getCode()).isEqualTo("POD_PHOTO_TOO_LARGE"))
                 .satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.CONTENT_TOO_LARGE));
-        assertThatThrownBy(() -> service.upload(stop.getId(), List.of(file(new byte[0], "image/jpeg")), null))
+        assertThatThrownBy(() -> service.upload(SCOPE, stop.getId(), List.of(file(new byte[0], "image/jpeg")), null))
                 .satisfies(e -> assertThat(((DomainException) e).getCode()).isEqualTo("POD_PHOTO_EMPTY"));
         when(store.count(stop.getId())).thenReturn(3);
-        assertThatThrownBy(() -> service.upload(stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
+        assertThatThrownBy(() -> service.upload(SCOPE, stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
                 .satisfies(e -> assertThat(((DomainException) e).getCode()).isEqualTo("POD_PHOTO_LIMIT_EXCEEDED"));
-        assertThatThrownBy(() -> service.upload(stop.getId(), List.of(), null))
+        assertThatThrownBy(() -> service.upload(SCOPE, stop.getId(), List.of(), null))
                 .satisfies(e -> assertThat(((DomainException) e).getCode()).isEqualTo("POD_PHOTO_REQUIRED"));
         verify(store, never()).save(any(), any(), anyString(), any(), any(), any());
     }
@@ -169,25 +175,25 @@ class PodPhotoServiceTest {
     @Test
     void uploadNeedsTheAssignedDriverAStartedTripAndAnOpenDeliveryStop() {
         as(UUID.randomUUID(), CARRIER, "DRIVER");
-        assertThatThrownBy(() -> service.upload(stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
+        assertThatThrownBy(() -> service.upload(SCOPE, stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
                 .satisfies(e -> assertThat(((DomainException) e).getCode()).isEqualTo("DRIVER_NOT_FOUND"));
 
         as(DRIVER_USER, CARRIER, "DRIVER");
         trip.setDriverId(UUID.randomUUID());
-        assertThatThrownBy(() -> service.upload(stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
+        assertThatThrownBy(() -> service.upload(SCOPE, stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
                 .satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.NOT_FOUND));
         trip.setDriverId(driver.getId());
 
         trip.setStatus(TripStatus.APPROVED);
-        assertThatThrownBy(() -> service.upload(stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
+        assertThatThrownBy(() -> service.upload(SCOPE, stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
                 .satisfies(e -> assertThat(((DomainException) e).getCode()).isEqualTo("TRIP_NOT_STARTED"));
         trip.setStatus(TripStatus.IN_PROGRESS);
 
         stop.setStatus(StopStatus.DELIVERY_FAILED);
-        assertThatThrownBy(() -> service.upload(stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
+        assertThatThrownBy(() -> service.upload(SCOPE, stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
                 .satisfies(e -> assertThat(((DomainException) e).getCode()).isEqualTo("POD_STOP_CLOSED"));
         stop.setKind(StopKind.PICKUP);
-        assertThatThrownBy(() -> service.upload(stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
+        assertThatThrownBy(() -> service.upload(SCOPE, stop.getId(), List.of(file(ImageSignatureTest.JPEG, "image/jpeg")), null))
                 .satisfies(e -> assertThat(((DomainException) e).getCode()).isEqualTo("POD_PHOTO_NOT_DELIVERY_STOP"));
     }
 

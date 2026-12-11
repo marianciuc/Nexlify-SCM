@@ -10,6 +10,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierKind;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
@@ -39,6 +41,7 @@ import static org.mockito.Mockito.when;
 class DocumentServiceListTest {
 
     static final UUID CARRIER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final CarrierScope SCOPE = new CarrierScope(CARRIER, CarrierKind.PLATFORM, null, null);
     static final Instant NOW = Instant.parse("2026-11-27T08:00:00Z");
 
     final TransportDocumentRepository documents = mock(TransportDocumentRepository.class);
@@ -52,6 +55,7 @@ class DocumentServiceListTest {
         TripEn t = new TripEn();
         t.setId(UUID.randomUUID());
         t.setNumber(number);
+        t.setCarrierCompanyId(CARRIER);
         t.setTripDate(date);
         t.setStatus(TripStatus.APPROVED);
         return t;
@@ -119,7 +123,7 @@ class DocumentServiceListTest {
         d4.setStopName("Agro-Pol");
         when(documents.findByTripIdInOrderByCreatedAt(any())).thenReturn(List.of(d1, d2, d4, d3));
 
-        List<OpsDtos.TransportDocument> list = service.list(null);
+        List<OpsDtos.TransportDocument> list = service.list(SCOPE, null);
 
         assertThat(list).extracting(OpsDtos.TransportDocument::number).containsExactly("WZ/4", "CMR/3", "CMR/2", "CMR/1");
         assertThat(list.getFirst()).isEqualTo(new OpsDtos.TransportDocument(d4.getId().toString(), "WZ/4", "WZ", "TR-2",
@@ -131,11 +135,11 @@ class DocumentServiceListTest {
         TripEn t = trip("TR-5", LocalDate.of(2026, 11, 27));
         when(trips.findByCarrierCompanyIdAndNumber(CARRIER, "TR-5")).thenReturn(Optional.of(t));
         when(documents.findByTripIdInOrderByCreatedAt(eq(Set.of(t.getId())))).thenReturn(List.of(doc(t, "CMR/5", NOW)));
-        assertThat(service.list("TR-5")).extracting(OpsDtos.TransportDocument::tripId).containsExactly("TR-5");
+        assertThat(service.list(SCOPE, "TR-5")).extracting(OpsDtos.TransportDocument::tripId).containsExactly("TR-5");
 
         when(trips.findByCarrierCompanyIdAndNumber(CARRIER, "TR-404")).thenReturn(Optional.empty());
-        assertThat(service.list("TR-404")).isEmpty();
-        assertThat(service.list("  ")).isEmpty();
+        assertThat(service.list(SCOPE, "TR-404")).isEmpty();
+        assertThat(service.list(SCOPE, "  ")).isEmpty();
         verifyNoInteractions(events);
     }
 }

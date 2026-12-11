@@ -15,6 +15,8 @@ import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.logistic.MutableClock;
 import com.marianciuc.nexifly.logistic.TestTypes;
+import com.marianciuc.nexifly.logistic.carrier.CarrierKind;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
@@ -74,6 +76,7 @@ class DockServiceTest {
     static final LocalDate TODAY = LocalDate.of(2026, 11, 27);
     static final LocalDate DAY = LocalDate.of(2026, 11, 30);
     static final UUID CARRIER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final CarrierScope SCOPE = new CarrierScope(CARRIER, CarrierKind.PLATFORM, null, null);
     static final UUID SELLER = UUID.randomUUID();
     static final UUID WAREHOUSE = UUID.randomUUID();
 
@@ -301,7 +304,7 @@ class DockServiceTest {
         s2.setTripId(UUID.randomUUID());
         s2.setRemindedAt(NOW);
 
-        OpsDtos.DockBoard board = service.board(DAY);
+        OpsDtos.DockBoard board = service.board(SCOPE, DAY);
 
         assertThat(board.date()).isEqualTo("2026-11-30");
         assertThat(board.deadline()).isEqualTo("18:00");
@@ -316,12 +319,12 @@ class DockServiceTest {
 
     @Test
     void boardDefaultsToTomorrowUnlessOnlyTodayHasSlots() {
-        OpsDtos.DockBoard empty = service.board(null);
+        OpsDtos.DockBoard empty = service.board(SCOPE, null);
         assertThat(empty.date()).isEqualTo("2026-11-28");
         assertThat(empty.docks()).containsExactly("Rampa 1", "Rampa 2", "Rampa 3", "Rampa 4");
 
         slot(DockSlotStatus.PROPOSED, "Rampa 1", "10:00", "11:00").setSlotDate(TODAY);
-        assertThat(service.board(null).date()).isEqualTo("2026-11-27");
+        assertThat(service.board(SCOPE, null).date()).isEqualTo("2026-11-27");
     }
 
     @Test
@@ -334,7 +337,7 @@ class DockServiceTest {
         orphan.setWarehouseId(null);
         orphan.setTripId(null);
 
-        OpsDtos.DockReminderResult r = service.remind(DAY);
+        OpsDtos.DockReminderResult r = service.remind(SCOPE, DAY);
 
         assertThat(r.sent()).isEqualTo(2);
         assertThat(r.infeasible()).containsExactly("TR-0600");

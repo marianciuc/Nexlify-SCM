@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
+import com.marianciuc.nexifly.logistic.common.CarrierNumbers;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
@@ -131,7 +132,7 @@ public class ShipmentService {
             Optional<PickupPointEn> point = warehouseId == null ? Optional.empty() : pickupPoints.findById(warehouseId);
             ShipmentEn s = new ShipmentEn();
             s.setId(UUID.randomUUID());
-            s.setNumber(nextNumber(today));
+            s.setNumber(nextNumber(CarrierScope.platformSystem(props), today));
             s.setKind(ShipmentKind.ORDER);
             s.setOrderId(orderId);
             s.setOrderNumber(text(p, "orderNumber"));
@@ -330,10 +331,9 @@ public class ShipmentService {
         }
     }
 
-    public String nextNumber(LocalDate date) {
-        String prefix = String.format("DST/%d/%02d", date.getYear(), date.getMonthValue());
-        // WS6-T3
-        long serial = sequences.next(CarrierScope.platformSystem(props), prefix, 100);
+    public String nextNumber(CarrierScope scope, LocalDate date) {
+        String prefix = String.format("%s/%d/%02d", CarrierNumbers.shipmentPrefix(scope), date.getYear(), date.getMonthValue());
+        long serial = sequences.next(scope, prefix, 100);
         return prefix + "/" + String.format("%04d", serial);
     }
 

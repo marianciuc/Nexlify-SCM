@@ -54,6 +54,7 @@ class DocumentServiceTest {
 
     @BeforeEach
     void setUp() {
+        trip.setCarrierCompanyId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
         trip.setId(UUID.randomUUID());
         trip.setNumber("TR-0001");
         trip.setTripDate(LocalDate.of(2026, 11, 27));

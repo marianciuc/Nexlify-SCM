@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
 import com.marianciuc.nexifly.logistic.common.Roles;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
@@ -31,9 +32,11 @@ import org.springframework.web.multipart.MultipartFile;
 public class PodPhotoController {
 
     private final PodPhotoService photos;
+    private final CarrierScopeResolver resolver;
 
-    public PodPhotoController(PodPhotoService photos) {
+    public PodPhotoController(PodPhotoService photos, CarrierScopeResolver resolver) {
         this.photos = photos;
+        this.resolver = resolver;
     }
 
     @PostMapping(path = "/driver/stops/{stopId}/pod/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -42,7 +45,7 @@ public class PodPhotoController {
                                                                  @RequestPart(name = "file", required = false)
                                                                  List<MultipartFile> file) {
         String email = TenantContext.current().map(CurrentUser::email).orElse(null);
-        return ResponseEntity.status(HttpStatus.CREATED).body(photos.upload(stopId, file, email));
+        return ResponseEntity.status(HttpStatus.CREATED).body(photos.upload(resolver.forDriver(), stopId, file, email));
     }
 
     @GetMapping("/stops/{stopId}/pod/photos")

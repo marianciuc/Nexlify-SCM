@@ -1,4 +1,4 @@
-package com.marianciuc.nexifly.logistic.web;
+package com.marianciuc.nexifly.logistic.api;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -10,6 +10,8 @@ import com.marianciuc.nexifly.commons.autoconfigure.NexlifySecurityAutoConfigura
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration;
 import com.marianciuc.nexifly.commons.test.TestJwtDecoderAutoConfiguration;
 import com.marianciuc.nexifly.commons.test.TestJwts;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
+import com.marianciuc.nexifly.logistic.carrier.LogisticEntitlements;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.config.SecurityConfig;
@@ -24,6 +26,7 @@ import com.marianciuc.nexifly.logistic.ops.QuoteService;
 import com.marianciuc.nexifly.logistic.ops.TrackingService;
 import com.marianciuc.nexifly.logistic.planning.PlanningRunService;
 import com.marianciuc.nexifly.logistic.routing.Gazetteer;
+import com.marianciuc.nexifly.logistic.shipment.OrderShipments;
 import com.marianciuc.nexifly.logistic.shipment.ShipmentService;
 import com.marianciuc.nexifly.logistic.trip.DriverService;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest(controllers = {OperationsController.class, PlanningController.class, DriverController.class,
         DockSlotController.class, ShipmentController.class, GeoController.class})
-@Import({SecurityConfig.class, LogisticsProblemAdvice.class, Json.class})
+@Import({SecurityConfig.class, CarrierScopeResolver.class, OrderShipments.class, LogisticsProblemAdvice.class, Json.class})
 @ImportAutoConfiguration({TestJwtDecoderAutoConfiguration.class, NexlifyJwtAutoConfiguration.class,
         NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
 class SecuritySliceTest {
@@ -62,6 +65,8 @@ class SecuritySliceTest {
 
     @Autowired
     MockMvc mvc;
+    @MockitoBean
+    LogisticEntitlements entitlements;
     @MockitoBean
     OperationsService ops;
     @MockitoBean
@@ -96,6 +101,7 @@ class SecuritySliceTest {
         s.setId(shipmentId);
         s.setBuyerCompanyId(UUID.fromString(BUYER));
         s.setSellerCompanyId(UUID.fromString(SELLER));
+        s.setCarrierCompanyId(CARRIER);
         s.setPoolDate(LocalDate.now());
         s.setStatus(Enums.ShipmentStatus.AWAITING_READINESS);
         when(shipments.findById(shipmentId)).thenReturn(Optional.of(s));

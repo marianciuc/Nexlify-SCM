@@ -10,10 +10,14 @@ import com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration;
 import com.marianciuc.nexifly.commons.error.ForbiddenException;
 import com.marianciuc.nexifly.commons.test.TestJwtDecoderAutoConfiguration;
 import com.marianciuc.nexifly.commons.test.TestJwts;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
+import com.marianciuc.nexifly.logistic.carrier.LogisticEntitlements;
+import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
@@ -33,7 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Web slice of the PoD photo API: multipart upload (DRIVER only), private download headers, 403 problem code. */
 @WebMvcTest(controllers = PodPhotoController.class)
-@Import({SecurityConfig.class, PodPhotoConfig.class, com.marianciuc.nexifly.logistic.common.Json.class})
+@EnableConfigurationProperties(LogisticsProperties.class)
+@Import({SecurityConfig.class, CarrierScopeResolver.class, PodPhotoConfig.class, com.marianciuc.nexifly.logistic.common.Json.class})
 @ImportAutoConfiguration({TestJwtDecoderAutoConfiguration.class, NexlifyJwtAutoConfiguration.class,
         NexlifySecurityAutoConfiguration.class, NexlifyWebAutoConfiguration.class})
 class PodPhotoControllerTest {
@@ -43,6 +48,8 @@ class PodPhotoControllerTest {
 
     @Autowired
     MockMvc mvc;
+    @MockitoBean
+    LogisticEntitlements entitlements;
     @MockitoBean
     PodPhotoService photos;
 
@@ -54,7 +61,7 @@ class PodPhotoControllerTest {
 
     @Test
     void driverUploadsMultipart() throws Exception {
-        when(photos.upload(eq(STOP), anyList(), any())).thenReturn(List.of(new PodPhotoService.PodPhoto(PHOTO.toString(),
+        when(photos.upload(any(), eq(STOP), anyList(), any())).thenReturn(List.of(new PodPhotoService.PodPhoto(PHOTO.toString(),
                 STOP.toString(), 1, "image/jpeg", 10, "ab", "2026-11-27T10:00:00Z", "/api/v1/logistics/pod/photos/" + PHOTO)));
         MockMultipartFile file = new MockMultipartFile("file", "a.jpg", "image/jpeg", ImageSignatureTest.JPEG);
 

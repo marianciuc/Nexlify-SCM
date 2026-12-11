@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
+import com.marianciuc.nexifly.logistic.common.CarrierNumbers;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
@@ -162,7 +163,7 @@ public class PlanningRunWorker {
     }
 
     /** Everything the solver needs, detached from the persistence context. */
-    record Prepared(LocalDate date, List<ShipmentEn> pool, Map<UUID, LoadResult> loads, List<VehicleEn> fleet,
+    record Prepared(UUID carrier, LocalDate date, List<ShipmentEn> pool, Map<UUID, LoadResult> loads, List<VehicleEn> fleet,
                     Map<String, VehicleTypeEn> typeByCode, Map<String, DepotEn> depotByCode, List<GeoPoint> points,
                     Map<String, DistanceMatrix> matrices, MatrixSource source, VrpModel.Problem problem,
                     Map<String, PlanningDtos.UnassignedShipment> preUnassigned, int timeLimitS) {
@@ -194,7 +195,7 @@ public class PlanningRunWorker {
         trips.findByCarrierCompanyIdAndTripDateAndStatusIn(carrier, date, BUSY)
                 .forEach(t -> busy.add(t.getVehicleId()));
         List<VehicleEn> fleet = vehicles.findByCarrierCompanyIdOrderByPlate(carrier).stream()
-                .filter(v -> depotByCode.containsKey(v.getDepotCode()))
+                .filter(v -> v.getStatus() != VehicleStatus.RETIRED && depotByCode.containsKey(v.getDepotCode()))
                 .filter(v -> params.vehicleTypes().contains(typeByCode.get(v.getTypeCode()).getPlanClass()))
                 .filter(v -> !typeByCode.get(v.getTypeCode()).isOptional())
                 .filter(v -> v.getStatus() != VehicleStatus.SERVICE
@@ -282,7 +283,7 @@ public class PlanningRunWorker {
         int timeLimitS = Math.min(params.timeLimitS(), props.planning().maxTimeLimitS());
         VrpModel.Problem problem = new VrpModel.Problem(vrpVehicles, jobs, matrices, timeLimitS * 1000L,
                 props.planning().maxIterations());
-        return new Prepared(date, pool, loads, fleet, typeByCode, depotByCode, points, matrices, source, problem,
+        return new Prepared(carrier, date, pool, loads, fleet, typeByCode, depotByCode, points, matrices, source, problem,
                 preUnassigned, timeLimitS);
     }
 
@@ -354,7 +355,7 @@ public class PlanningRunWorker {
                 props.planning().maxShiftHours());
         CrewPlanner.Rules crewRules = CrewPlanner.Rules.eu561(props.planning().shiftHours(),
                 props.planning().maxShiftHours());
-        CrewPlanner.Rates rates = crewRates.current();
+        CrewPlanner.Rates rates = crewRates.current(p.carrier());
         List<VrpModel.Route> routes = new ArrayList<>();
         Map<String, HoursOfServiceCheck.Result> byVehicle = new HashMap<>();
         Map<String, HoursOfServiceCheck.CrewPlan> crews = new HashMap<>();
@@ -629,9 +630,9 @@ public class PlanningRunWorker {
             DistanceMatrix m = p.matrices().get(type.getProfile());
             TripEn trip = new TripEn();
             trip.setId(UUID.randomUUID());
-            // WS6-T3
-            long tripSerial = sequences.next(CarrierScope.platformSystem(props), "TR", 420);
-            trip.setNumber(String.format("TR-%04d", tripSerial));
+            CarrierScope scope = CarrierScope.ofCarrier(run.getCarrierCompanyId(), props);
+            String prefix = CarrierNumbers.tripPrefix(scope);
+            trip.setNumber(String.format("%s-%04d", prefix, sequences.next(scope, prefix, 420)));
             trip.setCarrierCompanyId(run.getCarrierCompanyId());
             trip.setRunId(runId);
             trip.setTripDate(p.date());

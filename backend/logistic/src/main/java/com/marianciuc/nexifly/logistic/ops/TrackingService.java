@@ -8,7 +8,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.logistic.access.ShipmentAccess;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
@@ -30,7 +33,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Order tracking (DRW-101, vault 10 §8): only the order parties (or the carrier) see it, and only the own pickup and
+ * Order tracking (DRW-101, vault 10 §8): only the order parties, the carrier of the shipment and the moderator see it, and only the own pickup and
  * delivery stops plus the vehicle position — other customers' stops on the trip are never disclosed (T-LOG-05).
  */
 @Service
@@ -57,13 +60,14 @@ public class TrackingService {
 
     @Transactional(readOnly = true)
     public TrackingDtos.ShipmentTracking tracking(UUID orderId) {
-        UUID tenant = TenantContext.requireCompanyId();
+        TenantContext.requireCompanyId();
+        CurrentUser user = TenantContext.require();
         ShipmentEn s = shipments.findByOrderIdOrderByCreatedAt(orderId).stream()
-                .filter(x -> tenant.equals(x.getBuyerCompanyId()) || tenant.equals(x.getSellerCompanyId())
-                        || tenant.equals(props.platformCarrierId()))
+                .filter(x -> ShipmentAccess.party(user, x) || ShipmentAccess.carrier(user, x)
+                        || ShipmentAccess.moderator(user, x))
                 .filter(x -> x.getStatus() != ShipmentStatus.CANCELLED)
                 .max(Comparator.comparing(ShipmentEn::getCreatedAt))
-                .orElseThrow(() -> LogisticsErrors.notFound("Shipment of order " + orderId));
+                .orElseThrow(() -> LogisticsErrors.notFound("Shipment"));
         TripEn trip = s.getTripId() == null ? null : trips.findById(s.getTripId()).orElse(null);
         List<TripStopEn> tripStops = trip == null ? List.of() : stops.findByTripIdOrderBySeq(trip.getId());
         TripStopEn pickup = own(tripStops, s, StopKind.PICKUP);
@@ -91,7 +95,10 @@ public class TrackingService {
         TrackingDtos.LatLng from = new TrackingDtos.LatLng(s.getPickupLat(), s.getPickupLng());
         TrackingDtos.LatLng to = new TrackingDtos.LatLng(s.getDropoffLat(), s.getDropoffLng());
         TrackingDtos.LatLng position = from;
-        if (trip != null && trip.getVehicleId() != null) {
+        // A partner's vehicle (plate, GPS) is shown to the partner itself only, never to the buyer or the moderator.
+        boolean vehicleVisible = ShipmentAccess.carrier(user, s)
+                || CarrierScope.ofCarrier(s.getCarrierCompanyId(), props).isPlatform();
+        if (vehicleVisible && trip != null && trip.getVehicleId() != null) {
             VehicleEn v = vehicles.findById(trip.getVehicleId()).orElse(null);
             if (v != null && v.getLastLat() != null && trip.getStatus() == TripStatus.IN_PROGRESS) {
                 position = new TrackingDtos.LatLng(v.getLastLat(), v.getLastLng());
@@ -118,7 +125,7 @@ public class TrackingService {
                         delay > 0 ? delay : null, delivered || (delivery != null && delivery.getStatus() == StopStatus.DELIVERED),
                         to.lat(), to.lng()));
         return new TrackingDtos.ShipmentTracking(s.getNumber(), trip == null ? "" : trip.getNumber(),
-                trip == null ? "" : trip.getPlate(), eta.toString(),
+                trip == null || !vehicleVisible ? "" : trip.getPlate(), eta.toString(),
                 new TrackingDtos.Window(s.getWindowFrom().toString(), s.getWindowTo().toString()), delayInfo, false,
                 path, position, view);
     }

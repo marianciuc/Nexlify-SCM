@@ -14,10 +14,12 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
+import com.marianciuc.nexifly.logistic.domain.DepotEn;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentStatus;
@@ -27,6 +29,7 @@ import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.StopKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.TripStatus;
+import com.marianciuc.nexifly.logistic.domain.Enums.VehicleStatus;
 import com.marianciuc.nexifly.logistic.domain.PlanningParamsEn;
 import com.marianciuc.nexifly.logistic.domain.PlanningRunEn;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
@@ -34,6 +37,7 @@ import com.marianciuc.nexifly.logistic.domain.TripEn;
 import com.marianciuc.nexifly.logistic.domain.TripStopEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleTypeEn;
+import com.marianciuc.nexifly.logistic.domain.repo.DepotRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.DriverRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.PlanningParamsRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.PlanningRunRepository;
@@ -49,6 +53,7 @@ import com.marianciuc.nexifly.logistic.tariff.TariffCalculator;
 import com.marianciuc.nexifly.logistic.trip.ConstraintViolationException;
 import com.marianciuc.nexifly.logistic.trip.TripEditing;
 import com.marianciuc.nexifly.logistic.web.dto.PlanningDtos;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -113,15 +118,19 @@ public class PlanningRunService {
         this.clock = clock;
     }
 
-    private UUID carrier() {   // WS6-T3: scope from the controller
-        return props.platformCarrierId();
+    private DepotRepository depots;
+
+    /** Setter-injected: the constructor signature is recorded in the T-ARCH-01 freeze store. */
+    @Autowired
+    void setDepots(DepotRepository depots) {
+        this.depots = depots;
     }
 
     // ------------------------------------------------------------------------------------------- queries
 
     @Transactional(readOnly = true)
-    public List<PlanningDtos.PoolShipment> pool(LocalDate date) {
-        return shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(carrier(),
+    public List<PlanningDtos.PoolShipment> pool(CarrierScope scope, LocalDate date) {
+        return shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(scope.carrierId(),
                         ShipmentStatus.READY_FOR_PLANNING, date).stream()
                 .map(s -> new PlanningDtos.PoolShipment(s.getId().toString(), s.getNumber(), s.getSenderName(),
                         s.getReceiverName(), lane(s), s.getPoolDate().toString(),
@@ -138,35 +147,36 @@ public class PlanningRunService {
     }
 
     @Transactional(readOnly = true)
-    public List<PlanningDtos.PlanningRun> runs() {
-        return runs.findByCarrierCompanyIdOrderByIdDesc(carrier()).stream().map(views::run).toList();
+    public List<PlanningDtos.PlanningRun> runs(CarrierScope scope) {
+        return runs.findByCarrierCompanyIdOrderByIdDesc(scope.carrierId()).stream().map(views::run).toList();
     }
 
     @Transactional(readOnly = true)
-    public PlanningDtos.PlanningRun run(String runId) {
-        return views.run(find(runId));
+    public PlanningDtos.PlanningRun run(CarrierScope scope, String runId) {
+        return views.run(find(scope, runId));
     }
 
-    PlanningRunEn find(String runId) {
+    PlanningRunEn find(CarrierScope scope, String runId) {
         try {
-            return runs.findById(Long.parseLong(runId)).filter(r -> r.getCarrierCompanyId().equals(carrier()))
-                    .orElseThrow(() -> LogisticsErrors.notFound("Planning run " + runId));
+            return runs.findById(Long.parseLong(runId)).filter(r -> scope.owns(r.getCarrierCompanyId()))
+                    .orElseThrow(() -> LogisticsErrors.notFound("Planning run"));
         } catch (NumberFormatException e) {
-            throw LogisticsErrors.notFound("Planning run " + runId);
+            throw LogisticsErrors.notFound("Planning run");
         }
     }
 
     @Transactional(readOnly = true)
-    public PlanningDtos.PlanningFleet fleet(LocalDate date) {
-        List<TripEn> dayTrips = trips.findByCarrierCompanyIdAndTripDateAndStatusIn(carrier(), date, ACTIVE_TRIPS);
+    public PlanningDtos.PlanningFleet fleet(CarrierScope scope, LocalDate date) {
+        List<TripEn> dayTrips = trips.findByCarrierCompanyIdAndTripDateAndStatusIn(scope.carrierId(), date, ACTIVE_TRIPS);
         Map<String, VehicleTypeEn> typeByCode = new LinkedHashMap<>();
         types.findAll().forEach(t -> typeByCode.put(t.getCode(), t));
-        List<PlanningDtos.FleetVehicleOption> v = vehicles.findByCarrierCompanyIdOrderByPlate(carrier()).stream()
+        List<PlanningDtos.FleetVehicleOption> v = vehicles.findByCarrierCompanyIdOrderByPlate(scope.carrierId()).stream()
+                .filter(x -> x.getStatus() != VehicleStatus.RETIRED)
                 .map(x -> new PlanningDtos.FleetVehicleOption(x.getPlate(), typeByCode.get(x.getTypeCode()).getPlanClass(),
                         x.getDescription(), dayTrips.stream().filter(t -> x.getId().equals(t.getVehicleId()))
                         .map(TripEn::getNumber).findFirst().orElse(null)))
                 .toList();
-        List<PlanningDtos.DriverOption> d = drivers.findByCarrierCompanyIdOrderByName(carrier()).stream()
+        List<PlanningDtos.DriverOption> d = drivers.findByCarrierCompanyIdOrderByName(scope.carrierId()).stream()
                 .map(x -> new PlanningDtos.DriverOption(x.getSlug(), x.getName(), dayTrips.stream()
                         .filter(t -> x.getId().equals(t.getDriverId())).map(TripEn::getNumber).findFirst().orElse(null)))
                 .toList();
@@ -174,11 +184,17 @@ public class PlanningRunService {
     }
 
     @Transactional(readOnly = true)
-    public PlanningDtos.PlanningParams params() {
-        return paramsRepo.findById(carrier()).map(this::toDto).orElseGet(this::defaultParams);
+    public PlanningDtos.PlanningParams params(CarrierScope scope) {
+        return paramsRepo.findById(scope.carrierId()).map(this::toDto).orElseGet(() -> defaultParams(scope));
     }
 
-    private PlanningDtos.PlanningParams defaultParams() {
+    private PlanningDtos.PlanningParams defaultParams(CarrierScope scope) {
+        if (!scope.isPlatform()) {
+            String depot = depots.findByCarrierCompanyIdOrderByCode(scope.carrierId()).stream().map(DepotEn::getCode)
+                    .findFirst().orElse("");
+            return new PlanningDtos.PlanningParams(props.partner().timeLimitS(), depot,
+                    List.of("SEMI", "TRUCK", "VAN"), true);
+        }
         return new PlanningDtos.PlanningParams(props.planning().timeLimitS(), "SZC1+WAW1+POZ1+GDA1",
                 List.of("SEMI", "TRUCK", "VAN"), true);
     }
@@ -189,14 +205,14 @@ public class PlanningRunService {
     }
 
     @Transactional
-    public PlanningDtos.PlanningParams saveParams(PlanningDtos.PlanningParams input) {
+    public PlanningDtos.PlanningParams saveParams(CarrierScope scope, PlanningDtos.PlanningParams input) {
         List<String> classes = input.vehicleTypes().stream().filter(c -> List.of("SEMI", "TRUCK", "VAN").contains(c)).toList();
         if (classes.isEmpty()) {
             throw LogisticsErrors.unprocessable("VEHICLE_TYPES_REQUIRED", "Select at least one vehicle class");
         }
-        PlanningParamsEn p = paramsRepo.findById(carrier()).orElseGet(() -> {
+        PlanningParamsEn p = paramsRepo.findById(scope.carrierId()).orElseGet(() -> {
             PlanningParamsEn n = new PlanningParamsEn();
-            n.setCarrierCompanyId(carrier());
+            n.setCarrierCompanyId(scope.carrierId());
             return n;
         });
         p.setTimeLimitS(input.timeLimitS());
@@ -211,16 +227,16 @@ public class PlanningRunService {
 
     /** "Uruchom planowanie": 409 PLANNING_RUN_EXISTS when the date has an open run, 422 POOL_EMPTY. */
     @Transactional
-    public PlanningDtos.PlanningRun start(LocalDate date, RunTrigger trigger) {
+    public PlanningDtos.PlanningRun start(CarrierScope scope, LocalDate date, RunTrigger trigger) {
         // Serialise starts per carrier (two clicks / scheduler and dispatcher at once).
-        jdbc.queryForObject("SELECT pg_advisory_xact_lock(hashtext(?))", Object.class, "planning-" + carrier());
-        List<PlanningRunEn> open = runs.findByCarrierCompanyIdAndDeliveryDateAndStatusIn(carrier(), date,
+        jdbc.queryForObject("SELECT pg_advisory_xact_lock(hashtext(?))", Object.class, "planning-" + scope.carrierId());
+        List<PlanningRunEn> open = runs.findByCarrierCompanyIdAndDeliveryDateAndStatusIn(scope.carrierId(), date,
                 EnumSet.of(RunStatus.QUEUED, RunStatus.MATRIX, RunStatus.SOLVING, RunStatus.PROPOSED));
         if (!open.isEmpty()) {
             throw LogisticsErrors.conflict("PLANNING_RUN_EXISTS", String.valueOf(open.get(0).getId()));
         }
-        PlanningDtos.PlanningParams params = params();
-        long poolSize = shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(carrier(),
+        PlanningDtos.PlanningParams params = params(scope);
+        long poolSize = shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(scope.carrierId(),
                         ShipmentStatus.READY_FOR_PLANNING, date).stream()
                 .filter(s -> s.getKind() == ShipmentKind.ORDER || params.includeBackhauls()).count();
         if (poolSize == 0) {
@@ -228,7 +244,7 @@ public class PlanningRunService {
         }
         PlanningRunEn run = new PlanningRunEn();
         run.setId(runs.nextId());
-        run.setCarrierCompanyId(carrier());
+        run.setCarrierCompanyId(scope.carrierId());
         run.setDeliveryDate(date);
         run.setStatus(RunStatus.QUEUED);
         run.setTrigger(trigger);
@@ -247,7 +263,7 @@ public class PlanningRunService {
         return views.run(run);
     }
 
-    /** Daily run after the cut-off (flow 45), off by default ({@code logistics.planning.scheduler-enabled}). */
+    /** Daily run of the platform carrier after the cut-off (flow 45; partners plan by hand), off by default ({@code logistics.planning.scheduler-enabled}). */
     @Scheduled(cron = "0 0 15 * * MON-FRI", zone = "Europe/Warsaw")
     @SchedulerLock(name = "logistic-scheduled-planning-run", lockAtMostFor = "PT30M", lockAtLeastFor = "PT1M")
     public void scheduledRun() {
@@ -255,7 +271,7 @@ public class PlanningRunService {
             return;
         }
         try {
-            start(TimeSupport.nextWorkday(TimeSupport.today(clock)), RunTrigger.SCHEDULED);
+            start(CarrierScope.platformSystem(props), TimeSupport.nextWorkday(TimeSupport.today(clock)), RunTrigger.SCHEDULED);
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(getClass()).info("Scheduled planning run skipped: {}", e.getMessage());
         }
@@ -263,8 +279,15 @@ public class PlanningRunService {
 
     /** DLG-403: run → APPROVED, trips APPROVED, shipments PLANNED, dock slots + documents, events. */
     @Transactional
-    public PlanningDtos.ApproveResult approve(String runId) {
-        PlanningRunEn run = find(runId);
+    public PlanningDtos.ApproveResult approve(CarrierScope scope, String runId) {
+        return approve(String.valueOf(find(scope, runId).getId()));
+    }
+
+    /** The run is checked by the caller; signature recorded in the T-ARCH-01 freeze store. */
+    private PlanningDtos.ApproveResult approve(String runId) {
+        PlanningRunEn run = runs.findById(Long.parseLong(runId)).orElseThrow();
+        // Dock slots are booked at the platform's loading docks only.
+        boolean platform = CarrierScope.ofCarrier(run.getCarrierCompanyId(), props).isPlatform();
         run.requireProposed();
         Instant now = clock.instant();
         run.setStatus(RunStatus.APPROVED);
@@ -302,7 +325,9 @@ public class PlanningRunService {
                 events.shipmentEvent("ShipmentPlanned", s, extra);
                 planned++;
             }
-            docks.createForTrip(trip, tripStops, byId);
+            if (platform) {
+                docks.createForTrip(trip, tripStops, byId);
+            }
             documents.issue(trip, DocumentKind.CMR, null, null, DocumentStatus.ISSUED);
             documents.issue(trip, DocumentKind.LOAD_PLAN, tripStops.isEmpty() ? null : tripStops.get(0), null,
                     DocumentStatus.ISSUED);
@@ -371,8 +396,8 @@ public class PlanningRunService {
 
     /** DLG-402: run → REJECTED; the draft trips are dropped, shipments stay in the pool. */
     @Transactional
-    public PlanningDtos.PlanningRun reject(String runId, String reason, String comment) {
-        PlanningRunEn run = find(runId);
+    public PlanningDtos.PlanningRun reject(CarrierScope scope, String runId, String reason, String comment) {
+        PlanningRunEn run = find(scope, runId);
         run.requireProposed();
         run.setStatus(RunStatus.REJECTED);
         run.setRejectReason(reason);
@@ -386,15 +411,15 @@ public class PlanningRunService {
 
     // ------------------------------------------------------------------------------------------- trips
 
-    public TripEn trip(String number) {
-        return trips.findByCarrierCompanyIdAndNumber(carrier(), number)
-                .filter(t -> t.getCarrierCompanyId().equals(carrier()))
-                .orElseThrow(() -> LogisticsErrors.notFound("Trip " + number));
+    public TripEn trip(CarrierScope scope, String number) {
+        return trips.findByCarrierCompanyIdAndNumber(scope.carrierId(), number)
+                .filter(t -> scope.owns(t.getCarrierCompanyId()))
+                .orElseThrow(() -> LogisticsErrors.notFound("Trip"));
     }
 
     @Transactional(readOnly = true)
-    public List<PlanningDtos.Trip> trips() {
-        return views.trips(trips.findByCarrierCompanyIdAndStatusNotOrderByTripDateDescNumberAsc(carrier(),
+    public List<PlanningDtos.Trip> trips(CarrierScope scope) {
+        return views.trips(trips.findByCarrierCompanyIdAndStatusNotOrderByTripDateDescNumberAsc(scope.carrierId(),
                 TripStatus.DRAFT).stream().filter(t -> t.getRunId() == null || isKurs(t)).toList());
     }
 
@@ -405,22 +430,22 @@ public class PlanningRunService {
     }
 
     @Transactional(readOnly = true)
-    public PlanningDtos.Trip tripView(String number) {
-        return views.trip(trip(number));
+    public PlanningDtos.Trip tripView(CarrierScope scope, String number) {
+        return views.trip(trip(scope, number));
     }
 
     /** DLG-405: 409 VEHICLE_ALREADY_ASSIGNED (detail JSON {plate, date, trip}) when the vehicle is busy that day. */
     @Transactional
-    public PlanningDtos.AssignTripResult assign(String tripNumber, PlanningDtos.AssignTripRequest input) {
-        TripEn trip = trip(tripNumber);
+    public PlanningDtos.AssignTripResult assign(CarrierScope scope, String tripNumber, PlanningDtos.AssignTripRequest input) {
+        TripEn trip = trip(scope, tripNumber);
         if (trip.getStatus() != TripStatus.DRAFT && trip.getStatus() != TripStatus.APPROVED) {
             throw LogisticsErrors.conflict("TRIP_NOT_ASSIGNABLE", trip.getStatus().name());
         }
         String plate = input.plate().trim().toUpperCase().replaceAll("\\s+", " ");
-        VehicleEn vehicle = vehicles.findByCarrierCompanyIdAndPlate(carrier(), plate)
-                .filter(v -> v.getCarrierCompanyId().equals(carrier()))
-                .orElseThrow(() -> LogisticsErrors.notFound("Vehicle " + plate));
-        trips.findByCarrierCompanyIdAndTripDateAndStatusIn(carrier(), trip.getTripDate(), ACTIVE_TRIPS).stream()
+        VehicleEn vehicle = vehicles.findByCarrierCompanyIdAndPlate(scope.carrierId(), plate)
+                .filter(v -> scope.owns(v.getCarrierCompanyId()) && v.getStatus() != VehicleStatus.RETIRED)
+                .orElseThrow(() -> LogisticsErrors.notFound("Vehicle"));
+        trips.findByCarrierCompanyIdAndTripDateAndStatusIn(scope.carrierId(), trip.getTripDate(), ACTIVE_TRIPS).stream()
                 .filter(t -> !t.getId().equals(trip.getId()) && vehicle.getId().equals(t.getVehicleId()))
                 .filter(t -> t.getStatus() != TripStatus.DRAFT || Objects.equals(t.getRunId(), trip.getRunId()))
                 .findFirst()
@@ -433,9 +458,9 @@ public class PlanningRunService {
         trip.setVehicleTypeCode(vehicle.getTypeCode());
         trip.setVehicleDescription(vehicle.getDescription());
         if (input.driver() != null && !input.driver().isBlank()) {
-            DriverEn driver = drivers.findByCarrierCompanyIdOrderByName(carrier()).stream()
+            DriverEn driver = drivers.findByCarrierCompanyIdOrderByName(scope.carrierId()).stream()
                     .filter(d -> d.getName().equalsIgnoreCase(input.driver().trim()) || d.getSlug().equals(input.driver()))
-                    .findFirst().orElseThrow(() -> LogisticsErrors.notFound("Driver " + input.driver()));
+                    .findFirst().orElseThrow(() -> LogisticsErrors.notFound("Driver"));
             trip.setDriverId(driver.getId());
             trip.setDriverName(driver.getName());
         }
@@ -444,13 +469,21 @@ public class PlanningRunService {
 
     /** DRW-401.02: move a stop one place; 422 CONSTRAINT_VIOLATION when a window or the pickup order breaks. */
     @Transactional
-    public PlanningDtos.PlanTrip reorder(String runId, String tripNumber, int index, String direction) {
-        PlanningRunEn run = find(runId);
+    public PlanningDtos.PlanTrip reorder(CarrierScope scope, String runId, String tripNumber, int index,
+                                         String direction) {
+        PlanningRunEn run = find(scope, runId);
         run.requireProposed();
-        TripEn trip = trip(tripNumber);
+        TripEn trip = trip(scope, tripNumber);
         if (!Objects.equals(trip.getRunId(), run.getId())) {
-            throw LogisticsErrors.notFound("Trip " + tripNumber);
+            throw LogisticsErrors.notFound("Trip");
         }
+        return reorder(String.valueOf(run.getId()), trip.getId().toString(), index, direction);
+    }
+
+    /** Run and trip are checked by the caller; signature recorded in the T-ARCH-01 freeze store. */
+    private PlanningDtos.PlanTrip reorder(String runId, String tripId, int index, String direction) {
+        PlanningRunEn run = runs.findById(Long.parseLong(runId)).orElseThrow();
+        TripEn trip = trips.findById(UUID.fromString(tripId)).orElseThrow();
         List<TripStopEn> list = new ArrayList<>(stops.findByTripIdOrderBySeq(trip.getId()));
         int upper = "up".equalsIgnoreCase(direction) ? index - 1 : index;
         if (upper >= 0 && upper + 1 < list.size()) {
@@ -479,8 +512,13 @@ public class PlanningRunService {
 
     /** SCR-406.03: DRAFT/APPROVED → CANCELLED; shipments return to the pool, dock slots are cancelled. */
     @Transactional
-    public PlanningDtos.Trip cancel(String tripNumber) {
-        TripEn trip = trip(tripNumber);
+    public PlanningDtos.Trip cancel(CarrierScope scope, String tripNumber) {
+        return cancel(trip(scope, tripNumber).getId().toString());
+    }
+
+    /** The trip is checked by the caller; signature recorded in the T-ARCH-01 freeze store. */
+    private PlanningDtos.Trip cancel(String tripId) {
+        TripEn trip = trips.findById(UUID.fromString(tripId)).orElseThrow();
         trip.transitionTo(TripStatus.CANCELLED);
         Instant now = clock.instant();
         for (ShipmentEn s : shipments.findByTripId(trip.getId())) {

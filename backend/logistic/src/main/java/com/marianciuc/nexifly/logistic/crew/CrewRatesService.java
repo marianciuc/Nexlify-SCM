@@ -6,8 +6,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
-import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.CrewRatesEn;
 import com.marianciuc.nexifly.logistic.hos.CrewPlanner;
 import org.springframework.stereotype.Service;
@@ -26,41 +26,42 @@ public class CrewRatesService {
 
     private final CrewRatesRepository repo;
     private final CrewRatesProperties defaults;
-    private final LogisticsProperties props;
     private final Clock clock;
 
-    public CrewRatesService(CrewRatesRepository repo, CrewRatesProperties defaults, LogisticsProperties props,
-                            Clock clock) {
+    public CrewRatesService(CrewRatesRepository repo, CrewRatesProperties defaults, Clock clock) {
         this.repo = repo;
         this.defaults = defaults;
-        this.props = props;
         this.clock = clock;
     }
 
     @Transactional(readOnly = true)
-    public CrewPlanner.Rates current() {
-        return view().rates();
+    public CrewPlanner.Rates current(UUID carrierId) {
+        return read(carrierId).rates();
     }
 
     @Transactional(readOnly = true)
-    public View view() {
-        return repo.findById(carrier())
+    public View view(CarrierScope scope) {
+        return read(scope.carrierId());
+    }
+
+    private View read(UUID carrierId) {
+        return repo.findById(carrierId)
                 .map(r -> new View(new CrewPlanner.Rates(r.getOvernightAllowance(), r.getSecondDriverPerHour(),
                         r.getOvertimeFactor()), r.getUpdatedAt()))
                 .orElseGet(() -> new View(defaults.toRates(), null));
     }
 
     @Transactional
-    public View update(BigDecimal overnightAllowance, BigDecimal secondDriverPerHour, BigDecimal overtimeFactor) {
+    public View update(CarrierScope scope, BigDecimal overnightAllowance, BigDecimal secondDriverPerHour, BigDecimal overtimeFactor) {
         CrewPlanner.Rates rates;
         try {
             rates = new CrewPlanner.Rates(overnightAllowance, secondDriverPerHour, overtimeFactor);
         } catch (IllegalArgumentException e) {
             throw LogisticsErrors.unprocessable("CREW_RATES_INVALID", e.getMessage());
         }
-        CrewRatesEn row = repo.findById(carrier()).orElseGet(() -> {
+        CrewRatesEn row = repo.findById(scope.carrierId()).orElseGet(() -> {
             CrewRatesEn n = new CrewRatesEn();
-            n.setCarrierCompanyId(carrier());
+            n.setCarrierCompanyId(scope.carrierId());
             return n;
         });
         row.setOvernightAllowance(rates.overnightAllowance().setScale(2, RoundingMode.HALF_UP));
@@ -70,9 +71,5 @@ public class CrewRatesService {
         repo.save(row);
         return new View(new CrewPlanner.Rates(row.getOvernightAllowance(), row.getSecondDriverPerHour(),
                 row.getOvertimeFactor()), row.getUpdatedAt());
-    }
-
-    private UUID carrier() {
-        return props.platformCarrierId();
     }
 }
