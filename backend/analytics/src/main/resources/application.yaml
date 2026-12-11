@@ -35,6 +35,8 @@ management:
 
 nexlify:
   analytics:
+    # Company of the platform carrier (same variable as billing): savings and logistics KPIs count its runs only (WS-6).
+    platform-company-id: ${PLATFORM_COMPANY_ID:00000000-0000-0000-0000-000000000001}
     # Topics projected into the analytics read model (note 13 §2). user-events feeds the company dimension.
     topics: order-events,billing-events,logistics-events,inventory-events,rfq-events,user-events
     consumer-group: analytics-projections

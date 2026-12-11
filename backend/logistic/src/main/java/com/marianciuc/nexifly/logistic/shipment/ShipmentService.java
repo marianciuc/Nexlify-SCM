@@ -202,6 +202,9 @@ public class ShipmentService {
             payload.put("sellerCompanyId", created.get(0).getSellerCompanyId());
         }
         payload.put("shipments", list);
+        if (!created.isEmpty() && created.get(0).getCarrierCompanyId() != null) {
+            payload.put("carrierCompanyId", created.get(0).getCarrierCompanyId());
+        }
         events.publish("ShipmentsCreated", "Order", orderId, payload);
     }
 

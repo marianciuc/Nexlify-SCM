@@ -48,6 +48,15 @@ role. Platform roles live in the platform company (`nexlify.notification.platfor
 | `SellerReliabilityScored` (`badge` LOW / EXCLUDED) | `companyId`: COMPANY_ADMIN | ALERT / risk | ✓ | ✓ | `seller-reliability` |
 | `TransportDocumentIssued` | parties from the payload (`sellerCompanyIds[]`, `buyerCompanyIds[]`; older events without them: the `ShipmentPlanned` projection): WZ, packing list → seller; POD → seller + buyer; CMR (trip) → sellers + buyers; load plan → sellers | LOGISTICS / orders | ✓ | — | `transport-document` |
 
+### Recipients of `logistics-events` (WS-6)
+
+The envelope `tenantId` of `logistics-events` is the carrier and is never a recipient. Shipment events (`ShipmentPlanned`,
+`ShipmentPickedUp`, `ShipmentDelivered`, `ShipmentDeliveryFailed`, `SealMismatchDetected`, `DeliveryRiskChanged`) go to
+`buyerCompanyId` and `sellerCompanyId` of the payload, exactly as before; events with `kind = DIRECT` produce no notification.
+Carrier staff routes (dispatchers: `ShipmentDeliveryFailed`, `SealMismatchDetected`, `DeliveryRiskChanged`; planners:
+`PlanningRunCompleted`) address the platform company and fire only when `carrierKind` is `PLATFORM` or absent: a partner's
+staff get no platform notifications in WS-6, and a partner that is also the seller is notified once, as the seller.
+
 Texts: pl/en/ru, chosen by `recipients.locale` (set from `Accept-Language` on STOMP CONNECT, the SPA sends its UI
 language); no amounts or bank data (note 12 §8).
 

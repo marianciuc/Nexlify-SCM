@@ -125,7 +125,8 @@ WHERE f.status IN ('IN_TRANSIT', 'DELIVERED', 'COMPLETED');
 -- ---------------------------------------------------------------------------------------- planning runs (120 days)
 INSERT INTO planning_run_facts (planning_run_id, delivery_date, shipments, trips, unassigned, solo_cost_total,
                                 plan_cost_total, savings, km_total, km_solo, co2_kg_total, co2_kg_solo,
-                                avg_fill_weight, avg_fill_floor, avg_fill_volume, matrix_source)
+                                avg_fill_weight, avg_fill_floor, avg_fill_volume, matrix_source,
+                                carrier_company_id)
 SELECT ('d0000000-0000-0000-0000-' || lpad(d::text, 12, '0'))::uuid,
        (NOW() - d * INTERVAL '1 day')::date,
        18 + d % 9, 4 + d % 3, CASE WHEN d % 11 = 0 THEN 1 ELSE 0 END,
@@ -133,7 +134,8 @@ SELECT ('d0000000-0000-0000-0000-' || lpad(d::text, 12, '0'))::uuid,
        600 + (d % 7) * 40, round((600 + (d % 7) * 40) * 1.45, 2),
        round((600 + (d % 7) * 40) * 0.9, 2), round((600 + (d % 7) * 40) * 1.45 * 0.9, 2),
        0.58 + (d % 10) * 0.02, 0.62 + (d % 10) * 0.025, 0.55 + (d % 10) * 0.02,
-       CASE WHEN d % 15 = 0 THEN 'FALLBACK' ELSE 'GRAPHHOPPER' END
+       CASE WHEN d % 15 = 0 THEN 'FALLBACK' ELSE 'GRAPHHOPPER' END,
+       '00000000-0000-0000-0000-000000000001'
 FROM generate_series(1, 120) AS d
 WHERE EXTRACT(ISODOW FROM NOW() - d * INTERVAL '1 day') < 6;
 

@@ -104,8 +104,11 @@ public class SagaEventListener {
     }
 
     private Consumer<JsonNode> handlerFor(String type, JsonNode payload) {
-        if ("TRANSFER".equals(Json.str(payload, "kind"))) {
-            return null; // logistics transfers between warehouses are not orders (note 06 §4.7)
+        String kind = Json.str(payload, "kind");
+        if ("TRANSFER".equals(kind) || "DIRECT".equals(kind)) {
+            // Warehouse transfers (note 06 §4.7) and direct-sale deliveries (WS-6 §5.10) are not marketplace orders;
+            // an absent kind is a pre-WS-6 event, i.e. ORDER.
+            return null;
         }
         return switch (type) {
             case "StockReserved" -> saga::onStockReserved;

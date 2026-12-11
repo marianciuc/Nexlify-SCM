@@ -3,6 +3,8 @@ package com.marianciuc.nexifly.analytics.projection;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
@@ -40,10 +42,23 @@ public class ProjectionHandler {
     private static final Set<String> UPHELD_DISPUTE = Set.of("CREDIT", "REFUND", "PARTIAL_REFUND", "ACCEPTED",
             "UPHELD", "RESOLVED_FOR_BUYER", "BUYER");
 
+    /** Shipment-level events of {@code logistics-events} (all carry {@code kind}). */
+    private static final Set<String> SHIPMENT_EVENTS = Set.of("ShipmentPlanned", "ShipmentPickedUp", "ShipmentDelivered",
+            "ShipmentDeliveryFailed", "ShipmentCancelled", "SealMismatchDetected", "DeliveryRiskChanged");
+
     private final NamedParameterJdbcTemplate jdbc;
+    private final UUID platformCompanyId;
+
+    @Autowired
+    public ProjectionHandler(NamedParameterJdbcTemplate jdbc,
+                             @Value("${nexlify.analytics.platform-company-id:00000000-0000-0000-0000-000000000001}")
+                             UUID platformCompanyId) {
+        this.jdbc = jdbc;
+        this.platformCompanyId = platformCompanyId;
+    }
 
     public ProjectionHandler(NamedParameterJdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+        this(jdbc, UUID.fromString("00000000-0000-0000-0000-000000000001"));
     }
 
     /**
@@ -67,6 +82,9 @@ public class ProjectionHandler {
         UUID eventId = uuid(envelope, "eventId", "id");
         UUID tenantId = uuid(envelope, "tenantId");
         Event e = new Event(type, payload, occurredAt, eventId == null ? UUID.randomUUID() : eventId, tenantId);
+        if (SHIPMENT_EVENTS.contains(type) && "DIRECT".equals(text(payload, "kind"))) {
+            return false; // a partner's direct sale is not a marketplace shipment (WS-6 §5.10): no fact row
+        }
         return switch (type) {
             // order-events
             case "OrderSubmitted", "OrderPlaced", "OrderCreated" -> orderSubmitted(e);
@@ -104,6 +122,12 @@ public class ProjectionHandler {
                  "CompanyVerificationChecked" -> company(e);
             default -> false;
         };
+    }
+
+    /** Carrier of a run: the payload field, absent (event of an older logistic) = platform. */
+    private UUID carrierOf(Event e) {
+        UUID carrier = uuid(e.p, "carrierCompanyId");
+        return carrier == null ? platformCompanyId : carrier;
     }
 
     record Event(String type, JsonNode p, Instant at, UUID eventId, UUID tenantId) {
@@ -647,9 +671,10 @@ public class ProjectionHandler {
         jdbc.update("""
                 INSERT INTO planning_run_facts (planning_run_id, delivery_date, shipments, trips, unassigned, solo_cost_total,
                     plan_cost_total, savings, km_total, km_solo, co2_kg_total, co2_kg_solo, avg_fill_weight, avg_fill_floor,
-                    avg_fill_volume, matrix_source, savings_pct, solve_millis, depot_ids, last_event_at)
+                    avg_fill_volume, matrix_source, savings_pct, solve_millis, depot_ids, last_event_at,
+                    carrier_company_id)
                 VALUES (:id, :date, :shipments, :trips, :unassigned, :solo, :plan, :savings, :km, :kmSolo, :co2, :co2Solo,
-                    :fw, :ff, :fv, :source, :pct, :solve, :depots, CAST(:at AS timestamptz))
+                    :fw, :ff, :fv, :source, :pct, :solve, :depots, CAST(:at AS timestamptz), :carrier)
                 ON CONFLICT (planning_run_id) DO UPDATE SET
                     delivery_date = EXCLUDED.delivery_date, shipments = EXCLUDED.shipments, trips = EXCLUDED.trips,
                     unassigned = EXCLUDED.unassigned, solo_cost_total = EXCLUDED.solo_cost_total,
@@ -658,10 +683,12 @@ public class ProjectionHandler {
                     avg_fill_weight = EXCLUDED.avg_fill_weight, avg_fill_floor = EXCLUDED.avg_fill_floor,
                     avg_fill_volume = EXCLUDED.avg_fill_volume, matrix_source = EXCLUDED.matrix_source,
                     savings_pct = EXCLUDED.savings_pct, solve_millis = EXCLUDED.solve_millis,
-                    depot_ids = EXCLUDED.depot_ids, last_event_at = EXCLUDED.last_event_at
+                    depot_ids = EXCLUDED.depot_ids, last_event_at = EXCLUDED.last_event_at,
+                    carrier_company_id = EXCLUDED.carrier_company_id
                 WHERE planning_run_facts.last_event_at IS NULL OR planning_run_facts.last_event_at <= EXCLUDED.last_event_at
                 """, params()
                 .addValue("id", runId)
+                .addValue("carrier", carrierOf(e))
                 .addValue("date", deliveryDate)
                 .addValue("shipments", integer(e.p, "shipments"))
                 .addValue("trips", integer(e.p, "trips"))

@@ -384,6 +384,8 @@ final class EditionTwoRoutes {
      * (CMR, load plan; no shipment) → the sellers of the trip (CMR also its buyers). Parties come from the payload
      * ({@code sellerCompanyIds[]}, {@code buyerCompanyIds[]}, {@code shipmentNumber} — self-contained since logistics
      * names them), else from the local {@code ShipmentPlanned} projection (older events); WS only.
+     * The envelope {@code tenantId} (the carrier since WS-6) is never a recipient here; a carrier that is also the
+     * seller appears once, as the seller (the company map is keyed by company).
      */
     List<NotificationIntent> transportDocumentIssued(DomainEvent e) {
         String kind = e.text("kind");

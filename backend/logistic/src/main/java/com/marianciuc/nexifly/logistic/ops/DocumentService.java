@@ -102,6 +102,7 @@ public class DocumentService {
                 .distinct().toList());
         payload.put("buyerCompanyIds", parties.stream().map(ShipmentEn::getBuyerCompanyId).filter(Objects::nonNull)
                 .distinct().toList());
+        payload.put("carrierCompanyId", trip.getCarrierCompanyId());
         events.publish("TransportDocumentIssued", "Trip", trip.getId(), payload);
         return doc;
     }

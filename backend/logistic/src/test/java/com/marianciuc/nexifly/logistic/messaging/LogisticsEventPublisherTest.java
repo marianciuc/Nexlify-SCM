@@ -41,6 +41,16 @@ class LogisticsEventPublisherTest {
         return s;
     }
 
+    static final UUID PARTNER = UUID.fromString("00000000-0000-0000-0000-000000000030");
+
+    @SuppressWarnings("unchecked")
+    Map<String, Object> capturedFor(UUID tenant, String type, String aggregateType, UUID aggregateId) {
+        ArgumentCaptor<Object> payload = ArgumentCaptor.forClass(Object.class);
+        verify(outbox).write(eq(aggregateType), eq(aggregateId), eq(LogisticsConfig.EVENTS_TOPIC), eq(type), eq(1),
+                eq(tenant), payload.capture());
+        return (Map<String, Object>) payload.getValue();
+    }
+
     @SuppressWarnings("unchecked")
     Map<String, Object> captured(String type, String aggregateType, UUID aggregateId) {
         ArgumentCaptor<Object> payload = ArgumentCaptor.forClass(Object.class);
@@ -97,5 +107,61 @@ class LogisticsEventPublisherTest {
         assertThat(LogisticsEventPublisher.runAggregateId(42)).isEqualTo(expected)
                 .isEqualTo(LogisticsEventPublisher.runAggregateId(42))
                 .isNotEqualTo(LogisticsEventPublisher.runAggregateId(43));
+    }
+
+    @Test
+    void envelopeTenantIsShipmentCarrier() {
+        UUID orderId = UUID.randomUUID();
+        ShipmentEn s = shipment(ShipmentKind.ORDER, orderId);
+        s.setCarrierCompanyId(PARTNER);
+
+        publisher.shipmentEvent("ShipmentDelivered", s, Map.of());
+
+        Map<String, Object> p = capturedFor(PARTNER, "ShipmentDelivered", "Order", orderId);
+        assertThat(p).containsEntry("carrierCompanyId", PARTNER).containsEntry("carrierKind", "PARTNER")
+                .containsEntry("kind", "ORDER").doesNotContainKey("salesOrderId");
+    }
+
+    @Test
+    void platformShipmentKeepsPlatformTenant() {
+        UUID orderId = UUID.randomUUID();
+        ShipmentEn s = shipment(ShipmentKind.ORDER, orderId);
+        s.setCarrierCompanyId(CARRIER);
+
+        publisher.shipmentEvent("ShipmentPickedUp", s, Map.of());
+
+        assertThat(capturedFor(CARRIER, "ShipmentPickedUp", "Order", orderId))
+                .containsEntry("carrierCompanyId", CARRIER).containsEntry("carrierKind", "PLATFORM");
+    }
+
+    @Test
+    void directShipmentCarriesSalesOrder() {
+        ShipmentEn s = shipment(ShipmentKind.DIRECT, null);
+        s.setCarrierCompanyId(PARTNER);
+        UUID salesOrderId = UUID.randomUUID();
+        s.setSalesOrderId(salesOrderId);
+        s.setSalesOrderNumber("SO-9");
+
+        publisher.shipmentEvent("ShipmentPlanned", s, Map.of());
+
+        assertThat(capturedFor(PARTNER, "ShipmentPlanned", "Shipment", s.getId()))
+                .containsEntry("kind", "DIRECT").containsEntry("salesOrderId", salesOrderId)
+                .containsEntry("salesOrderNumber", "SO-9").containsEntry("carrierKind", "PARTNER");
+    }
+
+    @Test
+    void runAndTripAndDocumentEventsCarryCarrier() {
+        UUID run = UUID.randomUUID();
+        UUID trip = UUID.randomUUID();
+        UUID doc = UUID.randomUUID();
+        publisher.publish("PlanningRunCompleted", "PlanningRun", run, Map.of("carrierCompanyId", PARTNER));
+        publisher.publish("TripCompleted", "Trip", trip, Map.of("carrierCompanyId", CARRIER));
+        publisher.publish("TransportDocumentIssued", "Trip", doc, Map.of("carrierCompanyId", PARTNER));
+
+        assertThat(capturedFor(PARTNER, "PlanningRunCompleted", "PlanningRun", run))
+                .containsEntry("carrierKind", "PARTNER");
+        assertThat(capturedFor(CARRIER, "TripCompleted", "Trip", trip)).containsEntry("carrierKind", "PLATFORM");
+        assertThat(capturedFor(PARTNER, "TransportDocumentIssued", "Trip", doc))
+                .containsEntry("carrierCompanyId", PARTNER).containsEntry("carrierKind", "PARTNER");
     }
 }

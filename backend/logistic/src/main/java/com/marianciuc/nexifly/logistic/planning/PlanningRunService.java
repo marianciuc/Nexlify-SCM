@@ -382,6 +382,7 @@ public class PlanningRunService {
         payload.put("solveMillis", run.getSolveMillis());
         payload.put("matrixSource", run.getMatrixSource().name());
         payload.put("tripsDetail", tripsDetail);
+        payload.put("carrierCompanyId", run.getCarrierCompanyId());
         events.publish("PlanningRunCompleted", "PlanningRun", LogisticsEventPublisher.runAggregateId(run.getId()), payload);
         return new PlanningDtos.ApproveResult(String.valueOf(run.getId()), runTrips.size());
     }

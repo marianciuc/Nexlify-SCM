@@ -69,6 +69,9 @@ public class NotificationRouter {
         if (e.eventType() == null) {
             return List.of();
         }
+        if (directShipmentEvent(e)) {
+            return List.of(); // direct-sale deliveries of a partner fleet concern no marketplace party (WS-6 §5.10)
+        }
         return switch (e.eventType()) {
             // ------------------------------------------------------------------ order-events
             case "OrderSubmitted" -> orderSubmitted(e);
@@ -232,6 +235,30 @@ public class NotificationRouter {
 
     // ---------------------------------------------------------------------------------------------- logistics
 
+    private static final Set<String> SHIPMENT_EVENTS = Set.of("ShipmentPlanned", "ShipmentPickedUp", "ShipmentDelivered",
+            "ShipmentDeliveryFailed", "ShipmentCancelled", "SealMismatchDetected", "DeliveryRiskChanged");
+
+    private static boolean directShipmentEvent(DomainEvent e) {
+        return SHIPMENT_EVENTS.contains(e.eventType()) && "DIRECT".equals(e.text("kind"));
+    }
+
+    /**
+     * Carrier staff are notified through the platform company, and only when the platform carried the shipment, run or
+     * trip: partner staff get no platform notifications in WS-6 (plan decision 10). Events without
+     * {@code carrierKind} predate WS-6 and are platform events.
+     */
+    private boolean platformCarrier(DomainEvent e) {
+        String kind = e.text("carrierKind");
+        return kind == null || "PLATFORM".equals(kind);
+    }
+
+    private NotificationIntent platformStaff(DomainEvent e, Set<String> roles, String type, String category,
+                                             String title, String message, String ref, String href, String source,
+                                             String template, boolean email) {
+        return intent(platformCarrier(e) ? platformCompanyId : null, roles, type, category, title, message, ref, href,
+                source, template, email);
+    }
+
     private List<NotificationIntent> shipmentPlanned(DomainEvent e) {
         String ref = shipmentRef(e);
         String eta = time(e.first("deliveryEta"));
@@ -285,7 +312,7 @@ public class NotificationRouter {
                         "Zakupy", "delivery-failed", true),
                 intent(seller(e), SELLER_WAREHOUSE, ALERT, "risk", title, message, ref, "/supplier/orders",
                         "Sprzedaż", "delivery-failed", true),
-                intent(platformCompanyId, DISPATCH, ALERT, "risk", title, message, ref, "/logistics/at-risk",
+                platformStaff(e, DISPATCH, ALERT, "risk", title, message, ref, "/logistics/at-risk",
                         "Logistyka", "delivery-failed", true));
     }
 
@@ -295,7 +322,7 @@ public class NotificationRouter {
         String unassigned = e.text("unassigned");
         String message = "Kursy: " + (trips == null ? "—" : trips)
                 + (unassigned == null || "0".equals(unassigned) ? "." : ", nieprzypisane przesyłki: " + unassigned + ".");
-        return list(intent(platformCompanyId, PLANNERS, LOGISTICS, "orders", "Plan tras gotowy (przebieg " + run + ")",
+        return list(platformStaff(e, PLANNERS, LOGISTICS, "orders", "Plan tras gotowy (przebieg " + run + ")",
                 message, run, "/logistics/planner", "Logistyka", "planning-ready", false));
     }
 
@@ -313,7 +340,7 @@ public class NotificationRouter {
         String ref = shipmentRef(e);
         String message = "Numer plomby przy dostawie nie zgadza się z zapisanym przy odbiorze.";
         return list(
-                intent(platformCompanyId, DISPATCH, ALERT, "risk", "Niezgodna plomba: " + ref, message, ref,
+                platformStaff(e, DISPATCH, ALERT, "risk", "Niezgodna plomba: " + ref, message, ref,
                         "/logistics/routes", "Logistyka", "seal-mismatch", true),
                 intent(buyer(e), Set.of("PURCHASER"), ALERT, "risk", "Niezgodna plomba: " + ref,
                         message + " Sprawdź towar przy odbiorze.", ref, "/buyer/orders", "Zakupy",
@@ -327,7 +354,7 @@ public class NotificationRouter {
         String ref = shipmentRef(e);
         String eta = time(e.first("eta", "deliveryEta"));
         return list(
-                intent(platformCompanyId, DISPATCH, ALERT, "risk", "Ryzyko opóźnienia: " + ref,
+                platformStaff(e, DISPATCH, ALERT, "risk", "Ryzyko opóźnienia: " + ref,
                         "Przesyłka może nie zmieścić się w oknie dostawy.", ref, "/logistics/at-risk",
                         "Logistyka", "delivery-risk", false),
                 intent(buyer(e), Set.of("PURCHASER"), ALERT, "risk", "Możliwe opóźnienie dostawy: " + ref,

@@ -584,6 +584,7 @@ public class DriverService {
         payload.put("stopsDone", all.stream().filter(s -> s.getStatus() == StopStatus.PICKED_UP
                 || s.getStatus() == StopStatus.DELIVERED).count());
         payload.put("stopsFailed", all.stream().filter(s -> s.getStatus() == StopStatus.DELIVERY_FAILED).count());
+        payload.put("carrierCompanyId", trip.getCarrierCompanyId());
         events.publish("TripCompleted", "Trip", trip.getId(), payload);
         return null;
     }

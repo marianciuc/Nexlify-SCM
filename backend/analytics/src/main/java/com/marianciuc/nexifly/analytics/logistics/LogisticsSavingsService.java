@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.analytics.logistics;
 
 import com.marianciuc.nexifly.commons.error.ValidationException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -17,12 +18,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 
 /**
  * Consolidation savings (note 13 §3.1, §5 {@code GET /api/v1/analytics/logistics/savings?from=&to=&depotId=}) from
  * {@code planning_run_facts} (projected from logistic's {@code PlanningRunCompleted}, one row per approved run):
  * savings PLN = Σ (soloCostTotal − planCostTotal), % = Σ savings / Σ soloCostTotal, km and CO₂ saved = Σ solo − Σ plan,
  * grouped by the business date ({@code deliveryDate}) plus the per-run breakdown.
+ * <p>
+ * Only runs of the platform carrier are counted ({@code carrier_company_id = nexlify.analytics.platform-company-id},
+ * WS-6 §5.10): a partner sees its own savings in the trip report of {@code logistic}, never here.
  * <p>
  * ADR-013 / T-AN-02: runs computed on the FALLBACK (haversine) matrix are excluded unless
  * {@code nexlify.analytics.logistics.include-fallback-runs=true} (local stand without GraphHopper, mirrors logistic's
@@ -37,12 +42,21 @@ public class LogisticsSavingsService {
     private final NamedParameterJdbcTemplate jdbc;
     private final Clock clock;
     private final boolean includeFallback;
+    private final UUID platformCompanyId;
 
+    @Autowired
     public LogisticsSavingsService(NamedParameterJdbcTemplate jdbc, Clock clock,
-                                   @Value("${nexlify.analytics.logistics.include-fallback-runs:false}") boolean includeFallback) {
+                                   @Value("${nexlify.analytics.logistics.include-fallback-runs:false}") boolean includeFallback,
+                                   @Value("${nexlify.analytics.platform-company-id:00000000-0000-0000-0000-000000000001}")
+                                   UUID platformCompanyId) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.includeFallback = includeFallback;
+        this.platformCompanyId = platformCompanyId;
+    }
+
+    public LogisticsSavingsService(NamedParameterJdbcTemplate jdbc, Clock clock, boolean includeFallback) {
+        this(jdbc, clock, includeFallback, UUID.fromString("00000000-0000-0000-0000-000000000001"));
     }
 
     public record Totals(int runs, int trips, int shipments, BigDecimal soloCost, BigDecimal planCost, BigDecimal savings,
@@ -88,10 +102,12 @@ public class LogisticsSavingsService {
         List<RunSavings> all = jdbc.query("""
                 SELECT * FROM planning_run_facts
                 WHERE delivery_date BETWEEN :from AND :to
+                  AND carrier_company_id = :platform
                   AND (CAST(:depot AS varchar) IS NULL
                        OR ('+' || COALESCE(depot_ids, '') || '+') LIKE ('%+' || CAST(:depot AS varchar) || '+%'))
                 ORDER BY delivery_date, planning_run_id
-                """, new MapSqlParameterSource("from", from).addValue("to", to).addValue("depot", depot),
+                """, new MapSqlParameterSource("from", from).addValue("to", to).addValue("depot", depot)
+                        .addValue("platform", platformCompanyId),
                 (rs, i) -> {
                     BigDecimal solo = rs.getBigDecimal("solo_cost_total");
                     BigDecimal plan = rs.getBigDecimal("plan_cost_total");

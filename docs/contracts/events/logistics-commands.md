@@ -12,7 +12,8 @@ aggregateType = `Order`, aggregateId = orderId. Consumer group at logistic: `log
 
 ## Replies orders consumes from `logistics-events` (producer: logistic, key = orderId)
 
-Events with `kind = "TRANSFER"` are ignored by orders. `kind` absent = `ORDER`.
+Events with `kind = "TRANSFER"` or `"DIRECT"` are ignored by orders (only `ORDER` moves the saga; also in `billing`, `notification`,
+`integration`, `analytics` — only `inventory` reads `DIRECT`). `kind` absent = `ORDER`.
 
 | eventType | payload (orders reads these fields) | orders reaction |
 |---|---|---|
@@ -23,8 +24,23 @@ Events with `kind = "TRANSFER"` are ignored by orders. `kind` absent = `ORDER`.
 | `ShipmentDeliveryFailed` | `orderId*`, `shipmentId*`, `stage*` (`PICKUP\|DELIVERY`; a cancellation is reported as `ShipmentCancelled`, not as `stage = CANCELLED` of vault 06 §3), `reason*`, `attempt*`, `willRetry*: bool` | `willRetry=false` and stage DELIVERY while SHIPPED → DISPUTED (UNDELIVERABLE); else logged |
 | `ShipmentCancelled` | `orderId*`, `shipmentId*`, `previousStatus` | shipment CANCELLED (compensation bookkeeping) |
 
-Every shipment event also carries `orderNumber`, `shipmentNumber*`, `kind*` (`ORDER\|TRANSFER`), `transferId`
+Every shipment event also carries `orderNumber`, `shipmentNumber*`, `kind*` (`ORDER\|TRANSFER\|DIRECT`), `transferId`
 (TRANSFER only), `warehouseId`, `buyerCompanyId`, `sellerCompanyId` (common shipment base).
+
+### Carrier on `logistics-events` (WS-6 partner fleet, additive, version stays 1)
+
+- Envelope `tenantId` = the **carrier** of the shipment, trip or run (platform id for the platform fleet, the partner
+  company for a partner fleet). It is no longer a recipient: consumers address the parties named in the payload
+  (`buyerCompanyId`, `sellerCompanyId`, `sellerCompanyIds[]`, `buyerCompanyIds[]`).
+- Payload of all shipment events, `ShipmentsCreated`, `PlanningRunCompleted`, `TripCompleted`, `TransportDocumentIssued`:
+  `carrierCompanyId`: uuid, `carrierKind`: `PLATFORM\|PARTNER` (`PLATFORM` when `carrierCompanyId` is the platform carrier).
+  Absent in events written before WS-6 = platform.
+- Shipment events: `kind` gains `DIRECT` (a partner's own sale delivered by its fleet) with `salesOrderId`,
+  `salesOrderNumber` (only for `DIRECT`); `orderId` is null for them. `DockSlotsAssigned` / `DockSlotChanged` stay platform events.
+- Consumers: `orders` only `ORDER`; `billing` only `TRANSFER`; `notification` and `integration` skip `DIRECT`, send to payload
+  parties (carrier staff of the platform company only when `carrierKind = PLATFORM`; a partner that is also the seller is
+  notified once as the seller); `analytics` skips `DIRECT` and stores `planning_run_facts.carrier_company_id` (absent = platform;
+  the savings report and platform logistics KPIs count the platform carrier only).
 
 ## Other events on `logistics-events` (not consumed by orders)
 
