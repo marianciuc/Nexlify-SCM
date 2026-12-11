@@ -135,42 +135,26 @@ public class PlanningRunWorker {
         this.crewRates = crewRates;
     }
 
-    private PartnerSolverGate gate;
-
-    /** Setter-injected for the same reason: partner runs solve one at a time behind this gate. */
-    @Autowired
-    void setPartnerGate(PartnerSolverGate gate) {
-        this.gate = gate;
-    }
-
-    /**
-     * Runs the plan. A partner's run waits for the solver gate in {@code QUEUED}, holding no transaction and no
-     * connection (the row is read in its own short transaction and released); the permit goes back on any outcome.
-     */
+    /** Runs the plan; any failure marks the run FAILED. Partner runs arrive on their own executor (one thread per permit). */
     public void execute(long runId) {
         try {
-            if (gate != null && isPartnerRun(runId)) {
-                gate.run(() -> {
-                    solveAndPersist(runId);
-                    return null;
-                });
-            } else {
-                solveAndPersist(runId);
-            }
+            solveAndPersist(runId);
         } catch (RuntimeException e) {
             log.error("Planning run {} failed", runId, e);
-            tx.executeWithoutResult(s -> runs.findById(runId).ifPresent(r -> {
-                r.setStatus(RunStatus.FAILED);
-                r.setError(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
-                r.setProgress(null);
-                r.setComputedAt(clock.instant());
-            }));
+            markFailed(runId, e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
         }
     }
 
-    private boolean isPartnerRun(long runId) {
-        return runs.findById(runId)
-                .map(r -> !CarrierScope.ofCarrier(r.getCarrierCompanyId(), props).isPlatform()).orElse(false);
+    /** FAILED in a transaction of its own (also usable from an after-commit callback). */
+    public void markFailed(long runId, String error) {
+        TransactionTemplate own = new TransactionTemplate(tx.getTransactionManager());
+        own.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        own.executeWithoutResult(s -> runs.findById(runId).ifPresent(r -> {
+            r.setStatus(RunStatus.FAILED);
+            r.setError(error);
+            r.setProgress(null);
+            r.setComputedAt(clock.instant());
+        }));
     }
 
     private void solveAndPersist(long runId) {
@@ -207,9 +191,13 @@ public class PlanningRunWorker {
 
         List<ShipmentEn> pool = shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(carrier,
                         ShipmentStatus.READY_FOR_PLANNING, date).stream()
-                .filter(s -> s.getKind() == ShipmentKind.ORDER || params.includeBackhauls())
+                .filter(s -> s.getKind() != ShipmentKind.TRANSFER || params.includeBackhauls())
                 .toList();
         run.setShipmentsCount(pool.size());
+        // A queued partner run sees the pool as it is now: the cap of start() is enforced again, before any heavy work.
+        if (!CarrierScope.ofCarrier(carrier, props).isPlatform() && pool.size() > props.partner().maxPool()) {
+            throw new IllegalStateException("PLANNING_POOL_TOO_LARGE: " + pool.size() + " > " + props.partner().maxPool());
+        }
 
         Set<String> depotCodes = new HashSet<>(List.of(params.depot().split("\\+")));
         Map<String, DepotEn> depotByCode = new LinkedHashMap<>();

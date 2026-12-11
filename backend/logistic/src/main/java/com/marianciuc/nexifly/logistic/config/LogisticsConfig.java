@@ -30,6 +30,18 @@ public class LogisticsConfig {
         return executor;
     }
 
+    /** Partner runs: {@code solver-permits} threads, so that many solves at a time; the rest wait QUEUED in the queue. */
+    @Bean(name = "partnerPlanningExecutor")
+    public Executor partnerPlanningExecutor(LogisticsProperties props) {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(props.partner().solverPermits());
+        executor.setMaxPoolSize(props.partner().solverPermits());
+        executor.setQueueCapacity(20);
+        executor.setThreadNamePrefix("partner-planning-");
+        executor.initialize();
+        return executor;
+    }
+
     @Bean
     public NewTopic logisticsEventsTopic() {
         return TopicBuilder.name(EVENTS_TOPIC).partitions(3).replicas(1).build();

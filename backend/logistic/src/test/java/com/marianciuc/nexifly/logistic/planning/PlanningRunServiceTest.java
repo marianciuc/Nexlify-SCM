@@ -57,6 +57,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -409,6 +410,25 @@ class PlanningRunServiceTest {
             assertThat(executed).hasSize(1);
             executed.get(0).run();
             verify(worker).execute(1201L);
+        }
+
+        @Test
+        @DisplayName("a rejected executor marks the run FAILED instead of leaving it QUEUED")
+        void rejectedExecutorFailsTheRun() {
+            ShipmentEn order = shipment("DST/2026/11/0001", ShipmentStatus.READY_FOR_PLANNING);
+            when(shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(CARRIER,
+                    ShipmentStatus.READY_FOR_PLANNING, DATE)).thenReturn(List.of(order));
+            when(runs.nextId()).thenReturn(1301L);
+            PlanningRunService full = service(false);
+            ReflectionTestUtils.setField(full, "executor", (Executor) r -> {
+                throw new java.util.concurrent.RejectedExecutionException("full");
+            });
+            TransactionSynchronizationManager.initSynchronization();
+
+            full.start(SCOPE, DATE, RunTrigger.MANUAL);
+            TransactionSynchronizationManager.getSynchronizations().get(0).afterCommit();
+
+            verify(worker).markFailed(eq(1301L), anyString());
         }
 
         @Test

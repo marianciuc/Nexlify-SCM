@@ -406,7 +406,11 @@ class PartnerPlanningLimitsIT extends LogisticIntegrationTestBase {
     @DisplayName("platformBypassesGate")
     void platformBypassesGate() throws Exception {
         UUID a = partnerWithFleet();
+        UUID b = partnerWithFleet();
+        UUID c = partnerWithFleet();
         pool(a, D1, 1);
+        pool(b, D1, 1);
+        pool(c, D1, 1);
         CarrierScope platform = platform();
         fleet(CARRIER);
         planning.saveParams(platform, new PlanningDtos.PlanningParams(60, depotOf(CARRIER), List.of("VAN"), true));
@@ -414,27 +418,111 @@ class PartnerPlanningLimitsIT extends LogisticIntegrationTestBase {
         CountDownLatch inFirst = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         AtomicInteger calls = new AtomicInteger();
+        // the first partner solve blocks; the platform's (and later ones) pass at once
         Mockito.doAnswer(inv -> {
             if (calls.incrementAndGet() == 1) {
                 inFirst.countDown();
-                release.await(30, TimeUnit.SECONDS);
+                release.await(60, TimeUnit.SECONDS);
             }
             return new VrpModel.Solution(List.of(), List.of(), 0, 1);
         }).when(solver).solve(any(VrpModel.Problem.class));
         try {
-            PlanningDtos.PlanningRun partnerRun = planning.start(partner(a), D1, RunTrigger.MANUAL);
+            PlanningDtos.PlanningRun first = planning.start(partner(a), D1, RunTrigger.MANUAL);
             assertThat(inFirst.await(30, TimeUnit.SECONDS)).isTrue();
+            PlanningDtos.PlanningRun second = planning.start(partner(b), D1, RunTrigger.MANUAL);
+            PlanningDtos.PlanningRun third = planning.start(partner(c), D1, RunTrigger.MANUAL);
 
             PlanningDtos.PlanningRun platformRun = planning.start(platform, D2, RunTrigger.MANUAL);
 
             assertThat(awaitDone(platformRun.id())).isEqualTo("PROPOSED");
-            assertThat(status(partnerRun.id())).isEqualTo("SOLVING");
+            assertThat(status(first.id())).isEqualTo("SOLVING");
+            assertThat(status(second.id())).isEqualTo("QUEUED");
+            assertThat(status(third.id())).isEqualTo("QUEUED");
             release.countDown();
-            assertThat(awaitDone(partnerRun.id())).isEqualTo("PROPOSED");
+            for (PlanningDtos.PlanningRun r : List.of(first, second, third)) {
+                assertThat(awaitDone(r.id())).isEqualTo("PROPOSED");
+            }
         } finally {
             release.countDown();
             jdbc.update("DELETE FROM planning_params WHERE carrier_company_id = ?", CARRIER);
         }
+    }
+
+    @Test
+    @DisplayName("poolGrownWhileQueuedFailsThePartnerRunButNotThePlatform")
+    void poolGrownWhileQueuedFailsThePartnerRunButNotThePlatform() throws Exception {
+        UUID a = partnerWithFleet();
+        UUID b = partnerWithFleet();
+        pool(a, D1, 1);
+        pool(b, D1, 80);
+        CarrierScope platform = platform();
+        fleet(CARRIER);
+        planning.saveParams(platform, new PlanningDtos.PlanningParams(60, depotOf(CARRIER), List.of("VAN"), true));
+        pool(CARRIER, D2, 81);
+        CountDownLatch inFirst = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger calls = new AtomicInteger();
+        Mockito.doAnswer(inv -> {
+            if (calls.incrementAndGet() == 1) {
+                inFirst.countDown();
+                release.await(60, TimeUnit.SECONDS);
+            }
+            return new VrpModel.Solution(List.of(), List.of(), 0, 1);
+        }).when(solver).solve(any(VrpModel.Problem.class));
+        try {
+            PlanningDtos.PlanningRun first = planning.start(partner(a), D1, RunTrigger.MANUAL);
+            assertThat(inFirst.await(30, TimeUnit.SECONDS)).isTrue();
+            PlanningDtos.PlanningRun queued = planning.start(partner(b), D1, RunTrigger.MANUAL);
+            pool(b, D1, 1);     // 81 by the time the worker gets to it
+
+            PlanningDtos.PlanningRun platformRun = planning.start(platform, D2, RunTrigger.MANUAL);
+            release.countDown();
+
+            assertThat(awaitDone(queued.id())).isEqualTo("FAILED");
+            assertThat(jdbc.queryForObject("SELECT error FROM planning_runs WHERE id = ?", String.class,
+                    Long.parseLong(queued.id()))).startsWith("PLANNING_POOL_TOO_LARGE");
+            assertThat(awaitDone(first.id())).isEqualTo("PROPOSED");
+            assertThat(awaitDone(platformRun.id())).isEqualTo("PROPOSED");
+        } finally {
+            release.countDown();
+            jdbc.update("DELETE FROM planning_params WHERE carrier_company_id = ?", CARRIER);
+        }
+    }
+
+    @Test
+    @DisplayName("directShipmentsStayInThePoolWithoutBackhauls")
+    void directShipmentsStayInThePoolWithoutBackhauls() throws Exception {
+        UUID company = partnerWithFleet();
+        pool(company, D1, 1);
+        jdbc.update("UPDATE shipments SET kind = 'DIRECT', order_id = NULL, sales_order_id = ? WHERE carrier_company_id = ?",
+                UUID.randomUUID(), company);
+        planning.saveParams(partner(company), new PlanningDtos.PlanningParams(2, depotOf(company), List.of("VAN"), false));
+        scriptedSolver(new AtomicLong());
+
+        PlanningDtos.PlanningRun run = planning.start(partner(company), D1, RunTrigger.MANUAL);
+
+        assertThat(run.shipmentsCount()).isEqualTo(1);
+        assertThat(awaitDone(run.id())).isEqualTo("PROPOSED");
+    }
+
+    @Test
+    @DisplayName("concurrentFirstReadsOfDefaultParamsDoNotFail")
+    void concurrentFirstReadsOfDefaultParamsDoNotFail() throws Exception {
+        UUID company = partnerWithFleet();
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+        try {
+            List<java.util.concurrent.Future<PlanningDtos.PlanningParams>> reads = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                reads.add(pool.submit(() -> planning.params(partner(company))));
+            }
+            for (var f : reads) {
+                assertThat(f.get(30, TimeUnit.SECONDS).depot()).isEqualTo(depotOf(company));
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM planning_params WHERE carrier_company_id = ?",
+                Integer.class, company)).isEqualTo(1);
     }
 
     @Test

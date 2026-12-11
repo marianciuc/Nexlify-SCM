@@ -128,6 +128,17 @@ public class PlanningRunService {
         this.depots = depots;
     }
 
+    private Executor partnerExecutor;
+
+    /**
+     * Partner runs solve on their own executor (threads = {@code partner.solverPermits}, own queue): the waiting ones
+     * stay QUEUED in its queue without a thread, and platform runs never wait behind them. Setter-injected (frozen constructor).
+     */
+    @Autowired
+    void setPartnerExecutor(@Qualifier("partnerPlanningExecutor") Executor partnerExecutor) {
+        this.partnerExecutor = partnerExecutor;
+    }
+
     private TransactionOperations transactions;
 
     /** Setter-injected for the same reason. */
@@ -214,8 +225,11 @@ public class PlanningRunService {
         row.setDepot(defaults.depot());
         row.setVehicleTypes(String.join(",", defaults.vehicleTypes()));
         row.setIncludeBackhauls(defaults.includeBackhauls());
-        paramsRepo.save(row);
-        return defaults;
+        // Two first reads at once: the loser's insert is a no-op and it returns the winner's row.
+        jdbc.update("INSERT INTO planning_params (carrier_company_id, time_limit_s, depot, vehicle_types, include_backhauls) "
+                + "VALUES (?, ?, ?, ?, ?) ON CONFLICT (carrier_company_id) DO NOTHING", row.getCarrierCompanyId(),
+                row.getTimeLimitS(), row.getDepot(), row.getVehicleTypes(), row.isIncludeBackhauls());
+        return paramsRepo.findById(scope.carrierId()).map(this::toDto).orElse(defaults);
     }
 
     private PlanningDtos.PlanningParams partnerDefaults(CarrierScope scope) {
@@ -276,7 +290,7 @@ public class PlanningRunService {
         PlanningDtos.PlanningParams params = params(scope);
         long poolSize = shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(scope.carrierId(),
                         ShipmentStatus.READY_FOR_PLANNING, date).stream()
-                .filter(s -> s.getKind() == ShipmentKind.ORDER || params.includeBackhauls()).count();
+                .filter(s -> s.getKind() != ShipmentKind.TRANSFER || params.includeBackhauls()).count();
         if (poolSize == 0) {
             throw LogisticsErrors.unprocessable("POOL_EMPTY", date.toString());
         }
@@ -298,10 +312,16 @@ public class PlanningRunService {
         run.setCreatedAt(clock.instant());
         runs.save(run);
         long id = run.getId();
+        Executor target = scope.isPlatform() || partnerExecutor == null ? executor : partnerExecutor;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                executor.execute(() -> worker.execute(id));
+                try {
+                    target.execute(() -> worker.execute(id));
+                } catch (java.util.concurrent.RejectedExecutionException e) {
+                    // A full queue must not leave the run QUEUED forever (it would block its date).
+                    worker.markFailed(id, "Planning queue is full, try again later");
+                }
             }
         });
         return views.run(run);
