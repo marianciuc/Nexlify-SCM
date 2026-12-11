@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -192,20 +193,45 @@ public class PlanningRunService {
         return new PlanningDtos.PlanningFleet(v, d);
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Stored params; a partner without a row gets its defaults stored on first read (§5.14): its first depot by code,
+     * the classes of its non-retired vehicles, the partner solver limit. The platform keeps its in-code default.
+     */
+    @Transactional
     public PlanningDtos.PlanningParams params(CarrierScope scope) {
-        return paramsRepo.findById(scope.carrierId()).map(this::toDto).orElseGet(() -> defaultParams(scope));
-    }
-
-    private PlanningDtos.PlanningParams defaultParams(CarrierScope scope) {
-        if (!scope.isPlatform()) {
-            String depot = depots.findByCarrierCompanyIdOrderByCode(scope.carrierId()).stream().map(DepotEn::getCode)
-                    .findFirst().orElse("");
-            return new PlanningDtos.PlanningParams(props.partner().timeLimitS(), depot,
+        PlanningParamsEn stored = paramsRepo.findById(scope.carrierId()).orElse(null);
+        if (stored != null) {
+            return toDto(stored);
+        }
+        if (scope.isPlatform()) {
+            return new PlanningDtos.PlanningParams(props.planning().timeLimitS(), "SZC1+WAW1+POZ1+GDA1",
                     List.of("SEMI", "TRUCK", "VAN"), true);
         }
-        return new PlanningDtos.PlanningParams(props.planning().timeLimitS(), "SZC1+WAW1+POZ1+GDA1",
-                List.of("SEMI", "TRUCK", "VAN"), true);
+        PlanningDtos.PlanningParams defaults = partnerDefaults(scope);
+        PlanningParamsEn row = new PlanningParamsEn();
+        row.setCarrierCompanyId(scope.carrierId());
+        row.setTimeLimitS(defaults.timeLimitS());
+        row.setDepot(defaults.depot());
+        row.setVehicleTypes(String.join(",", defaults.vehicleTypes()));
+        row.setIncludeBackhauls(defaults.includeBackhauls());
+        paramsRepo.save(row);
+        return defaults;
+    }
+
+    private PlanningDtos.PlanningParams partnerDefaults(CarrierScope scope) {
+        String depot = depots.findByCarrierCompanyIdOrderByCode(scope.carrierId()).stream().map(DepotEn::getCode)
+                .findFirst().orElseThrow(() -> LogisticsErrors.unprocessable("DEPOT_UNKNOWN", "Add a depot first"));
+        Map<String, String> classOfType = new LinkedHashMap<>();
+        types.findAll().forEach(t -> classOfType.put(t.getCode(), t.getPlanClass()));
+        java.util.Set<String> used = new java.util.HashSet<>();
+        vehicles.findByCarrierCompanyIdOrderByPlate(scope.carrierId()).stream()
+                .filter(v -> v.getStatus() != VehicleStatus.RETIRED)
+                .map(v -> classOfType.get(v.getTypeCode())).filter(Objects::nonNull).forEach(used::add);
+        List<String> classes = List.of("SEMI", "TRUCK", "VAN").stream().filter(used::contains).toList();
+        if (classes.isEmpty()) {
+            throw LogisticsErrors.unprocessable("VEHICLE_TYPES_REQUIRED", "Add a vehicle first");
+        }
+        return new PlanningDtos.PlanningParams(props.partner().timeLimitS(), depot, classes, true);
     }
 
     private PlanningDtos.PlanningParams toDto(PlanningParamsEn p) {
@@ -239,6 +265,9 @@ public class PlanningRunService {
     public PlanningDtos.PlanningRun start(CarrierScope scope, LocalDate date, RunTrigger trigger) {
         // Serialise starts per carrier (two clicks / scheduler and dispatcher at once).
         jdbc.queryForObject("SELECT pg_advisory_xact_lock(hashtext(?))", Object.class, "planning-" + scope.carrierId());
+        if (!scope.isPlatform()) {
+            requireNotTooSoon(scope);
+        }
         List<PlanningRunEn> open = runs.findByCarrierCompanyIdAndDeliveryDateAndStatusIn(scope.carrierId(), date,
                 EnumSet.of(RunStatus.QUEUED, RunStatus.MATRIX, RunStatus.SOLVING, RunStatus.PROPOSED));
         if (!open.isEmpty()) {
@@ -251,9 +280,15 @@ public class PlanningRunService {
         if (poolSize == 0) {
             throw LogisticsErrors.unprocessable("POOL_EMPTY", date.toString());
         }
+        if (!scope.isPlatform() && poolSize > props.partner().maxPool()) {
+            throw LogisticsErrors.unprocessable("PLANNING_POOL_TOO_LARGE", date.toString())
+                    .withProperty("poolSize", poolSize).withProperty("max", props.partner().maxPool());
+        }
         PlanningRunEn run = new PlanningRunEn();
         run.setId(runs.nextId());
         run.setCarrierCompanyId(scope.carrierId());
+        run.setRequestedById(scope.actorId());
+        run.setRequestedByEmail(scope.actorEmail());
         run.setDeliveryDate(date);
         run.setStatus(RunStatus.QUEUED);
         run.setTrigger(trigger);
@@ -270,6 +305,18 @@ public class PlanningRunService {
             }
         });
         return views.run(run);
+    }
+
+    /** Partner: one run per {@code minRunInterval}, counted from the last request of the carrier (409 with the next time). */
+    private void requireNotTooSoon(CarrierScope scope) {
+        runs.findFirstByCarrierCompanyIdOrderByIdDesc(scope.carrierId()).ifPresent(last -> {
+            Instant next = last.getCreatedAt().plus(props.partner().minRunInterval());
+            if (next.isAfter(clock.instant())) {
+                throw LogisticsErrors.conflict("PLANNING_RUN_TOO_SOON", "Next planning run is allowed later")
+                        .withProperty("nextAllowedAt", DateTimeFormatter.ISO_OFFSET_DATE_TIME
+                                .format(next.atZone(TimeSupport.ZONE)));
+            }
+        });
     }
 
     /** Daily run of the platform carrier after the cut-off (flow 45; partners plan by hand), off by default ({@code logistics.planning.scheduler-enabled}). */

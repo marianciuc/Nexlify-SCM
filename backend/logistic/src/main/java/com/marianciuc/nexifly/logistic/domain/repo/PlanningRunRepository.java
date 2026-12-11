@@ -13,6 +13,8 @@ import org.springframework.data.jpa.repository.Query;
 public interface PlanningRunRepository extends JpaRepository<PlanningRunEn, Long> {
     List<PlanningRunEn> findByCarrierCompanyIdOrderByIdDesc(UUID carrier);
 
+    java.util.Optional<PlanningRunEn> findFirstByCarrierCompanyIdOrderByIdDesc(UUID carrier);
+
     List<PlanningRunEn> findByCarrierCompanyIdAndDeliveryDateAndStatusIn(UUID carrier, LocalDate date,
                                                                         Collection<RunStatus> statuses);
 

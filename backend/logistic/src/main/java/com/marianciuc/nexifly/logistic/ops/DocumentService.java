@@ -78,7 +78,9 @@ public class DocumentService {
         String key = String.format("%s/%d/%02d", prefix, trip.getTripDate().getYear(), trip.getTripDate().getMonthValue());
         TransportDocumentEn doc = new TransportDocumentEn();
         doc.setId(UUID.randomUUID());
-        long serial = sequences.next(CarrierScope.ofCarrier(trip.getCarrierCompanyId(), props), key, 300);
+        CarrierScope carrier = CarrierScope.ofCarrier(trip.getCarrierCompanyId(), props);
+        // The platform's numbers continue after 300; a partner's own series starts at 0001.
+        long serial = sequences.next(carrier, key, carrier.isPlatform() ? 300 : 0);
         doc.setNumber(key + "/" + String.format("%04d", serial));
         doc.setCarrierCompanyId(trip.getCarrierCompanyId());
         doc.setKind(kind);

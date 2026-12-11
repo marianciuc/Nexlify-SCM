@@ -135,16 +135,28 @@ public class PlanningRunWorker {
         this.crewRates = crewRates;
     }
 
+    private PartnerSolverGate gate;
+
+    /** Setter-injected for the same reason: partner runs solve one at a time behind this gate. */
+    @Autowired
+    void setPartnerGate(PartnerSolverGate gate) {
+        this.gate = gate;
+    }
+
+    /**
+     * Runs the plan. A partner's run waits for the solver gate in {@code QUEUED}, holding no transaction and no
+     * connection (the row is read in its own short transaction and released); the permit goes back on any outcome.
+     */
     public void execute(long runId) {
         try {
-            Prepared prepared = tx.execute(s -> prepare(runId));
-            if (prepared == null) {
-                return;
+            if (gate != null && isPartnerRun(runId)) {
+                gate.run(() -> {
+                    solveAndPersist(runId);
+                    return null;
+                });
+            } else {
+                solveAndPersist(runId);
             }
-            tx.executeWithoutResult(s -> phase(runId, RunStatus.SOLVING, 50));
-            VrpModel.Solution solved = solveWithFloorCheck(prepared);
-            HosOutcome hos = applyHoursOfService(prepared, solved);
-            tx.executeWithoutResult(s -> persist(runId, prepared, hos));
         } catch (RuntimeException e) {
             log.error("Planning run {} failed", runId, e);
             tx.executeWithoutResult(s -> runs.findById(runId).ifPresent(r -> {
@@ -154,6 +166,22 @@ public class PlanningRunWorker {
                 r.setComputedAt(clock.instant());
             }));
         }
+    }
+
+    private boolean isPartnerRun(long runId) {
+        return runs.findById(runId)
+                .map(r -> !CarrierScope.ofCarrier(r.getCarrierCompanyId(), props).isPlatform()).orElse(false);
+    }
+
+    private void solveAndPersist(long runId) {
+        Prepared prepared = tx.execute(s -> prepare(runId));
+        if (prepared == null) {
+            return;
+        }
+        tx.executeWithoutResult(s -> phase(runId, RunStatus.SOLVING, 50));
+        VrpModel.Solution solved = solveWithFloorCheck(prepared);
+        HosOutcome hos = applyHoursOfService(prepared, solved);
+        tx.executeWithoutResult(s -> persist(runId, prepared, hos));
     }
 
     private void phase(long runId, RunStatus status, int progress) {
@@ -280,7 +308,9 @@ public class PlanningRunWorker {
         }
         run.setMatrixSource(source);
         run.setProgress(45);
-        int timeLimitS = Math.min(params.timeLimitS(), props.planning().maxTimeLimitS());
+        int cap = CarrierScope.ofCarrier(carrier, props).isPlatform() ? props.planning().maxTimeLimitS()
+                : props.partner().timeLimitS();
+        int timeLimitS = Math.min(params.timeLimitS(), cap);
         VrpModel.Problem problem = new VrpModel.Problem(vrpVehicles, jobs, matrices, timeLimitS * 1000L,
                 props.planning().maxIterations());
         return new Prepared(carrier, date, pool, loads, fleet, typeByCode, depotByCode, points, matrices, source, problem,
@@ -632,7 +662,7 @@ public class PlanningRunWorker {
             trip.setId(UUID.randomUUID());
             CarrierScope scope = CarrierScope.ofCarrier(run.getCarrierCompanyId(), props);
             String prefix = CarrierNumbers.tripPrefix(scope);
-            trip.setNumber(String.format("%s-%04d", prefix, sequences.next(scope, prefix, 420)));
+            trip.setNumber(String.format("%s-%04d", prefix, sequences.next(scope, prefix, scope.isPlatform() ? 420 : 0)));
             trip.setCarrierCompanyId(run.getCarrierCompanyId());
             trip.setRunId(runId);
             trip.setTripDate(p.date());

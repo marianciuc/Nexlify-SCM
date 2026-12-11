@@ -78,6 +78,25 @@ class DocumentServiceTest {
     }
 
     @Test
+    void partnerNumbersStartAtZeroFloorPlatformKeeps300() {
+        service.setShipments(shipments);
+        when(shipments.findByTripId(trip.getId())).thenReturn(List.of());
+        UUID partner = UUID.randomUUID();
+        TripEn partnerTrip = new TripEn();
+        partnerTrip.setId(UUID.randomUUID());
+        partnerTrip.setNumber("TW-0001");
+        partnerTrip.setCarrierCompanyId(partner);
+        partnerTrip.setTripDate(LocalDate.of(2026, 12, 8));
+
+        service.issue(partnerTrip, DocumentKind.CMR, null, null, DocumentStatus.ISSUED);
+        service.issue(trip, DocumentKind.CMR, null, null, DocumentStatus.ISSUED);
+
+        verify(sequences).next(org.mockito.ArgumentMatchers.argThat(sc -> sc.carrierId().equals(partner)),
+                eq("CMR/2026/12"), eq(0L));
+        verify(sequences).next(org.mockito.ArgumentMatchers.argThat(sc -> sc.isPlatform()), eq("CMR/2026/11"), eq(300L));
+    }
+
+    @Test
     void tripDocumentNamesEverySellerAndBuyerOfTheTrip() {
         service.setShipments(shipments);
         when(shipments.findByTripId(trip.getId())).thenReturn(List.of(shipment("SH-2", SELLER_2, BUYER_1),

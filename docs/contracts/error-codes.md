@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 401 distinct codes, 910 throw sites, 12 generic (platform-commons) codes, 40 field-level `errors[].code` values.
+**Totals:** 403 distinct codes, 915 throw sites, 12 generic (platform-commons) codes, 40 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -301,7 +301,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 
-## 7. logistic (46 codes)
+## 7. logistic (48 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -310,7 +310,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `CONSTRAINT_VIOLATION` | 422 | `LogisticsProblemAdvice.constraint` — ProblemDetail | “{json.write(ex.getViolation())}” |
 | `CREW_RATES_INVALID` | 422 | `CrewRatesService.update` — ValidationException via LogisticsErrors.unprocessable | “{e.getMessage()}” |
 | `DEPOT_CODE_TAKEN` | 409 | `FleetService.saveDepot` — ConflictException via LogisticsErrors.conflict | “{code}” |
-| `DEPOT_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.depot()}” |
+| `DEPOT_UNKNOWN` | 422 | `FleetService.save`, `PlanningRunService.partnerDefaults` — ValidationException via LogisticsErrors.unprocessable | “{input.depot()}”; “Add a depot first” |
 | `DOCK_SLOT_INFEASIBLE` | 422 | `DockService.changeRequest` — ValidationException via LogisticsErrors.unprocessable | “Window not feasible for the trip; proposal {TimeSupport.hhmm(proposal)}–{TimeSupport.hhmm(proposal.plus(length))}” |
 | `DOCK_SLOT_LOCKED` | 409 | `DockService.changeRequest`, `DockService.confirm` — ConflictException via LogisticsErrors.conflict | “The plan for {slot.getSlotDate()} has been approved”; “Slot already in progress” |
 | `DRIVER_EVENT_UNKNOWN` | 422 | `DriverService.handle` — ValidationException via LogisticsErrors.unprocessable | “{event.type()}” |
@@ -322,13 +322,15 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `HU_UNKNOWN` | 422 | `DockService.scan` — ValidationException via LogisticsErrors.unprocessable | “Unknown handling unit {code} for trip {trip.getNumber()}” |
 | `HU_WRONG_STOP` | 422 | `DockService.scan` — ValidationException via LogisticsErrors.unprocessable | “Load later stops first: unit for stop {target.stop()}, next is stop {blocking.stop()}” |
 | `INVALID_COORDINATES` | 422 | `FleetService.coordinates` — ValidationException via LogisticsErrors.unprocessable | “{input.coordinates()}” |
-| `INVALID_PLATE` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{plate}” |
+| `INVALID_PLATE` | 422 | `FleetService.save` — ValidationException via LogisticsErrors.unprocessable | “{plate}” |
 | `LOAD_EXCEEDS_FLEET` | 422 | `SoloCostEstimator.estimate` — ValidationException | “No vehicle type can carry {load.weightKg()} kg / {load.floorUnits() / 10.0} pallets” |
 | `NOT_FOUND` | 404 | `CarrierGuard.load`, `LogisticsErrors.notFound` — NotFoundException | “{what} not found” |
 | `NO_DEPOT` | 422 | `SoloCostEstimator.estimate` — ValidationException | “The carrier has no depot” |
+| `PLANNING_POOL_TOO_LARGE` | 422 | `PlanningRunService.start` — ValidationException via LogisticsErrors.unprocessable | “{date.toString()}” |
 | `PLANNING_RUN_EXISTS` | 409 | `PlanningRunService.start` — ConflictException via LogisticsErrors.conflict | “{String.valueOf(open.get(0).getId())}” |
 | `PLANNING_RUN_NOT_PROPOSED` | 409 | `PlanningRunEn.requireProposed` — ConflictException via LogisticsErrors.conflict | “{status.name()}” |
-| `PLATE_TAKEN` | 409 | `FleetService.saveVehicle` — ConflictException via LogisticsErrors.conflict | “{plate}” |
+| `PLANNING_RUN_TOO_SOON` | 409 | `PlanningRunService.requireNotTooSoon` — ConflictException via LogisticsErrors.conflict | “Next planning run is allowed later” |
+| `PLATE_TAKEN` | 409 | `FleetService.save` — ConflictException via LogisticsErrors.conflict | “{plate}” |
 | `POD_ACCESS_DENIED` | 403 | `PodPhotoService.denied` — ForbiddenException | “Only the order parties, the carrier and the moderator see the PoD” |
 | `POD_PHOTO_EMPTY` | 422 | `PodPhotoService.validate` — ValidationException via LogisticsErrors.unprocessable | “Empty file” |
 | `POD_PHOTO_LIMIT_EXCEEDED` | 422 | `PodPhotoService.upload` — ValidationException via LogisticsErrors.unprocessable | “At most {props.maxPhotosPerStop()} photos per stop ({existing} stored)” |
@@ -348,9 +350,9 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRIP_NOT_ASSIGNABLE` | 409 | `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{trip.getStatus().name()}” |
 | `TRIP_NOT_CANCELLABLE` | 409 | `TripEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
 | `TRIP_NOT_STARTED` | 409 | `DriverService.requireStarted`, `PodPhotoService.upload` — ConflictException via LogisticsErrors.conflict | “{trip.getStatus().name()}”; “{trip.getNumber()}” |
-| `VEHICLE_ALREADY_ASSIGNED` | 409 | `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{json.write(Map.of(}plate{, plate,}date{, TimeSupport.dayMonth(trip.getTripDate()),}trip{, clash.getNumber()))}” |
-| `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
-| `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
+| `VEHICLE_ALREADY_ASSIGNED` | 409 | `FleetService.retire`, `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{json.write(Map.of(}plate{, v.getPlate(),}date{, TimeSupport.dayMonth(t.getTripDate()),}trip{, t.getNumber()))}”; “{json.write(Map.of(}plate{, plate,}date{, TimeSupport.dayMonth(trip.getTripDate()),}trip{, clash.getNumber()))}” |
+| `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.partnerDefaults`, `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Add a vehicle first”; “Select at least one vehicle class” |
+| `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.save` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
 ## 8. billing (80 codes)
 

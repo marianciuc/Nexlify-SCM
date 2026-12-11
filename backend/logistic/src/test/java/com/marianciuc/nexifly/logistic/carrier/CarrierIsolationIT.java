@@ -71,6 +71,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * objects, every endpoint of {@link IsolationCases} is called by each side. Real security chain, real PostgreSQL.
  */
 @AutoConfigureMockMvc
+// Isolation is not about the 2-minute partner run interval (PartnerPlanningLimitsIT): a fixture run must not block a start.
+@org.springframework.test.context.TestPropertySource(properties = "logistics.partner.min-run-interval=PT0S")
 class CarrierIsolationIT extends LogisticIntegrationTestBase {
 
     private static final AtomicInteger DAY = new AtomicInteger();

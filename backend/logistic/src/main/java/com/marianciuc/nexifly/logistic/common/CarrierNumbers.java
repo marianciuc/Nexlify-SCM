@@ -32,12 +32,12 @@ public class CarrierNumbers {
     /** {@code DST/2026/12/0087} for the platform, {@code DW/2026/12/0001} for a partner. */
     public String shipmentNumber(CarrierScope scope, LocalDate date) {
         String key = String.format("%s/%d/%02d", shipmentPrefix(scope), date.getYear(), date.getMonthValue());
-        return key + "/" + String.format("%04d", sequences.next(scope, key, PLATFORM_SHIPMENT_FLOOR));
+        return key + "/" + String.format("%04d", sequences.next(scope, key, scope.isPlatform() ? PLATFORM_SHIPMENT_FLOOR : 0));
     }
 
     /** {@code TR-0413} for the platform, {@code TW-0001} for a partner. */
     public String tripNumber(CarrierScope scope) {
         String prefix = tripPrefix(scope);
-        return prefix + "-" + String.format("%04d", sequences.next(scope, prefix, PLATFORM_TRIP_FLOOR));
+        return prefix + "-" + String.format("%04d", sequences.next(scope, prefix, scope.isPlatform() ? PLATFORM_TRIP_FLOOR : 0));
     }
 }

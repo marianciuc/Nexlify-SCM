@@ -336,7 +336,7 @@ public class ShipmentService {
 
     public String nextNumber(CarrierScope scope, LocalDate date) {
         String prefix = String.format("%s/%d/%02d", CarrierNumbers.shipmentPrefix(scope), date.getYear(), date.getMonthValue());
-        long serial = sequences.next(scope, prefix, 100);
+        long serial = sequences.next(scope, prefix, scope.isPlatform() ? 100 : 0);
         return prefix + "/" + String.format("%04d", serial);
     }
 
