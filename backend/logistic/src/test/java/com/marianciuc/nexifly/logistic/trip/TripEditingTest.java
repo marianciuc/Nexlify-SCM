@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.FleetAudit;
 import com.marianciuc.nexifly.logistic.TestTypes;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.domain.DepotEn;
@@ -53,8 +54,13 @@ class TripEditingTest {
     final DockSlotRepository dockSlots = mock(DockSlotRepository.class);
     final DepotRepository depots = mock(DepotRepository.class);
     final VehicleTypeRepository types = mock(VehicleTypeRepository.class);
-    final TripEditing editing = new TripEditing(trips, stopRepo, shipmentRepo, dockSlots, depots, types,
-            RoutingService.fallbackOnly(), json);
+    final TripEditing editing = withAudit(new TripEditing(trips, stopRepo, shipmentRepo, dockSlots, depots, types,
+            RoutingService.fallbackOnly(), json));
+
+    private static TripEditing withAudit(TripEditing created) {
+        created.setAudit(mock(FleetAudit.class));
+        return created;
+    }
 
     final VehicleTypeEn van = TestTypes.van();
     final TripEn trip = new TripEn();

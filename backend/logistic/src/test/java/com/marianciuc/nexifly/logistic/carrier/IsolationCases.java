@@ -91,6 +91,7 @@ final class IsolationCases {
         list("/planning/params", "");
         list("/planning/settings/crew-rates", "");
         list("/trips", "");
+        list("/audit", "");
 
         object("GET /vehicles/{id}", "/vehicles/{vehicle}", null);
         object("PUT /vehicles/{id}", "/vehicles/{vehicle}",

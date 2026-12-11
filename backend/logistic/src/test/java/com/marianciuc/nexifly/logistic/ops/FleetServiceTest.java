@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.FleetAudit;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.logistic.MutableClock;
 import com.marianciuc.nexifly.logistic.TestTypes;
@@ -61,8 +62,14 @@ class FleetServiceTest {
     final DepotRepository depotRepo = mock(DepotRepository.class);
     final TripRepository tripRepo = mock(TripRepository.class);
     final TripStopRepository stopRepo = mock(TripStopRepository.class);
-    final FleetService service = new FleetService(types, vehicleRepo, driverRepo, depotRepo, tripRepo, stopRepo,
-            new Gazetteer(), new Json(tools.jackson.databind.json.JsonMapper.builder().build()), new MutableClock(NOW));
+    final FleetAudit audit = mock(FleetAudit.class);
+    final FleetService service = withAudit(new FleetService(types, vehicleRepo, driverRepo, depotRepo, tripRepo, stopRepo,
+            new Gazetteer(), new Json(tools.jackson.databind.json.JsonMapper.builder().build()), new MutableClock(NOW)));
+
+    private FleetService withAudit(FleetService created) {
+        created.setAudit(audit);
+        return created;
+    }
 
     final VehicleTypeEn van = TestTypes.van();
     final VehicleTypeEn truck = TestTypes.truck();

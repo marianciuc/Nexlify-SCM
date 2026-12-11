@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 
 import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
+import com.marianciuc.nexifly.logistic.carrier.FleetAudit;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
@@ -139,6 +140,26 @@ public class PlanningRunService {
         this.partnerExecutor = partnerExecutor;
     }
 
+    private FleetAudit audit;
+
+    /** Setter-injected for the same reason. */
+    @Autowired
+    void setAudit(FleetAudit audit) {
+        this.audit = audit;
+    }
+
+    private static Map<String, Object> fields(Object... keyValues) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (int i = 0; i < keyValues.length; i += 2) {
+            m.put((String) keyValues[i], keyValues[i + 1]);
+        }
+        return m;
+    }
+
+    private static String runLabel(PlanningRunEn run) {
+        return "Run " + run.getId() + " · " + run.getDeliveryDate();
+    }
+
     private TransactionOperations transactions;
 
     /** Setter-injected for the same reason. */
@@ -248,6 +269,11 @@ public class PlanningRunService {
         return new PlanningDtos.PlanningParams(props.partner().timeLimitS(), depot, classes, true);
     }
 
+    private static Map<String, Object> paramFields(PlanningDtos.PlanningParams p) {
+        return fields("timeLimitS", p.timeLimitS(), "depot", p.depot(), "vehicleTypes", p.vehicleTypes(),
+                "includeBackhauls", p.includeBackhauls());
+    }
+
     private PlanningDtos.PlanningParams toDto(PlanningParamsEn p) {
         return new PlanningDtos.PlanningParams(p.getTimeLimitS(), p.getDepot(),
                 List.of(p.getVehicleTypes().split(",")), p.isIncludeBackhauls());
@@ -259,17 +285,21 @@ public class PlanningRunService {
         if (classes.isEmpty()) {
             throw LogisticsErrors.unprocessable("VEHICLE_TYPES_REQUIRED", "Select at least one vehicle class");
         }
-        PlanningParamsEn p = paramsRepo.findById(scope.carrierId()).orElseGet(() -> {
-            PlanningParamsEn n = new PlanningParamsEn();
-            n.setCarrierCompanyId(scope.carrierId());
-            return n;
-        });
+        PlanningParamsEn stored = paramsRepo.findById(scope.carrierId()).orElse(null);
+        PlanningDtos.PlanningParams was = stored != null ? toDto(stored) : scope.isPlatform()
+                ? new PlanningDtos.PlanningParams(props.planning().timeLimitS(), "SZC1+WAW1+POZ1+GDA1",
+                        List.of("SEMI", "TRUCK", "VAN"), true) : null;
+        PlanningParamsEn p = stored != null ? stored : new PlanningParamsEn();
+        p.setCarrierCompanyId(scope.carrierId());
         p.setTimeLimitS(input.timeLimitS());
         p.setDepot(input.depot());
         p.setVehicleTypes(String.join(",", classes));
         p.setIncludeBackhauls(input.includeBackhauls());
         paramsRepo.save(p);
-        return toDto(p);
+        PlanningDtos.PlanningParams saved = toDto(p);
+        audit.recordChanges(scope, "PARAMS_UPDATED", "PARAMS", "planning", "Planning parameters",
+                was == null ? null : paramFields(was), paramFields(saved));
+        return saved;
     }
 
     // ------------------------------------------------------------------------------------------- run lifecycle
@@ -311,6 +341,8 @@ public class PlanningRunService {
         run.setProgress(0);
         run.setCreatedAt(clock.instant());
         runs.save(run);
+        audit.record(scope, "RUN_REQUESTED", "RUN", String.valueOf(run.getId()), runLabel(run), null,
+                fields("deliveryDate", date.toString(), "trigger", trigger.name(), "shipments", (int) poolSize));
         long id = run.getId();
         Executor target = scope.isPlatform() || partnerExecutor == null ? executor : partnerExecutor;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -358,7 +390,12 @@ public class PlanningRunService {
     /** DLG-403: run → APPROVED, trips APPROVED, shipments PLANNED, dock slots + documents, events. */
     @Transactional
     public PlanningDtos.ApproveResult approve(CarrierScope scope, String runId) {
-        return approve(String.valueOf(find(scope, runId).getId()));
+        PlanningRunEn run = find(scope, runId);
+        PlanningDtos.ApproveResult result = approve(String.valueOf(run.getId()));
+        run.setDecidedByEmail(scope.actorEmail());
+        audit.record(scope, "RUN_APPROVED", "RUN", String.valueOf(run.getId()), runLabel(run),
+                fields("status", RunStatus.PROPOSED.name()), fields("status", RunStatus.APPROVED.name()));
+        return result;
     }
 
     /** The run is checked by the caller; signature recorded in the T-ARCH-01 freeze store. */
@@ -482,9 +519,13 @@ public class PlanningRunService {
         run.setRejectReason(reason);
         run.setRejectComment(comment);
         run.setDecidedAt(clock.instant());
+        run.setDecidedByEmail(scope.actorEmail());
         trips.findByRunIdOrderByRouteSlot(run.getId()).stream()
                 .filter(t -> t.getStatus() == TripStatus.DRAFT)
                 .forEach(t -> t.setStatus(TripStatus.CANCELLED));
+        audit.record(scope, "RUN_REJECTED", "RUN", String.valueOf(run.getId()), runLabel(run),
+                fields("status", RunStatus.PROPOSED.name()),
+                fields("status", RunStatus.REJECTED.name(), "rejectReason", reason, "rejectComment", comment));
         return views.run(run);
     }
 
@@ -532,6 +573,8 @@ public class PlanningRunService {
                     throw LogisticsErrors.conflict("VEHICLE_ALREADY_ASSIGNED", json.write(Map.of("plate", plate,
                             "date", TimeSupport.dayMonth(trip.getTripDate()), "trip", clash.getNumber())));
                 });
+        Map<String, Object> before = fields("plate", trip.getPlate(), "driver", trip.getDriverName());
+        boolean crewed = trip.getDriverId() != null;
         trip.setVehicleId(vehicle.getId());
         trip.setPlate(vehicle.getPlate());
         trip.setVehicleTypeCode(vehicle.getTypeCode());
@@ -543,6 +586,8 @@ public class PlanningRunService {
             trip.setDriverId(driver.getId());
             trip.setDriverName(driver.getName());
         }
+        audit.recordChanges(scope, crewed ? "TRIP_REASSIGNED" : "TRIP_ASSIGNED", "TRIP", trip.getNumber(),
+                trip.getNumber(), before, fields("plate", trip.getPlate(), "driver", trip.getDriverName()));
         return new PlanningDtos.AssignTripResult(trip.getNumber(), trip.getDriverName(), trip.getPlate());
     }
 
@@ -592,7 +637,12 @@ public class PlanningRunService {
     /** SCR-406.03: DRAFT/APPROVED → CANCELLED; shipments return to the pool, dock slots are cancelled. */
     @Transactional
     public PlanningDtos.Trip cancel(CarrierScope scope, String tripNumber) {
-        return cancel(trip(scope, tripNumber).getId().toString());
+        TripEn trip = trip(scope, tripNumber);
+        TripStatus was = trip.getStatus();
+        PlanningDtos.Trip result = cancel(trip.getId().toString());
+        audit.record(scope, "TRIP_CANCELLED", "TRIP", trip.getNumber(), trip.getNumber(), fields("status", was.name()),
+                fields("status", TripStatus.CANCELLED.name()));
+        return result;
     }
 
     /** The trip is checked by the caller; signature recorded in the T-ARCH-01 freeze store. */

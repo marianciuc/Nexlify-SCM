@@ -58,7 +58,7 @@ public final class PlanningDtos {
                               PlanningParams params, int shipmentsCount, List<PlanTrip> trips,
                               List<UnassignedShipment> unassigned, double soloCost, double naiveKm, double co2Kg,
                               double naiveCo2Kg, String rejectReason, String rejectComment, String error,
-                              Integer progress) {
+                              Integer progress, String requestedByEmail, String decidedByEmail) {
     }
 
     public record FleetVehicleOption(String plate, String type, String description, String busyTripId) {

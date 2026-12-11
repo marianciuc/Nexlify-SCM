@@ -73,7 +73,8 @@ public class PlanningViews {
                 json.read(run.getParams(), PlanningDtos.PlanningParams.class), run.getShipmentsCount(), planTrips,
                 unassigned == null ? List.of() : unassigned, money(run.getSoloCost()), round1(run.getNaiveKm()),
                 round1(run.getCo2Kg()), round1(run.getNaiveCo2Kg()), run.getRejectReason(), run.getRejectComment(),
-                run.getError(), run.getStatus().inProgress() ? run.getProgress() : null);
+                run.getError(), run.getStatus().inProgress() ? run.getProgress() : null, run.getRequestedByEmail(),
+                run.getDecidedByEmail());
     }
 
     public PlanningDtos.PlanTrip planTrip(TripEn t, List<TripStopEn> tripStops, Map<String, ShipmentEn> byId) {

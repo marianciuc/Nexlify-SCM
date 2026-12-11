@@ -4,12 +4,16 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
+import com.marianciuc.nexifly.logistic.carrier.FleetAudit;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.domain.CrewRatesEn;
 import com.marianciuc.nexifly.logistic.hos.CrewPlanner;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +36,22 @@ public class CrewRatesService {
         this.repo = repo;
         this.defaults = defaults;
         this.clock = clock;
+    }
+
+    private FleetAudit audit;
+
+    /** Setter-injected: the constructor signature is recorded in the T-ARCH-01 freeze store. */
+    @Autowired
+    void setAudit(FleetAudit audit) {
+        this.audit = audit;
+    }
+
+    private static Map<String, Object> fields(CrewPlanner.Rates r) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("overnightAllowance", r.overnightAllowance());
+        m.put("secondDriverPerHour", r.secondDriverPerHour());
+        m.put("overtimeFactor", r.overtimeFactor());
+        return m;
     }
 
     @Transactional(readOnly = true)
@@ -59,6 +79,7 @@ public class CrewRatesService {
         } catch (IllegalArgumentException e) {
             throw LogisticsErrors.unprocessable("CREW_RATES_INVALID", e.getMessage());
         }
+        CrewPlanner.Rates was = read(scope.carrierId()).rates();
         CrewRatesEn row = repo.findById(scope.carrierId()).orElseGet(() -> {
             CrewRatesEn n = new CrewRatesEn();
             n.setCarrierCompanyId(scope.carrierId());
@@ -69,7 +90,10 @@ public class CrewRatesService {
         row.setOvertimeFactor(rates.overtimeFactor().setScale(3, RoundingMode.HALF_UP));
         row.setUpdatedAt(clock.instant());
         repo.save(row);
-        return new View(new CrewPlanner.Rates(row.getOvernightAllowance(), row.getSecondDriverPerHour(),
-                row.getOvertimeFactor()), row.getUpdatedAt());
+        CrewPlanner.Rates saved = new CrewPlanner.Rates(row.getOvernightAllowance(), row.getSecondDriverPerHour(),
+                row.getOvertimeFactor());
+        audit.recordChanges(scope, "CREW_RATES_UPDATED", "CREW_RATES", "crew-rates", "Crew rates", fields(was),
+                fields(saved));
+        return new View(saved, row.getUpdatedAt());
     }
 }

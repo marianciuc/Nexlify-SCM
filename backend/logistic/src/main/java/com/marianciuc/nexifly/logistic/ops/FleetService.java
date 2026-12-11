@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -15,6 +16,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
+import com.marianciuc.nexifly.logistic.carrier.FleetAudit;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
@@ -36,6 +38,7 @@ import com.marianciuc.nexifly.logistic.domain.repo.VehicleTypeRepository;
 import com.marianciuc.nexifly.logistic.routing.Gazetteer;
 import com.marianciuc.nexifly.logistic.routing.GeoPoint;
 import com.marianciuc.nexifly.logistic.web.dto.OpsDtos;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,6 +73,28 @@ public class FleetService {
         this.gazetteer = gazetteer;
         this.json = json;
         this.clock = clock;
+    }
+
+    private FleetAudit audit;
+
+    /** Setter-injected: the constructor signature is recorded in the T-ARCH-01 freeze store. */
+    @Autowired
+    void setAudit(FleetAudit audit) {
+        this.audit = audit;
+    }
+
+    private static Map<String, Object> vehicleFields(String plate, String typeCode, String depot) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("plate", plate);
+        m.put("typeCode", typeCode);
+        m.put("depot", depot);
+        return m;
+    }
+
+    private static Map<String, Object> statusField(String status) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("status", status);
+        return m;
     }
 
     // ------------------------------------------------------------------------------------------- vehicle types
@@ -188,8 +213,11 @@ public class FleetService {
                     throw LogisticsErrors.conflict("VEHICLE_ALREADY_ASSIGNED", json.write(Map.of("plate", v.getPlate(),
                             "date", TimeSupport.dayMonth(t.getTripDate()), "trip", t.getNumber())));
                 });
+        VehicleStatus was = v.getStatus();
         v.setStatus(VehicleStatus.RETIRED);
         v.setRetiredAt(clock.instant());
+        audit.record(scope, "VEHICLE_RETIRED", "VEHICLE", v.getSlug(), v.getPlate(), statusField(was.name()),
+                statusField(VehicleStatus.RETIRED.name()));
         return fleetVehicle(v);
     }
 
@@ -209,6 +237,8 @@ public class FleetService {
                 .ifPresent(c -> {
                     throw LogisticsErrors.conflict("PLATE_TAKEN", plate);
                 });
+        Map<String, Object> before = previous.map(p -> vehicleFields(p.getPlate(), p.getTypeCode(), p.getDepotCode()))
+                .orElse(null);
         VehicleEn v = previous.orElseGet(() -> {
             VehicleEn n = new VehicleEn();
             n.setId(UUID.randomUUID());
@@ -224,6 +254,13 @@ public class FleetService {
         v.setTypeCode(type.getCode());
         v.setDepotCode(input.depot());
         vehicles.save(v);
+        Map<String, Object> after = vehicleFields(v.getPlate(), v.getTypeCode(), v.getDepotCode());
+        if (before == null) {
+            after.put("status", v.getStatus().name());
+            audit.record(scope, "VEHICLE_CREATED", "VEHICLE", v.getSlug(), v.getPlate(), null, after);
+        } else {
+            audit.recordChanges(scope, "VEHICLE_UPDATED", "VEHICLE", v.getSlug(), v.getPlate(), before, after);
+        }
         return fleetVehicle(v);
     }
 
@@ -296,6 +333,8 @@ public class FleetService {
         GeoPoint point = coordinates(input);
         DepotEn d = existingCode == null ? null : depots.findByCarrierCompanyIdAndCode(scope.carrierId(), existingCode)
                 .orElseThrow(() -> LogisticsErrors.notFound("Depot"));
+        Map<String, Object> before = d == null ? null : depotFields(d.getCode(), d.getName(), d.getAddress(), d.getLat(),
+                d.getLng());
         if (d == null) {
             d = new DepotEn();
             d.setId(UUID.randomUUID());
@@ -311,7 +350,19 @@ public class FleetService {
         d.setLat(point.lat());
         d.setLng(point.lng());
         depots.save(d);
+        audit.recordChanges(scope, "DEPOT_SAVED", "DEPOT", d.getCode(), d.getName(), before,
+                depotFields(d.getCode(), d.getName(), d.getAddress(), d.getLat(), d.getLng()));
         return new OpsDtos.Depot(d.getCode(), d.getName(), d.getAddress(), d.getLat(), d.getLng());
+    }
+
+    private static Map<String, Object> depotFields(String code, String name, String address, double lat, double lng) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("code", code);
+        m.put("name", name);
+        m.put("address", address);
+        m.put("lat", lat);
+        m.put("lng", lng);
+        return m;
     }
 
     private GeoPoint coordinates(OpsDtos.DepotInput input) {

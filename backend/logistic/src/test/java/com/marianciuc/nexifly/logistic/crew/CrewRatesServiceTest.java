@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.FleetAudit;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.logistic.carrier.CarrierKind;
 import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
@@ -40,6 +41,7 @@ class CrewRatesServiceTest {
         LogisticsProperties props = new LogisticsProperties(CARRIER, null, null, null, null, null);
         service = new CrewRatesService(repo, new CrewRatesProperties(null, null, null),
                 Clock.fixed(NOW, ZoneOffset.UTC));
+        service.setAudit(mock(FleetAudit.class));
         when(repo.findById(CARRIER)).thenReturn(Optional.empty());
     }
 

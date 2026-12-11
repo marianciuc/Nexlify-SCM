@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 
+import com.marianciuc.nexifly.logistic.carrier.FleetAudit;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.money.Money;
 import com.marianciuc.nexifly.logistic.MutableClock;
@@ -114,6 +115,7 @@ class PlanningRunServiceTest {
         PlanningViews views = new PlanningViews(trips, stops, shipments, types, vehicles, json);
         PlanningRunService created = new PlanningRunService(runs, paramsRepo, shipments, trips, stops, vehicles, types,
                 drivers, worker, views, editing, docks, documents, events, props, executor, jdbc, json, clock);
+        created.setAudit(mock(FleetAudit.class));
         created.setTransactions(org.springframework.transaction.support.TransactionOperations.withoutTransaction());
         return created;
     }
