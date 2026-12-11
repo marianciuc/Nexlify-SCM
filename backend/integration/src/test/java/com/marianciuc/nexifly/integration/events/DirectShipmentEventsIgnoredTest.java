@@ -40,8 +40,8 @@ class DirectShipmentEventsIgnoredTest {
              "buyerCompanyId":"22222222-2222-2222-2222-222222222222","sellerCompanyId":"%s","inFull":true}"""
             .formatted(PARTNER, PARTNER);
 
-    static final List<String> TYPES = List.of("ShipmentPlanned", "ShipmentPickedUp", "ShipmentDelivered",
-            "ShipmentDeliveryFailed", "ShipmentCancelled");
+    /** The only logistics event that maps to a public webhook (shipment.delivered). */
+    static final List<String> TYPES = List.of("ShipmentDelivered");
 
     static String envelope(String type, String payload) {
         return """

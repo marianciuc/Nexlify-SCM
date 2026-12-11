@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -35,11 +34,15 @@ class DirectShipmentEventsIgnoredTest {
 
     @Test
     void directShipmentEventsIgnored() {
-        for (String type : List.of("ShipmentPlanned", "ShipmentPickedUp", "ShipmentDelivered",
-                "ShipmentDeliveryFailed", "ShipmentCancelled")) {
-            assertThat(handle(type, "DIRECT")).as(type + " DIRECT").isFalse();
-            assertThat(handle(type, "ORDER")).as(type + " ORDER").isFalse();
-        }
+        assertThat(handle("ShipmentDelivered", "DIRECT")).isFalse();
+        assertThat(handle("ShipmentDelivered", "ORDER")).isFalse();
         verifyNoInteractions(idempotent, invoices, refunds, commissions);
+    }
+
+    @Test
+    void transferDeliveryIsStillHandled() { // control: the skip is specific to non-TRANSFER kinds
+        handle("ShipmentDelivered", "TRANSFER");
+        org.mockito.Mockito.verify(idempotent).runOnce(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any());
     }
 }

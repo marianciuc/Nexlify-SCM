@@ -110,6 +110,13 @@ class LogisticsEventPublisherTest {
     }
 
     @Test
+    void missingCarrierKeepsPlatformDefaultAndDoesNotThrow() {
+        UUID id = UUID.randomUUID();
+        publisher.publish("DockSlotChanged", "DockSlot", id, Map.of("slotId", "x"));
+        assertThat(capturedFor(CARRIER, "DockSlotChanged", "DockSlot", id)).doesNotContainKey("carrierKind");
+    }
+
+    @Test
     void envelopeTenantIsShipmentCarrier() {
         UUID orderId = UUID.randomUUID();
         ShipmentEn s = shipment(ShipmentKind.ORDER, orderId);

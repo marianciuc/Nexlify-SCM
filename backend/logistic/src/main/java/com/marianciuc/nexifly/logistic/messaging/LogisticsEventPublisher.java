@@ -12,6 +12,7 @@ import com.marianciuc.nexifly.logistic.config.LogisticsConfig;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
  * docs/contracts/events/logistics-commands.md). Order-related events use aggregate {@code Order}/orderId so that
  * Kafka keeps per-order ordering; the envelope tenant is the carrier (platform) company.
  */
+@Slf4j
 @Component
 public class LogisticsEventPublisher {
 
@@ -39,6 +41,10 @@ public class LogisticsEventPublisher {
      */
     public void publish(String eventType, String aggregateType, UUID aggregateId, Map<String, Object> payload) {
         UUID tenant = payload.get("carrierCompanyId") instanceof UUID id ? id : carrier;
+        if (!(payload.get("carrierCompanyId") instanceof UUID)) {
+            // Never throw here: it would roll back the business transaction. The platform default stays, loudly.
+            log.warn("Event {} published without carrierCompanyId: envelope tenant defaults to the platform", eventType);
+        }
         Map<String, Object> body = payload;
         if (payload.containsKey("carrierCompanyId")) {
             body = new LinkedHashMap<>(payload);

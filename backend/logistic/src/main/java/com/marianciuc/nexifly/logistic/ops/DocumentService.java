@@ -15,6 +15,7 @@ import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.TripStatus;
+import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
 import com.marianciuc.nexifly.logistic.domain.TransportDocumentEn;
 import com.marianciuc.nexifly.logistic.domain.TripEn;
@@ -112,10 +113,12 @@ public class DocumentService {
         if (shipments == null) {
             return List.of();
         }
+        // DIRECT shipments (a partner's own sales) are never recipients of the event: nobody is notified for them
         if (shipmentId != null) {
-            return shipments.findById(shipmentId).map(List::of).orElse(List.of());
+            return shipments.findById(shipmentId).filter(s -> s.getKind() != ShipmentKind.DIRECT).map(List::of)
+                    .orElse(List.of());
         }
-        return shipments.findByTripId(trip.getId()).stream().sorted(Comparator.comparing(ShipmentEn::getNumber,
+        return shipments.findByTripId(trip.getId()).stream().filter(s -> s.getKind() != ShipmentKind.DIRECT).sorted(Comparator.comparing(ShipmentEn::getNumber,
                 Comparator.nullsLast(Comparator.naturalOrder()))).toList();
     }
 

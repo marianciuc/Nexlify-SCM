@@ -48,6 +48,8 @@ class SavingsPlatformOnlyIT {
     JdbcTemplate jdbc;
     @Autowired
     LogisticsSavingsService savings;
+    @Autowired
+    com.marianciuc.nexifly.analytics.query.FactsDao facts;
 
     @BeforeEach
     void clean() {
@@ -82,6 +84,16 @@ class SavingsPlatformOnlyIT {
         assertThat(report.totals().runs()).isEqualTo(1);
         assertThat(report.runs()).extracting(LogisticsSavingsService.RunSavings::planningRunId).containsExactly("2001");
         assertThat(report.totals().savings()).isEqualByComparingTo("300.00");
+    }
+
+    @Test
+    void platformKpiRunsExcludePartnerRuns() { // feeds PlatformAnalyticsService fill / CO2 / km KPIs
+        listener.handle("logistics-events", run("2011", ",\"carrierCompanyId\":\"" + PLATFORM + "\",\"carrierKind\":\"PLATFORM\""));
+        listener.handle("logistics-events", run("2012", ",\"carrierCompanyId\":\"" + PARTNER + "\",\"carrierKind\":\"PARTNER\""));
+        listener.handle("logistics-events", run("2013", ""));
+
+        var rows = facts.planningRuns(java.time.LocalDate.of(2026, 11, 1), java.time.LocalDate.of(2026, 12, 1));
+        assertThat(rows).hasSize(2); // platform run and the pre-WS-6 run without carrier; the partner run is left out
     }
 
     @Test

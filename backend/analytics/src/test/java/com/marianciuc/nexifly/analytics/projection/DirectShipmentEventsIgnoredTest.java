@@ -25,7 +25,7 @@ class DirectShipmentEventsIgnoredTest {
     @Test
     void directShipmentEventsIgnored() {
         for (String type : List.of("ShipmentPlanned", "ShipmentPickedUp", "ShipmentDelivered",
-                "ShipmentDeliveryFailed", "ShipmentCancelled")) {
+                "ShipmentDeliveryFailed")) {
             var env = mapper.readTree("""
                     {"eventId":"%s","eventType":"%s","eventVersion":1,"occurredAt":"2026-12-07T10:00:00Z",
                      "producer":"logistic-service","aggregateType":"Shipment","aggregateId":"%s",

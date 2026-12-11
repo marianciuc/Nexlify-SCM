@@ -93,6 +93,33 @@ class DocumentServiceTest {
     }
 
     @Test
+    void directShipmentsAreNotRecipientsOfTripDocuments() {
+        service.setShipments(shipments);
+        ShipmentEn direct = shipment("SH-D", SELLER_2, BUYER_2);
+        direct.setKind(com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind.DIRECT);
+        ShipmentEn order = shipment("SH-O", SELLER_1, BUYER_1);
+        order.setKind(com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind.ORDER);
+        when(shipments.findByTripId(trip.getId())).thenReturn(List.of(direct, order));
+
+        service.issue(trip, DocumentKind.CMR, null, null, DocumentStatus.ISSUED);
+
+        assertThat(published()).containsEntry("sellerCompanyIds", List.of(SELLER_1))
+                .containsEntry("buyerCompanyIds", List.of(BUYER_1));
+    }
+
+    @Test
+    void pureDirectTripHasEmptyRecipientArrays() {
+        service.setShipments(shipments);
+        ShipmentEn direct = shipment("SH-D", SELLER_2, BUYER_2);
+        direct.setKind(com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind.DIRECT);
+        when(shipments.findById(direct.getId())).thenReturn(Optional.of(direct));
+
+        service.issue(trip, DocumentKind.POD, null, direct.getId(), DocumentStatus.ISSUED);
+
+        assertThat(published()).containsEntry("sellerCompanyIds", List.of()).containsEntry("buyerCompanyIds", List.of());
+    }
+
+    @Test
     void shipmentDocumentNamesItsShipmentOnly() {
         service.setShipments(shipments);
         ShipmentEn s = shipment("SH-9", SELLER_1, BUYER_2);

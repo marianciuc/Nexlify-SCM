@@ -78,6 +78,17 @@ class DirectShipmentEventsIgnoredTest {
     }
 
     @Test
+    void directShipmentIsNotRecordedAsTripParty() {
+        org.springframework.jdbc.core.JdbcTemplate jdbc = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        ShipmentPartiesService parties = new ShipmentPartiesService(jdbc, Clock.systemUTC());
+        var event = new com.marianciuc.nexifly.notification.routing.DomainEvent(UUID.randomUUID(), "logistics-events",
+                "ShipmentPlanned", PARTNER, JsonMapper.builder().build().readTree(
+                PAYLOAD.replace("\"orderId\":null", "\"orderId\":null,\"tripId\":\"" + UUID.randomUUID() + "\"")));
+        parties.record(event);
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void liveFanoutNeitherThrowsNorPushes() {
         NotificationRepository notifications = mock(NotificationRepository.class);

@@ -136,6 +136,7 @@ public class DockService {
         payload.put("date", first.getSlotDate().toString());
         payload.put("confirmBy", confirmBy(first.getSlotDate()).toString());
         payload.put("reminder", reminder);
+        payload.put("carrierCompanyId", first.getCarrierCompanyId());
         payload.put("slots", list.stream().map(s -> Map.of("slotId", s.getId(), "dock", s.getDock(),
                 "start", s.getStartAt().toString(), "end", s.getEndAt().toString(),
                 "tripNumber", trip == null ? "" : trip.getNumber())).toList());
@@ -379,6 +380,7 @@ public class DockService {
         payload.put("requestedStart", start.toString());
         payload.put("requestedEnd", end.toString());
         payload.put("reason", input.reason());
+        payload.put("carrierCompanyId", slot.getCarrierCompanyId());
         events.publish("DockSlotChanged", "DockSlot", slot.getId(), payload);
         return today();
     }
