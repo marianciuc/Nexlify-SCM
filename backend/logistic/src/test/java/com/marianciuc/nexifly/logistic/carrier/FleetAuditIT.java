@@ -143,7 +143,10 @@ class FleetAuditIT extends LogisticIntegrationTestBase {
             assertThat(row.get("id").asText()).isNotBlank();
         }
         JsonNode created = rows.get(2);
-        assertThat(created.get("entityId").asText()).isEqualTo(slug);
+        String vehicleId = vehicles.findByCarrierCompanyIdAndPlate(f.company(), renamed).orElseThrow().getId().toString();
+        for (JsonNode row : rows) {
+            assertThat(row.get("entityId").asText()).isEqualTo(vehicleId);
+        }
         assertThat(created.get("entityLabel").asText()).isEqualTo(plate);
         assertThat(created.get("before").isNull()).isTrue();
         assertThat(fieldNames(created.get("after"))).containsExactly("plate", "typeCode", "depot", "status");
@@ -161,7 +164,62 @@ class FleetAuditIT extends LogisticIntegrationTestBase {
         JsonNode depots = history(f, "?entityType=DEPOT");
         assertThat(depots).hasSize(1);
         assertThat(depots.get(0).get("action").asText()).isEqualTo("DEPOT_SAVED");
-        assertThat(depots.get(0).get("entityId").asText()).isEqualTo(depot);
+        assertThat(depots.get(0).get("entityId").asText()).isEqualTo(depotId(f.company(), depot));
+    }
+
+    private String depotId(UUID carrier, String code) {
+        return jdbc.queryForObject("SELECT id::text FROM depots WHERE carrier_company_id = ? AND code = ?", String.class,
+                carrier, code);
+    }
+
+    @Test
+    @DisplayName("historySurvivesRenameAndResolvesSlugCodeOrUuid")
+    void historySurvivesRename() throws Exception {
+        Fleet f = partner("flm@partner.test");
+        Fleet other = partner("other@partner.test");
+        String depot = depot(f);
+        String otherDepot = depot(other);
+        String plate = "KR " + f.tag().substring(0, 4);
+        String renamed = "KR " + f.tag().substring(0, 3) + "Z";
+        ok(call(f, HttpMethod.POST, "/vehicles", vehicleBody(plate, depot)));
+        ok(call(f, HttpMethod.PUT, "/vehicles/" + VehicleEn.slugOf(plate), vehicleBody(renamed, depot)));
+        String uuid = vehicles.findByCarrierCompanyIdAndPlate(f.company(), renamed).orElseThrow().getId().toString();
+
+        assertThat(actions(history(f, "?entityType=VEHICLE&entityId=" + VehicleEn.slugOf(renamed))))
+                .containsExactly("VEHICLE_UPDATED", "VEHICLE_CREATED");
+        assertThat(actions(history(f, "?entityType=VEHICLE&entityId=" + uuid))).hasSize(2);
+        assertThat(history(f, "?entityType=VEHICLE&entityId=" + VehicleEn.slugOf(plate))).isEmpty();
+
+        // depot: rename changes the code, the history stays under the row
+        String newName = depot + "X · Baza";
+        ok(call(f, HttpMethod.PUT, "/depots/" + depot, "{\"name\":\"" + newName + "\",\"address\":\"ul. Testowa 1\","
+                + "\"coordinates\":\"50.06, 19.94\"}"));
+        assertThat(actions(history(f, "?entityType=DEPOT&entityId=" + depot + "X"))).containsExactly("DEPOT_SAVED", "DEPOT_SAVED");
+        assertThat(actions(history(f, "?entityType=DEPOT&entityId=" + depotId(f.company(), depot + "X")))).hasSize(2);
+
+        // foreign slug, code and UUID give an empty list
+        assertThat(history(other, "?entityType=VEHICLE&entityId=" + VehicleEn.slugOf(renamed))).isEmpty();
+        assertThat(history(other, "?entityType=VEHICLE&entityId=" + uuid)).isEmpty();
+        assertThat(history(other, "?entityType=DEPOT&entityId=" + depot + "X")).isEmpty();
+        assertThat(history(f, "?entityType=DEPOT&entityId=" + otherDepot)).isEmpty();
+        assertThat(history(f, "?entityId=" + depotId(other.company(), otherDepot))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("scopeWithoutEmailStillAudits")
+    void scopeWithoutEmailStillAudits() {
+        UUID carrier = UUID.randomUUID();
+        UUID actor = UUID.randomUUID();
+        CarrierScope noEmail = new CarrierScope(carrier, CarrierKind.PARTNER, actor, null);
+        CarrierScope blank = new CarrierScope(carrier, CarrierKind.PARTNER, actor, " ");
+        CarrierScope nobody = new CarrierScope(carrier, CarrierKind.PARTNER, null, " ");
+        tx.executeWithoutResult(st -> {
+            audit.record(noEmail, "DEPOT_SAVED", "DEPOT", "1", "a", null, java.util.Map.of("name", "a"));
+            audit.record(blank, "DEPOT_SAVED", "DEPOT", "2", "b", null, java.util.Map.of("name", "b"));
+            audit.record(nobody, "DEPOT_SAVED", "DEPOT", "3", "c", null, java.util.Map.of("name", "c"));
+        });
+        assertThat(jdbc.queryForList("SELECT actor_email FROM fleet_audit WHERE carrier_company_id = ? ORDER BY entity_id",
+                String.class, carrier)).containsExactly(actor.toString(), actor.toString(), "unknown");
     }
 
     @Test
@@ -332,12 +390,12 @@ class FleetAuditIT extends LogisticIntegrationTestBase {
         ok(call(platform, HttpMethod.POST, "/vehicles", vehicleBody(platformPlate, platformDepot)));
 
         String mine = history(partner, "").toString();
-        assertThat(mine).contains(VehicleEn.slugOf(partnerPlate)).contains(partnerDepot)
-                .doesNotContain(VehicleEn.slugOf(platformPlate)).doesNotContain(platformDepot)
+        assertThat(mine).contains(partnerPlate).contains(partnerDepot)
+                .doesNotContain(platformPlate).doesNotContain(platformDepot)
                 .doesNotContain("planner@nexlify.test");
         String platformRows = history(platform, "?limit=200").toString();
-        assertThat(platformRows).contains(VehicleEn.slugOf(platformPlate)).contains(platformDepot)
-                .doesNotContain(VehicleEn.slugOf(partnerPlate)).doesNotContain(partnerDepot)
+        assertThat(platformRows).contains(platformPlate).contains(platformDepot)
+                .doesNotContain(partnerPlate).doesNotContain(partnerDepot)
                 .doesNotContain("flm@partner.test");
 
         // another carrier's entity id is an empty list, exactly like an id nobody has

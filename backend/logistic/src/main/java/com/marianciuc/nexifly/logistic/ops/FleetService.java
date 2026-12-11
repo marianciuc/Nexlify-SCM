@@ -216,7 +216,7 @@ public class FleetService {
         VehicleStatus was = v.getStatus();
         v.setStatus(VehicleStatus.RETIRED);
         v.setRetiredAt(clock.instant());
-        audit.record(scope, "VEHICLE_RETIRED", "VEHICLE", v.getSlug(), v.getPlate(), statusField(was.name()),
+        audit.record(scope, "VEHICLE_RETIRED", "VEHICLE", v.getId().toString(), v.getPlate(), statusField(was.name()),
                 statusField(VehicleStatus.RETIRED.name()));
         return fleetVehicle(v);
     }
@@ -257,9 +257,9 @@ public class FleetService {
         Map<String, Object> after = vehicleFields(v.getPlate(), v.getTypeCode(), v.getDepotCode());
         if (before == null) {
             after.put("status", v.getStatus().name());
-            audit.record(scope, "VEHICLE_CREATED", "VEHICLE", v.getSlug(), v.getPlate(), null, after);
+            audit.record(scope, "VEHICLE_CREATED", "VEHICLE", v.getId().toString(), v.getPlate(), null, after);
         } else {
-            audit.recordChanges(scope, "VEHICLE_UPDATED", "VEHICLE", v.getSlug(), v.getPlate(), before, after);
+            audit.recordChanges(scope, "VEHICLE_UPDATED", "VEHICLE", v.getId().toString(), v.getPlate(), before, after);
         }
         return fleetVehicle(v);
     }
@@ -350,7 +350,7 @@ public class FleetService {
         d.setLat(point.lat());
         d.setLng(point.lng());
         depots.save(d);
-        audit.recordChanges(scope, "DEPOT_SAVED", "DEPOT", d.getCode(), d.getName(), before,
+        audit.recordChanges(scope, "DEPOT_SAVED", "DEPOT", d.getId().toString(), d.getName(), before,
                 depotFields(d.getCode(), d.getName(), d.getAddress(), d.getLat(), d.getLng()));
         return new OpsDtos.Depot(d.getCode(), d.getName(), d.getAddress(), d.getLat(), d.getLng());
     }

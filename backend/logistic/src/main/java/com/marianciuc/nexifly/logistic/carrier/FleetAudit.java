@@ -55,7 +55,12 @@ public class FleetAudit {
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(CarrierScope scope, String action, String entityType, String entityId, String entityLabel,
                        Object before, Object after) {
-        insert(scope.carrierId(), scope.actorId(), scope.actorEmail(), action, entityType, entityId, entityLabel,
+        String email = scope.actorEmail();
+        if (email == null || email.isBlank() || (CarrierScope.SYSTEM_ACTOR.equals(email) && scope.actorId() != null)) {
+            // A token without an e-mail claim must not fail the change: the user id identifies the actor.
+            email = scope.actorId() != null ? scope.actorId().toString() : "unknown";
+        }
+        insert(scope.carrierId(), scope.actorId(), email, action, entityType, entityId, entityLabel,
                 before, after);
     }
 
@@ -137,8 +142,10 @@ public class FleetAudit {
             args.add(entityType);
         }
         if (!blank(entityId)) {
-            sql.append(" AND entity_id = ?");
-            args.add(entityId);
+            List<String> ids = entityIds(scope, entityType, entityId.trim());
+            sql.append(" AND entity_id IN (").append(String.join(",", java.util.Collections.nCopies(ids.size(), "?")))
+                    .append(")");
+            args.addAll(ids);
         }
         if (!blank(actor)) {
             sql.append(" AND lower(actor_email) = lower(?)");
@@ -159,6 +166,22 @@ public class FleetAudit {
                 rs.getString("actor_email"), rs.getString("action"), rs.getString("entity_type"),
                 rs.getString("entity_id"), rs.getString("entity_label"), fields(rs.getString("before")),
                 fields(rs.getString("after"))), args.toArray());
+    }
+
+    /**
+     * Vehicles, drivers and depots are logged under their row UUID (survives a rename). The filter takes that UUID or the
+     * current slug / depot code, resolved within the caller's carrier; other values (trip numbers, run ids) match as is.
+     */
+    private List<String> entityIds(CarrierScope scope, String entityType, String value) {
+        List<String> ids = new ArrayList<>(List.of(value));
+        String[][] tables = {{"VEHICLE", "vehicles", "slug"}, {"DRIVER", "drivers", "slug"}, {"DEPOT", "depots", "code"}};
+        for (String[] t : tables) {
+            if (blank(entityType) || t[0].equals(entityType)) {
+                ids.addAll(jdbc.queryForList("SELECT id::text FROM " + t[1] + " WHERE carrier_company_id = ? AND (id::text = ? OR "
+                        + t[2] + " = ?)", String.class, scope.carrierId(), value, value));
+            }
+        }
+        return ids;
     }
 
     private Map<String, Object> fields(String json) {
