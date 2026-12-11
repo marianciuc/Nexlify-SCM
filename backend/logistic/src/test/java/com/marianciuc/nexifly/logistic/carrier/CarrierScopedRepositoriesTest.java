@@ -50,8 +50,6 @@ class CarrierScopedRepositoriesTest {
             Map.entry("TransportDocumentRepository.findByTripIdOrderByCreatedAt", "children of a trip loaded through a scoped lookup"),
             Map.entry("TransportDocumentRepository.findByTripIdInOrderByCreatedAt", "children of trips loaded through a scoped lookup"),
             Map.entry("TransportDocumentRepository.findByTripIdAndKind", "children of a trip loaded through a scoped lookup"),
-            Map.entry("DockSlotRepository.findByWarehouseOwnerIdAndSlotDateOrderByStartAt",
-                    "the warehouse owner (token tenant) sees the slots of its own warehouse whichever carrier loads there"),
             Map.entry("DockSlotRepository.findByWarehouseOwnerIdAndSlotDateGreaterThanEqualOrderBySlotDateAscStartAtAsc",
                     "the warehouse owner (token tenant) sees the slots of its own warehouse whichever carrier loads there"),
             Map.entry("DockSlotRepository.findByTripId", "children of a trip loaded through a scoped lookup"));

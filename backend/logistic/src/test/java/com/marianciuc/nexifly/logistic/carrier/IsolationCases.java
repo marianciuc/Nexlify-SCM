@@ -1,0 +1,145 @@
+package com.marianciuc.nexifly.logistic.carrier;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * How every logistic endpoint keeps the carriers apart (WS-6). {@code CarrierIsolationIT} fails for a mapping that is
+ * not listed here, so a new endpoint has to state its isolation rule; most rules are then exercised from this table.
+ *
+ * <p>Placeholders of a template ({@code {vehicle}}, {@code {trip}}…) are keys of the addressed carrier's fixture;
+ * {@code {own*}} are keys of the caller's own one.
+ */
+final class IsolationCases {
+
+    enum Case {
+        /** Reads without a key: only rows of the caller's carrier. */
+        OWN_LIST,
+        /** Reads and writes by key: a foreign key answers exactly like one that does not exist. */
+        OWN_OBJECT,
+        /** Writes without a key: change rows of the caller's carrier only. */
+        OWN_WRITE,
+        /** Functions of the platform carrier: 403 {@code FLEET_ACCESS_DENIED} for a partner. */
+        PLATFORM_ONLY,
+        /** Service-to-service endpoints. */
+        SYSTEM_INTERNAL,
+        /** Driver app: the trips of the caller's own profile. */
+        DRIVER_OWN,
+        /** Proof of delivery: §5.15, 403 {@code POD_ACCESS_DENIED}. */
+        POD_RULES,
+        /** Order side: parties and carrier of the shipment, 404 otherwise. */
+        ORDER_PARTY,
+        /** Nothing carrier-owned in the answer. */
+        PUBLIC_GEO
+    }
+
+    /** @param path request path (and query) template; {@code null}: the rule has its own test */
+    record Row(Case kind, String path, String body) {
+    }
+
+    private static final String L = "/api/v1/logistics";
+    private static final Map<String, Row> ROWS = new LinkedHashMap<>();
+
+    private IsolationCases() {
+    }
+
+    static Map<String, Row> all() {
+        return ROWS;
+    }
+
+    private static void row(Case kind, String mapping, String path, String body) {
+        int space = mapping.indexOf(' ');
+        if (ROWS.put(mapping.substring(0, space + 1) + L + mapping.substring(space + 1),
+                new Row(kind, path == null ? null : L + path, body)) != null) {
+            throw new IllegalStateException("Listed twice: " + mapping);
+        }
+    }
+
+    private static void list(String path, String query) {
+        row(Case.OWN_LIST, "GET " + path, path + query, null);
+    }
+
+    private static void object(String mapping, String path, String body) {
+        row(Case.OWN_OBJECT, mapping, path, body);
+    }
+
+    private static void write(String mapping, String body) {
+        row(Case.OWN_WRITE, mapping, mapping.substring(mapping.indexOf(' ') + 1), body);
+    }
+
+    private static void platform(String mapping, String path, String body) {
+        row(Case.PLATFORM_ONLY, mapping, path, body);
+    }
+
+    static {
+        list("/scope", "");
+        list("/reports", "?month={month}");
+        list("/pool", "");
+        list("/vehicles/live", "");
+        list("/vehicles", "");
+        list("/drivers", "");
+        list("/depots", "");
+        list("/documents", "");
+        list("/planning/pool", "?date={date}");
+        list("/planning/runs", "");
+        list("/planning/fleet", "?date={date}");
+        list("/planning/params", "");
+        list("/planning/settings/crew-rates", "");
+        list("/trips", "");
+
+        object("GET /vehicles/{id}", "/vehicles/{vehicle}", null);
+        object("PUT /vehicles/{id}", "/vehicles/{vehicle}",
+                "{\"plate\":\"ZZ 9ZZ9\",\"typeCode\":\"VAN_3_5T\",\"depot\":\"{ownDepot}\"}");
+        object("POST /vehicles/{slug}/retire", "/vehicles/{vehicle}/retire", null);
+        object("PUT /depots/{code}", "/depots/{depot}",
+                "{\"name\":\"{newDepot} · Nowa\",\"address\":\"ul. Nowa 1\",\"coordinates\":\"53.4, 14.5\"}");
+        object("GET /trips/{tripId}", "/trips/{trip}", null);
+        object("GET /trips/{tripId}/documents", "/trips/{trip}/documents", null);
+        object("POST /trips/{tripId}/assignment", "/trips/{trip}/assignment", "{\"plate\":\"{ownPlate}\"}");
+        object("POST /trips/{tripId}/cancel", "/trips/{trip}/cancel", null);
+        object("GET /planning/runs/{runId}", "/planning/runs/{run}", null);
+        object("POST /planning/runs/{runId}/approve", "/planning/runs/{run}/approve", null);
+        object("POST /planning/runs/{runId}/reject", "/planning/runs/{run}/reject", "{\"reason\":\"OTHER\"}");
+        object("POST /planning/runs/{runId}/trips/{tripId}/reorder", "/planning/runs/{run}/trips/{draft}/reorder",
+                "{\"index\":0,\"direction\":\"down\"}");
+
+        write("POST /vehicles", "{\"plate\":\"{newPlate}\",\"typeCode\":\"VAN_3_5T\",\"depot\":\"{ownDepot}\"}");
+        write("POST /depots", "{\"name\":\"{newDepot} · Nowa\",\"address\":\"ul. Nowa 1\",\"coordinates\":\"53.4, 14.5\"}");
+        write("POST /planning/runs", "{\"date\":\"{date}\"}");
+        write("PUT /planning/params", "{\"timeLimitS\":5,\"depot\":\"{ownDepot}\",\"vehicleTypes\":[\"VAN\"],"
+                + "\"includeBackhauls\":true}");
+        write("PUT /planning/settings/crew-rates",
+                "{\"overnightAllowance\":181,\"secondDriverPerHour\":46,\"overtimeFactor\":1.6}");
+
+        platform("GET /pool/transfers", "/pool/transfers", null);
+        platform("PUT /vehicle-types/{code}", "/vehicle-types/VAN_3_5T", "{\"code\":\"VAN_3_5T\",\"label\":\"Van\","
+                + "\"payloadKg\":1000,\"pallets\":8,\"ldm\":4.2,\"profile\":\"car\",\"ratePerKm\":2,\"ratePerHour\":50,"
+                + "\"co2PerKm\":0.2,\"sealRequired\":false}");
+        platform("POST /drivers/invitations", "/drivers/invitations",
+                "{\"name\":\"Anna\",\"phone\":\"600\",\"email\":\"anna@partner.test\"}");
+        platform("GET /dock-board", "/dock-board", null);
+        platform("POST /dock-board/remind", "/dock-board/remind", null);
+        platform("GET /shipments/at-risk", "/shipments/at-risk", null);
+        platform("POST /shipments/{id}/at-risk-actions", "/shipments/{shipment}/at-risk-actions",
+                "{\"action\":\"NOTIFY\"}");
+        platform("GET /planning/settings", "/planning/settings", null);
+
+        row(Case.DRIVER_OWN, "GET /driver/trip/today", null, null);
+        row(Case.DRIVER_OWN, "POST /driver/trips/{tripId}/events", null, null);
+        row(Case.DRIVER_OWN, "POST /driver/events", null, null);
+        row(Case.DRIVER_OWN, "POST /driver/positions", null, null);
+        row(Case.DRIVER_OWN, "POST /driver/stops/{stopId}/pod/photos", null, null);
+
+        row(Case.POD_RULES, "GET /stops/{stopId}/pod/photos", "/stops/{stop}/pod/photos", null);
+        row(Case.POD_RULES, "GET /orders/{orderId}/pod/photos", "/orders/{order}/pod/photos", null);
+        row(Case.POD_RULES, "GET /pod/photos/{photoId}", "/pod/photos/{photo}", null);
+
+        row(Case.ORDER_PARTY, "GET /shipments", null, null);
+        row(Case.ORDER_PARTY, "GET /shipments/{orderId}/tracking", null, null);
+        row(Case.ORDER_PARTY, "POST /shipments/{shipmentId}/ready", null, null);
+        row(Case.ORDER_PARTY, "POST /orders/{orderId}/ready", null, null);
+
+        row(Case.PUBLIC_GEO, "GET /vehicle-types", null, null);
+        row(Case.PUBLIC_GEO, "POST /quotes", null, null);
+    }
+}

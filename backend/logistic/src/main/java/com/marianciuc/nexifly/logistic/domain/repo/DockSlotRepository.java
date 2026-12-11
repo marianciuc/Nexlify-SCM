@@ -10,8 +10,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface DockSlotRepository extends JpaRepository<DockSlotEn, UUID> {
     List<DockSlotEn> findByCarrierCompanyIdAndSlotDateOrderByStartAt(UUID carrier, LocalDate date);
 
-    List<DockSlotEn> findByWarehouseOwnerIdAndSlotDateOrderByStartAt(UUID owner, LocalDate date);
-
     List<DockSlotEn> findByWarehouseOwnerIdAndSlotDateGreaterThanEqualOrderBySlotDateAscStartAtAsc(UUID owner,
                                                                                                    LocalDate from);
 
