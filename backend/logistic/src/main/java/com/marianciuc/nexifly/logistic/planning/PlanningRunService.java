@@ -60,6 +60,7 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -124,6 +125,14 @@ public class PlanningRunService {
     @Autowired
     void setDepots(DepotRepository depots) {
         this.depots = depots;
+    }
+
+    private TransactionOperations transactions;
+
+    /** Setter-injected for the same reason. */
+    @Autowired
+    void setTransactions(TransactionOperations transactions) {
+        this.transactions = transactions;
     }
 
     // ------------------------------------------------------------------------------------------- queries
@@ -271,7 +280,9 @@ public class PlanningRunService {
             return;
         }
         try {
-            start(CarrierScope.platformSystem(props), TimeSupport.nextWorkday(TimeSupport.today(clock)), RunTrigger.SCHEDULED);
+            // start() is called on this, past the proxy: without a transaction the worker would never be handed the run.
+            transactions.executeWithoutResult(tx -> start(CarrierScope.platformSystem(props),
+                    TimeSupport.nextWorkday(TimeSupport.today(clock)), RunTrigger.SCHEDULED));
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(getClass()).info("Scheduled planning run skipped: {}", e.getMessage());
         }

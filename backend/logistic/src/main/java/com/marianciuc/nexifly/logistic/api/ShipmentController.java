@@ -2,11 +2,14 @@ package com.marianciuc.nexifly.logistic.api;
 
 import com.marianciuc.nexifly.logistic.common.Roles;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
 import com.marianciuc.nexifly.logistic.ops.QuoteService;
 import com.marianciuc.nexifly.logistic.ops.TrackingService;
@@ -27,14 +30,19 @@ import tools.jackson.databind.JsonNode;
 @RequestMapping("/api/v1/logistics")
 public class ShipmentController {
 
+    private static final Set<String> INTERNAL_COST = Set.of("costSolo", "tariff", "margin", "consolidationDiscount");
+
     private final TrackingService tracking;
     private final QuoteService quotes;
     private final OrderShipments orderShipments;
+    private final CarrierScopeResolver scopes;
 
-    public ShipmentController(TrackingService tracking, QuoteService quotes, OrderShipments orderShipments) {
+    public ShipmentController(TrackingService tracking, QuoteService quotes, OrderShipments orderShipments,
+                              CarrierScopeResolver scopes) {
         this.tracking = tracking;
         this.quotes = quotes;
         this.orderShipments = orderShipments;
+        this.scopes = scopes;
     }
 
     /** Buyer/seller tracking keyed by orderId (`orders/purchase-queries.ts#useShipmentTrackingQuery`). */
@@ -44,11 +52,23 @@ public class ShipmentController {
         return tracking.tracking(orderId);
     }
 
-    /** Synchronous checkout quote for the orders service (vault 21 §7). */
+    /**
+     * Synchronous checkout quote for the orders and rfq services (vault 21 §7), which call it with the user's token. The
+     * platform's cost split and tariff parameters are for its own logistics staff; {@code soloCostNet} stays (orders
+     * ranks warehouses by it).
+     */
     @PostMapping("/quotes")
     @PreAuthorize("isAuthenticated()")
     public Map<String, Object> quote(@RequestBody JsonNode body) {
-        return quotes.quote(body);
+        Map<String, Object> quote = quotes.quote(body);
+        if (scopes.isPlatformStaff() || !(quote.get("breakdown") instanceof Map<?, ?> breakdown)) {
+            return quote;
+        }
+        Map<String, Object> open = new LinkedHashMap<>(quote);
+        Map<Object, Object> visible = new LinkedHashMap<>(breakdown);
+        visible.keySet().removeAll(INTERNAL_COST);
+        open.put("breakdown", visible);
+        return open;
     }
 
     /** Shipments of an order for its parties (status projection). */

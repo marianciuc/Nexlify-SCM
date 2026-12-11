@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.logistic.trip;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -168,9 +169,12 @@ public class DriverService {
                 // not a UUID
             }
         }
-        return trip.filter(t -> driver.getId().equals(t.getDriverId())
-                        && driver.getCarrierCompanyId().equals(t.getCarrierCompanyId()) && DRIVER_VISIBLE.contains(t.getStatus()))
-                .orElseThrow(() -> LogisticsErrors.notFound("Trip"));
+        return trip.filter(t -> visibleTo(driver, t)).orElseThrow(() -> LogisticsErrors.notFound("Trip"));
+    }
+
+    private static boolean visibleTo(DriverEn driver, TripEn t) {
+        return driver.getId().equals(t.getDriverId())
+                && driver.getCarrierCompanyId().equals(t.getCarrierCompanyId()) && DRIVER_VISIBLE.contains(t.getStatus());
     }
 
     // ------------------------------------------------------------------------------------------- queries
@@ -186,8 +190,9 @@ public class DriverService {
     @Transactional
     public DriverDtos.DriverEventResult handle(CarrierScope scope, String email, String tripRef, DriverEvent event) {
         DriverEn driver = currentDriver(scope, email);
-        TripEn trip = ownTrip(driver, tripRef != null ? tripRef : event.tripId());
-        Optional<DriverActionEn> done = actions.findById(event.id());
+        TripEn trip = tripOf(driver, tripRef != null ? tripRef : event.tripId(), event.id());
+        String actionId = actionId(trip, event.id());
+        Optional<DriverActionEn> done = actions.findById(actionId);
         if (done.isPresent()) {
             DriverScanResult scan = json.read(done.get().getResult(), DriverScanResult.class);
             return new DriverDtos.DriverEventResult(view(trip), scan);
@@ -210,7 +215,7 @@ public class DriverService {
             default -> throw LogisticsErrors.unprocessable("DRIVER_EVENT_UNKNOWN", event.type());
         };
         DriverActionEn action = new DriverActionEn();
-        action.setActionId(event.id());
+        action.setActionId(actionId);
         action.setTripId(trip.getId());
         action.setType(event.type());
         action.setResult(scan == null ? null : json.write(scan));
@@ -218,6 +223,31 @@ public class DriverService {
         actions.save(action);
         stops.flush();
         return new DriverDtos.DriverEventResult(view(trip), scan);
+    }
+
+    /** The trip of an event; without a reference a replay stays on the driver's trip that first took the event. */
+    private TripEn tripOf(DriverEn driver, String tripRef, String eventId) {
+        if (tripRef == null || tripRef.isBlank()) {
+            Optional<TripEn> first = actions.findById(eventId).flatMap(a -> trips.findById(a.getTripId()))
+                    .filter(t -> visibleTo(driver, t));
+            if (first.isPresent()) {
+                return first.get();
+            }
+        }
+        return ownTrip(driver, tripRef);
+    }
+
+    /**
+     * Key of the event in the action log: the client's id, or an id derived from the trip when another trip already took
+     * it. Client ids are unique per device queue only, so another trip's row must not answer (or swallow) this event.
+     */
+    private String actionId(TripEn trip, String eventId) {
+        String id = eventId;
+        for (Optional<DriverActionEn> row = actions.findById(id);
+                row.isPresent() && !trip.getId().equals(row.get().getTripId()); row = actions.findById(id)) {
+            id = UUID.nameUUIDFromBytes((trip.getId() + ":" + id).getBytes(StandardCharsets.UTF_8)).toString();
+        }
+        return id;
     }
 
     private TripStopEn stop(TripEn trip, JsonNode p) {
@@ -258,13 +288,15 @@ public class DriverService {
         return null;
     }
 
-    /** HU_LOCKED / own unit (ok, HU_DUPLICATE) / unit of another stop of the same kind (HU_WRONG_STOP) / HU_UNKNOWN. */
+    /** HU_LOCKED (units of this trip only) / own unit (ok, HU_DUPLICATE) / unit of another stop of the same kind (HU_WRONG_STOP) / HU_UNKNOWN. */
     DriverScanResult scanHu(TripEn trip, TripStopEn stop, String code) {
         requireStarted(trip);
         String normalized = Sscc.normalize(code);
         List<TripStopEn> all = stops.findByTripIdOrderBySeq(trip.getId());
         List<DriverDtos.DriverHandlingUnit> own = unitsOf(stop, all);
-        Optional<HandlingUnitEn> hu = units.findBySscc(code).or(() -> units.findBySscc("00" + normalized));
+        // A unit that is not on this trip answers like an unknown code, whatever its state.
+        Optional<HandlingUnitEn> hu = units.findBySscc(code).or(() -> units.findBySscc("00" + normalized))
+                .filter(u -> all.stream().anyMatch(s -> json.uuids(s.getShipmentIds()).contains(u.getShipmentId())));
         if (hu.isPresent() && hu.get().isLocked()) {
             return new DriverScanResult(false, null, "HU_LOCKED", code, null);
         }

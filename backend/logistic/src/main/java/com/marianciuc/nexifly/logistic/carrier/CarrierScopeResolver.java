@@ -75,6 +75,12 @@ public class CarrierScopeResolver {
         return !fleet && anyOf(user, DRIVER_ROLES) ? forDriver() : current();
     }
 
+    /** Platform logistics staff; unlike {@link #current()} never throws, for endpoints that are open to everyone. */
+    public boolean isPlatformStaff() {
+        CurrentUser user = TenantContext.require();
+        return anyOf(user, PLATFORM_ROLES) && props.platformCarrierId().equals(user.companyId());
+    }
+
     private CarrierScope platform(CurrentUser user) {
         return new CarrierScope(props.platformCarrierId(), CarrierKind.PLATFORM, user.userId(), user.email());
     }

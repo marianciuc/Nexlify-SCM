@@ -21,7 +21,7 @@ final class IsolationCases {
         OWN_WRITE,
         /** Functions of the platform carrier: 403 {@code FLEET_ACCESS_DENIED} for a partner. */
         PLATFORM_ONLY,
-        /** Service-to-service endpoints. */
+        /** Service-to-service endpoints (none yet). */
         SYSTEM_INTERNAL,
         /** Driver app: the trips of the caller's own profile. */
         DRIVER_OWN,
@@ -29,11 +29,13 @@ final class IsolationCases {
         POD_RULES,
         /** Order side: parties and carrier of the shipment, 404 otherwise. */
         ORDER_PARTY,
+        /** Seller's loading day: slots of the caller's own warehouses, 404 otherwise. */
+        WAREHOUSE_OWN,
         /** Nothing carrier-owned in the answer. */
         PUBLIC_GEO
     }
 
-    /** @param path request path (and query) template; {@code null}: the rule has its own test */
+    /** @param path request path (and query) template; with placeholders */
     record Row(Case kind, String path, String body) {
     }
 
@@ -49,8 +51,11 @@ final class IsolationCases {
 
     private static void row(Case kind, String mapping, String path, String body) {
         int space = mapping.indexOf(' ');
-        if (ROWS.put(mapping.substring(0, space + 1) + L + mapping.substring(space + 1),
-                new Row(kind, path == null ? null : L + path, body)) != null) {
+        at(kind, mapping.substring(0, space + 1) + L + mapping.substring(space + 1), L + path, body);
+    }
+
+    private static void at(Case kind, String mapping, String path, String body) {
+        if (ROWS.put(mapping, new Row(kind, path, body)) != null) {
             throw new IllegalStateException("Listed twice: " + mapping);
         }
     }
@@ -89,19 +94,19 @@ final class IsolationCases {
 
         object("GET /vehicles/{id}", "/vehicles/{vehicle}", null);
         object("PUT /vehicles/{id}", "/vehicles/{vehicle}",
-                "{\"plate\":\"ZZ 9ZZ9\",\"typeCode\":\"VAN_3_5T\",\"depot\":\"{ownDepot}\"}");
-        object("POST /vehicles/{slug}/retire", "/vehicles/{vehicle}/retire", null);
+                "{\"plate\":\"{newPlate}\",\"typeCode\":\"VAN_3_5T\",\"depot\":\"{ownDepot}\"}");
+        object("POST /vehicles/{slug}/retire", "/vehicles/{spareVehicle}/retire", null);
         object("PUT /depots/{code}", "/depots/{depot}",
                 "{\"name\":\"{newDepot} · Nowa\",\"address\":\"ul. Nowa 1\",\"coordinates\":\"53.4, 14.5\"}");
         object("GET /trips/{tripId}", "/trips/{trip}", null);
         object("GET /trips/{tripId}/documents", "/trips/{trip}/documents", null);
-        object("POST /trips/{tripId}/assignment", "/trips/{trip}/assignment", "{\"plate\":\"{ownPlate}\"}");
+        object("POST /trips/{tripId}/assignment", "/trips/{trip}/assignment", "{\"plate\":\"{ownSpare}\"}");
         object("POST /trips/{tripId}/cancel", "/trips/{trip}/cancel", null);
         object("GET /planning/runs/{runId}", "/planning/runs/{run}", null);
         object("POST /planning/runs/{runId}/approve", "/planning/runs/{run}/approve", null);
         object("POST /planning/runs/{runId}/reject", "/planning/runs/{run}/reject", "{\"reason\":\"OTHER\"}");
         object("POST /planning/runs/{runId}/trips/{tripId}/reorder", "/planning/runs/{run}/trips/{draft}/reorder",
-                "{\"index\":0,\"direction\":\"down\"}");
+                "{\"index\":9,\"direction\":\"down\"}");
 
         write("POST /vehicles", "{\"plate\":\"{newPlate}\",\"typeCode\":\"VAN_3_5T\",\"depot\":\"{ownDepot}\"}");
         write("POST /depots", "{\"name\":\"{newDepot} · Nowa\",\"address\":\"ul. Nowa 1\",\"coordinates\":\"53.4, 14.5\"}");
@@ -124,22 +129,34 @@ final class IsolationCases {
                 "{\"action\":\"NOTIFY\"}");
         platform("GET /planning/settings", "/planning/settings", null);
 
-        row(Case.DRIVER_OWN, "GET /driver/trip/today", null, null);
-        row(Case.DRIVER_OWN, "POST /driver/trips/{tripId}/events", null, null);
-        row(Case.DRIVER_OWN, "POST /driver/events", null, null);
-        row(Case.DRIVER_OWN, "POST /driver/positions", null, null);
-        row(Case.DRIVER_OWN, "POST /driver/stops/{stopId}/pod/photos", null, null);
+        row(Case.DRIVER_OWN, "GET /driver/trip/today", "/driver/trip/today", null);
+        row(Case.DRIVER_OWN, "POST /driver/trips/{tripId}/events", "/driver/trips/{live}/events",
+                "{\"id\":\"{uuid}\",\"type\":\"TRIP_STARTED\",\"payload\":{}}");
+        row(Case.DRIVER_OWN, "POST /driver/events", "/driver/events",
+                "{\"id\":\"{uuid}\",\"type\":\"TRIP_STARTED\",\"tripId\":\"{live}\",\"payload\":{}}");
+        row(Case.DRIVER_OWN, "POST /driver/positions", "/driver/positions", "{\"lat\":50.5,\"lng\":17.5,\"speedKmh\":40}");
+        row(Case.DRIVER_OWN, "POST /driver/stops/{stopId}/pod/photos", "/driver/stops/{stop}/pod/photos", null);
 
         row(Case.POD_RULES, "GET /stops/{stopId}/pod/photos", "/stops/{stop}/pod/photos", null);
         row(Case.POD_RULES, "GET /orders/{orderId}/pod/photos", "/orders/{order}/pod/photos", null);
         row(Case.POD_RULES, "GET /pod/photos/{photoId}", "/pod/photos/{photo}", null);
 
-        row(Case.ORDER_PARTY, "GET /shipments", null, null);
-        row(Case.ORDER_PARTY, "GET /shipments/{orderId}/tracking", null, null);
-        row(Case.ORDER_PARTY, "POST /shipments/{shipmentId}/ready", null, null);
-        row(Case.ORDER_PARTY, "POST /orders/{orderId}/ready", null, null);
+        row(Case.ORDER_PARTY, "GET /shipments", "/shipments?orderId={order}", null);
+        row(Case.ORDER_PARTY, "GET /shipments/{orderId}/tracking", "/shipments/{order}/tracking", null);
+        row(Case.ORDER_PARTY, "POST /shipments/{shipmentId}/ready", "/shipments/{poolShipment}/ready", null);
+        row(Case.ORDER_PARTY, "POST /orders/{orderId}/ready", "/orders/{order}/ready", null);
 
-        row(Case.PUBLIC_GEO, "GET /vehicle-types", null, null);
-        row(Case.PUBLIC_GEO, "POST /quotes", null, null);
+        String d = "/api/v1/dock-slots";
+        at(Case.WAREHOUSE_OWN, "GET " + d + "/today", d + "/today", null);
+        at(Case.WAREHOUSE_OWN, "POST " + d + "/confirm", d + "/confirm", "{\"ids\":[\"{slot}\"]}");
+        at(Case.WAREHOUSE_OWN, "POST " + d + "/{slotId}/change-request", d + "/{slot}/change-request",
+                "{\"start\":\"{date}T09:00:00Z\",\"end\":\"{date}T10:00:00Z\",\"reason\":\"x\"}");
+        at(Case.WAREHOUSE_OWN, "POST " + d + "/{slotId}/start", d + "/{slot}/start", null);
+        at(Case.WAREHOUSE_OWN, "POST " + d + "/{slotId}/scans", d + "/{slot}/scans", "{\"code\":\"1\"}");
+        at(Case.WAREHOUSE_OWN, "POST " + d + "/{slotId}/complete", d + "/{slot}/complete", "{\"sealNo\":\"1\"}");
+
+        row(Case.PUBLIC_GEO, "GET /vehicle-types", "/vehicle-types", null);
+        row(Case.PUBLIC_GEO, "POST /quotes", "/quotes", "{\"totalWeightKg\":500,\"dropOff\":{\"lat\":54.35,\"lon\":18.65}}");
+        at(Case.PUBLIC_GEO, "GET /api/v1/geo/geocode", "/api/v1/geo/geocode?city=Szczecin", null);
     }
 }

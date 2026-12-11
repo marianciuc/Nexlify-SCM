@@ -127,10 +127,18 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
         while (date.getDayOfWeek() != DayOfWeek.TUESDAY) {
             date = date.plusDays(1);
         }
+        platform = platformSide();
+        partner = partnerSide();
+    }
+
+    private Side platformSide() {
+        return side(CARRIER, "LOGISTICS_PLANNER", "CARRY,PLATFORM", UUID.randomUUID());
+    }
+
+    private Side partnerSide() {
         UUID company = UUID.randomUUID();
         entitlements.apply(new EntitlementsPayload(company, 1, "MAGAZYN", List.of("TRANSPORT"), List.of(), 3, 3, null));
-        platform = side(CARRIER, "LOGISTICS_PLANNER", "CARRY,PLATFORM", UUID.randomUUID());
-        partner = side(company, "FLEET_MANAGER", "CARRY,SELL", company);
+        return side(company, "FLEET_MANAGER", "CARRY,SELL", company);
     }
 
     @AfterEach
@@ -147,10 +155,17 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
     @DisplayName("everyMappingIsClassified")
     void everyMappingIsClassified() {
         Set<String> mapped = new TreeSet<>();
-        requestMappingHandlerMapping.getHandlerMethods().keySet().forEach(info -> info.getPathPatternsCondition()
-                .getPatternValues().stream()
-                .filter(p -> p.startsWith("/api/v1/logistics") || p.startsWith("/api/v1/internal/logistics"))
-                .forEach(p -> info.getMethodsCondition().getMethods().forEach(m -> mapped.add(m + " " + p))));
+        requestMappingHandlerMapping.getHandlerMethods().forEach((info, handler) -> {
+            if (!handler.getBeanType().getName().startsWith("com.marianciuc.nexifly")) {
+                return;     // actuator, /error, springdoc
+            }
+            for (String path : info.getPatternValues()) {
+                if (info.getMethodsCondition().getMethods().isEmpty()) {
+                    mapped.add("ANY " + path);      // never listed: a mapping has to name its method
+                }
+                info.getMethodsCondition().getMethods().forEach(m -> mapped.add(m + " " + path));
+            }
+        });
         assertThat(mapped).hasSizeGreaterThan(50);
         assertThat(IsolationCases.all().keySet()).as("state the isolation rule of every mapping in IsolationCases")
                 .containsExactlyInAnyOrderElementsOf(mapped);
@@ -188,7 +203,7 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
     @Test
     @DisplayName("foreignAndRandomKeysGiveIdenticalBodies")
     void foreignAndRandomKeysGiveIdenticalBodies() throws Exception {
-        Map<String, String> missing = new HashMap<>(Map.of("vehicle", "zz-none", "depot", "NONE", "trip", "TR-NONE",
+        Map<String, String> missing = new HashMap<>(Map.of("vehicle", "zz-none", "spareVehicle", "zz-none", "depot", "NONE", "trip", "TR-NONE",
                 "draft", "TR-NONE", "run", "99999999", "shipment", UUID.randomUUID().toString(),
                 "order", UUID.randomUUID().toString()));
         SoftAssertions soft = new SoftAssertions();
@@ -217,6 +232,22 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
         Answer notUuid = call(platform, HttpMethod.POST, path.formatted("abc"), "{\"action\":\"NOTIFY\"}");
         soft.assertThat(foreign.status()).isEqualTo(404);
         soft.assertThat(foreign.normalized()).isEqualTo(none.normalized()).isEqualTo(notUuid.normalized());
+        soft.assertAll();
+    }
+
+    /** Positive control of the two tests around it: without it an endpoint that always answers 404 would pass them. */
+    @Test
+    @DisplayName("ownKeysSucceed")
+    void ownKeysSucceed() throws Exception {
+        SoftAssertions soft = new SoftAssertions();
+        for (Map.Entry<String, Row> e : rows(Case.OWN_OBJECT).entrySet()) {
+            // A fresh fixture per case: the writes consume it.
+            for (Side me : List.of(platformSide(), partnerSide())) {
+                Answer a = call(me, method(e.getKey()), fill(e.getValue().path(), me, me), fill(e.getValue().body(), me, me));
+                soft.assertThat(a.status()).as("%s by %s: %s", e.getKey(), me.company(), a.body()).isEqualTo(200);
+                soft.assertThat(a.body()).as(e.getKey()).isNotEqualTo("[]");
+            }
+        }
         soft.assertAll();
     }
 
@@ -448,6 +479,161 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
         assertThat(call(stray, HttpMethod.GET, "/api/v1/logistics/driver/trip/today", null).status()).isEqualTo(404);
     }
 
+    @Test
+    @DisplayName("driverEventsAndPositionsReachOnlyTheOwnTrip")
+    void driverEventsAndPositionsReachOnlyTheOwnTrip() throws Exception {
+        for (Side s : List.of(platform, partner)) {
+            jdbc.update("UPDATE trips SET trip_date = ? WHERE carrier_company_id = ? AND number = ?",
+                    LocalDate.now(TimeSupport.ZONE), s.company(), s.keys().get("live"));
+        }
+        Map<String, Row> driverRows = rows(Case.DRIVER_OWN);
+        for (Side[] pair : bothWays()) {
+            Side driver = new Side(pair[0].company(), pair[0].tag(), token(pair[0].driverUser(), pair[0].company(), "DRIVER",
+                    "CARRY"), pair[0].keys(), null, null, List.of());
+            for (String mapping : List.of("POST /api/v1/logistics/driver/trips/{tripId}/events",
+                    "POST /api/v1/logistics/driver/events")) {
+                Row row = driverRows.get(mapping);
+                assertThat(call(driver, HttpMethod.POST, fill(row.path(), pair[1], driver), fill(row.body(), pair[1], driver))
+                        .status()).as(mapping).isEqualTo(404);
+                Answer own = call(driver, HttpMethod.POST, fill(row.path(), driver, driver), fill(row.body(), driver, driver));
+                assertThat(own.status()).as("%s %s", mapping, own.body()).isEqualTo(200);
+                assertThat(own.body()).contains(pair[0].keys().get("live"));
+            }
+            Answer today = call(driver, HttpMethod.GET, driverRows.get("GET /api/v1/logistics/driver/trip/today").path(), null);
+            assertThat(today.status()).isEqualTo(200);
+            assertThat(today.body()).contains(pair[0].keys().get("live")).doesNotContain(pair[1].tag());
+
+            jdbc.update("UPDATE vehicles SET last_lat = 52, last_signal_at = NULL WHERE id IN (?, ?)",
+                    pair[0].vehicleIds().getFirst(), pair[1].vehicleIds().getFirst());
+            Row position = driverRows.get("POST /api/v1/logistics/driver/positions");
+            assertThat(call(driver, HttpMethod.POST, position.path(), position.body()).status()).isEqualTo(204);
+            assertThat(lat(pair[0])).isEqualTo(50.5);
+            assertThat(lat(pair[1])).isEqualTo(52.0);
+        }
+    }
+
+    private Double lat(Side s) {
+        return jdbc.queryForObject("SELECT last_lat FROM vehicles WHERE id = ?", Double.class, s.vehicleIds().getFirst());
+    }
+
+    @Test
+    @DisplayName("lockedUnitOfAnotherCarrierScansAsUnknown")
+    void lockedUnitOfAnotherCarrierScansAsUnknown() throws Exception {
+        String sscc = "3590" + String.format("%014d", ThreadLocalRandom.current().nextLong(100_000_000_000_000L));
+        jdbc.update("INSERT INTO shipment_handling_units (id, shipment_id, seq, sscc, kind, length_mm, width_mm, height_mm, "
+                + "weight_kg, locked) VALUES (?, ?, 1, ?, 'EUR', 1200, 800, 1000, 100, true)", UUID.randomUUID(),
+                UUID.fromString(platform.keys().get("shipment")), sscc);
+        assertThat(scan(partner, sscc)).isEqualTo("HU_UNKNOWN").isEqualTo(scan(partner, "359099999999999999"));
+        assertThat(scan(platform, sscc)).as("on the own trip").isEqualTo("HU_LOCKED");
+    }
+
+    private String scan(Side s, String sscc) throws Exception {
+        Side driver = new Side(s.company(), "", token(s.driverUser(), s.company(), "DRIVER", "CARRY"), Map.of(), null, null,
+                List.of());
+        Answer a = call(driver, HttpMethod.POST, "/api/v1/logistics/driver/trips/" + s.keys().get("live") + "/events",
+                "{\"id\":\"%s\",\"type\":\"HU_SCANNED\",\"payload\":{\"stopId\":\"%s\",\"sscc\":\"%s\"}}".formatted(
+                        UUID.randomUUID(), s.keys().get("stop"), sscc));
+        assertThat(a.status()).as(a.body()).isEqualTo(200);
+        return json.tree(a.body()).path("scan").path("code").asString();
+    }
+
+    // ------------------------------------------------------------------------------------------- order side, docks, public
+
+    @Test
+    @DisplayName("orderSideReadsNeedAParty")
+    void orderSideReadsNeedAParty() throws Exception {
+        for (Side[] pair : bothWays()) {
+            for (Map.Entry<String, Row> e : rows(Case.ORDER_PARTY).entrySet()) {
+                Side me = method(e.getKey()) == HttpMethod.GET ? pair[0] : with(pair[0],
+                        pair[0] == platform ? "LOGISTICS_OPERATOR" : "WAREHOUSE_OPERATOR", "CARRY,SELL");
+                Answer foreign = call(me, method(e.getKey()), fill(e.getValue().path(), pair[1], me), null);
+                boolean list = e.getKey().equals("GET /api/v1/logistics/shipments");
+                assertThat(foreign.status()).as(e.getKey()).isEqualTo(list ? 200 : 404);
+                if (list) {
+                    assertThat(foreign.body()).isEqualTo("[]");
+                }
+                Answer own = call(me, method(e.getKey()), fill(e.getValue().path(), me, me), null);
+                assertThat(own.status()).as("%s %s", e.getKey(), own.body()).isEqualTo(200);
+                assertThat(own.body()).as(e.getKey()).isNotEqualTo("[]");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("dockSlotsOfAnotherWarehouseOwnerAre404")
+    void dockSlotsOfAnotherWarehouseOwnerAre404() throws Exception {
+        Map<String, Row> slots = rows(Case.WAREHOUSE_OWN);
+        Side nobody = new Side(null, "", "", Map.of("slot", UUID.randomUUID().toString()), null, null, List.of());
+        for (Side[] pair : bothWays()) {
+            Side me = with(pair[0], pair[0] == platform ? "LOGISTICS_OPERATOR" : "WAREHOUSE_OPERATOR", "CARRY,SELL");
+            String before = snapshot(pair[1].company());
+            for (Map.Entry<String, Row> e : slots.entrySet()) {
+                Answer foreign = call(me, method(e.getKey()), fill(e.getValue().path(), pair[1], me),
+                        fill(e.getValue().body(), pair[1], me));
+                if (method(e.getKey()) == HttpMethod.GET) {
+                    assertThat(foreign.status()).isEqualTo(200);
+                    assertThat(foreign.body()).doesNotContain(pair[1].keys().get("slot"));
+                    continue;
+                }
+                Answer none = call(me, method(e.getKey()), fill(e.getValue().path(), nobody, me),
+                        fill(e.getValue().body(), nobody, me));
+                assertThat(foreign.status()).as("%s %s", e.getKey(), foreign.body()).isEqualTo(404);
+                assertThat(foreign.normalized()).isEqualTo(none.normalized());
+            }
+            assertThat(snapshot(pair[1].company())).isEqualTo(before);
+        }
+        Side owner = with(partner, "WAREHOUSE_OPERATOR", "SELL");
+        for (Map.Entry<String, Row> e : slots.entrySet()) {
+            Answer own = call(owner, method(e.getKey()), fill(e.getValue().path(), partner, owner),
+                    fill(e.getValue().body(), partner, owner));
+            assertThat(own.status()).as("%s %s", e.getKey(), own.body()).isNotIn(403, 404, 500);
+            if (method(e.getKey()) == HttpMethod.GET) {
+                assertThat(own.body()).contains(partner.keys().get("slot"));
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("publicEndpointsCarryNothingOfACarrier")
+    void publicEndpointsCarryNothingOfACarrier() throws Exception {
+        for (Side me : List.of(platform, partner)) {
+            for (Map.Entry<String, Row> e : rows(Case.PUBLIC_GEO).entrySet()) {
+                Answer a = call(me, method(e.getKey()), e.getValue().path(), e.getValue().body());
+                assertThat(a.status()).as("%s %s", e.getKey(), a.body()).isEqualTo(200);
+                for (Side s : List.of(platform, partner)) {
+                    assertThat(a.body()).as(e.getKey()).doesNotContain("WX " + s.tag()).doesNotContain(s.keys().get("tripId"));
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("quoteShowsTheTariffToPlatformStaffOnly")
+    void quoteShowsTheTariffToPlatformStaffOnly() throws Exception {
+        Row quote = IsolationCases.all().get("POST /api/v1/logistics/quotes");
+        for (Side caller : List.of(partner, with(partner, "PURCHASER", "BUY"), with(partner, "LOGISTICS_PLANNER", "CARRY"),
+                with(platform, "DRIVER", "CARRY"))) {
+            Answer a = call(caller, HttpMethod.POST, quote.path(), quote.body());
+            assertThat(a.status()).as(a.body()).isEqualTo(200);
+            JsonNode r = json.tree(a.body());
+            assertThat(r.path("breakdown").path("totalMin").asInt()).isPositive();
+            // read by orders (checkout price and warehouse ranking) and rfq
+            for (String field : List.of("quoteId", "priceNet", "soloCostNet", "vehicleType", "quoteSource",
+                    "earliestDeliveryDate", "km")) {
+                assertThat(r.has(field)).as(field).isTrue();
+            }
+            for (String field : List.of("costSolo", "tariff", "margin", "consolidationDiscount", "dShare", "sHat")) {
+                assertThat(a.body()).as("internal cost").doesNotContain("\"" + field + "\"");
+            }
+        }
+        JsonNode full = json.tree(call(platform, HttpMethod.POST, quote.path(), quote.body()).body());
+        assertThat(full.path("breakdown").path("tariff").has("dShare")).isTrue();
+        assertThat(full.path("breakdown").has("costSolo")).isTrue();
+        // The stored quote keeps the whole breakdown.
+        assertThat(jdbc.queryForObject("SELECT breakdown FROM delivery_quotes ORDER BY created_at DESC LIMIT 1", String.class))
+                .contains("costSolo");
+    }
+
     // ------------------------------------------------------------------------------------------- planning
 
     @Test
@@ -467,7 +653,7 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
         Answer approved = call(partner, HttpMethod.POST, "/api/v1/logistics/planning/runs/" + run + "/approve", null);
         assertThat(approved.status()).as(approved.body()).isEqualTo(200);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM dock_slots WHERE carrier_company_id = ?", Long.class,
-                partner.company())).as("no dock slots for a partner").isZero();
+                partner.company())).as("no dock slots for a partner besides the fixture's").isEqualTo(1);
         assertThat(jdbc.queryForList("SELECT d.number FROM transport_documents d JOIN trips t ON t.id = d.trip_id "
                 + "WHERE t.run_id = ? AND d.kind = 'CMR'", String.class, run)).isNotEmpty().allMatch(n -> n.endsWith("/0001"));
     }
@@ -486,6 +672,7 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
             assertThat(t.get("carrier_company_id")).isEqualTo(me.company());
             assertThat(me.vehicleIds()).contains((UUID) t.get("vehicle_id"));
             assertThat((String) t.get("number")).startsWith(prefix);
+            assertThat(t.get("driver_id")).hasToString(me.keys().get("driverId"));
         });
         assertThat(jdbc.queryForList("SELECT s.shipment_ids FROM trip_stops s JOIN trips t ON t.id = s.trip_id "
                 + "WHERE t.run_id = ?", String.class, run)).isNotEmpty()
@@ -497,7 +684,8 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
 
     @Test
     @DisplayName("scheduledRunCreatesNoPartnerRun")
-    void scheduledRunCreatesNoPartnerRun() {
+    void scheduledRunCreatesNoPartnerRun() throws Exception {
+        configure(platform);
         PlanningRunService target = AopTestUtils.getTargetObject(planning);
         LogisticsProperties props = (LogisticsProperties) ReflectionTestUtils.getField(target, "props");
         LogisticsProperties.Planning p = props.planning();
@@ -514,7 +702,8 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
         long last = jdbc.queryForObject("SELECT max(id) FROM planning_runs", Long.class);
         ReflectionTestUtils.setField(target, "props", enabled);
         try {
-            tx.executeWithoutResult(st -> target.scheduledRun());
+            // As the scheduler calls it: through the proxy, with no transaction around.
+            planning.scheduledRun();
         } finally {
             ReflectionTestUtils.setField(target, "props", props);
         }
@@ -525,6 +714,8 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
             assertThat(r.get("trigger_kind")).isEqualTo("SCHEDULED");
         });
         awaitRun(platform, (Long) created.getFirst().get("id"));
+        assertThat(jdbc.queryForObject("SELECT status FROM planning_runs WHERE id = ?", String.class,
+                created.getFirst().get("id"))).as("the worker ran").isEqualTo("PROPOSED");
         jdbc.update("UPDATE planning_runs SET status = 'REJECTED' WHERE id = ?", created.getFirst().get("id"));
         jdbc.update("DELETE FROM shipments WHERE id = ?", UUID.fromString(platform.keys().get("poolShipment")));
     }
@@ -594,7 +785,8 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
         }
         String text = template.replace("{date}", date.toString()).replace("{month}", date.toString().substring(0, 7))
                 .replace("{newPlate}", "ZN " + caller.tag()).replace("{newDepot}", "N" + caller.tag())
-                .replace("{ownDepot}", caller.keys().get("depot")).replace("{ownPlate}", caller.keys().get("ownPlate"));
+                .replace("{ownDepot}", caller.keys().get("depot")).replace("{ownPlate}", caller.keys().get("ownPlate"))
+                .replace("{ownSpare}", caller.keys().get("sparePlate")).replace("{uuid}", UUID.randomUUID().toString());
         for (Map.Entry<String, String> k : addressed.keys().entrySet()) {
             text = text.replace("{" + k.getKey() + "}", k.getValue());
         }
@@ -726,6 +918,7 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
             d.setDepotCode(depot.getCode());
             d.setStatus(DriverStatus.ACTIVE);
             drivers.save(d);
+            k.put("driverId", d.getId().toString());
 
             Long run = jdbc.queryForObject("SELECT nextval('planning_run_seq')", Long.class);
             jdbc.update("INSERT INTO planning_runs (id, carrier_company_id, delivery_date, status, trigger_kind, params) "
@@ -763,6 +956,12 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
                     ShipmentStatus.READY_FOR_PLANNING, null, date);
             k.put("poolShipment", pool.getId().toString());
             stops.flush();
+            UUID slot = UUID.randomUUID();
+            jdbc.update("INSERT INTO dock_slots (id, carrier_company_id, slot_date, warehouse_owner_id, warehouse_label, dock, "
+                    + "start_at, end_at, status, trip_id) VALUES (?, ?, ?, ?, 'M', 'Rampa 1', ?, ?, 'PROPOSED', ?)", slot,
+                    company, date, seller, java.sql.Timestamp.from(TimeSupport.at(date, "08:00")),
+                    java.sql.Timestamp.from(TimeSupport.at(date, "09:00")), approved.getId());
+            k.put("slot", slot.toString());
             k.put("photo", photos.save(live.getId(), delivery.getId(), "image/png", "a.png", new byte[]{1, 2, 3}, driverUser)
                     .id().toString());
         });

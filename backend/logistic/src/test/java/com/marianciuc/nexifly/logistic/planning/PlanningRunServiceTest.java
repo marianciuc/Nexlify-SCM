@@ -111,8 +111,10 @@ class PlanningRunServiceTest {
                 new LogisticsProperties.Planning("15:30", null, 45, 0, 0, null, 0, 0, schedulerEnabled), null, null,
                 null);
         PlanningViews views = new PlanningViews(trips, stops, shipments, types, vehicles, json);
-        return new PlanningRunService(runs, paramsRepo, shipments, trips, stops, vehicles, types, drivers, worker, views,
-                editing, docks, documents, events, props, executor, jdbc, json, clock);
+        PlanningRunService created = new PlanningRunService(runs, paramsRepo, shipments, trips, stops, vehicles, types,
+                drivers, worker, views, editing, docks, documents, events, props, executor, jdbc, json, clock);
+        created.setTransactions(org.springframework.transaction.support.TransactionOperations.withoutTransaction());
+        return created;
     }
 
     private PlanningRunService service;

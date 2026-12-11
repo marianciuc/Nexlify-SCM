@@ -405,6 +405,7 @@ class DriverServiceTest {
         start();
         DriverActionEn done = new DriverActionEn();
         done.setActionId("evt-replay");
+        done.setTripId(trip.getId());
         done.setResult(json.write(new DriverScanResult(false, null, "HU_UNKNOWN", "123", null)));
         when(actions.findById("evt-replay")).thenReturn(Optional.of(done));
 
@@ -416,7 +417,75 @@ class DriverServiceTest {
         verify(actions, times(1)).save(any());
     }
 
+    @Test
+    void anActionIdOfAnotherTripNeitherLeaksItsResultNorSwallowsTheEvent() {
+        start();
+        Map<String, DriverActionEn> stored = new java.util.HashMap<>();
+        when(actions.findById(anyString())).thenAnswer(inv -> Optional.ofNullable(stored.get((String) inv.getArgument(0))));
+        when(actions.save(any())).thenAnswer(inv -> {
+            DriverActionEn saved = inv.getArgument(0);
+            assertThat(stored).as("the other trip's action is not overwritten").doesNotContainKey(saved.getActionId());
+            stored.put(saved.getActionId(), saved);
+            return saved;
+        });
+        DriverActionEn foreign = new DriverActionEn();
+        foreign.setActionId("evt-shared");
+        foreign.setTripId(UUID.randomUUID());
+        foreign.setResult(json.write(new DriverScanResult(false, null, "HU_LOCKED", "secret", null)));
+        stored.put("evt-shared", foreign);
+        DriverEvent event = new DriverEvent("evt-shared", "STOP_ARRIVED", null, Map.of("stopId", pickup.getId().toString()), null);
+
+        assertThat(service.handle(SCOPE, null, null, event).scan()).isNull();
+        assertThat(pickup.getArrivedAt()).as("the event is applied").isEqualTo(NOW);
+
+        pickup.setArrivedAt(null);
+        assertThat(service.handle(SCOPE, null, "TR-0501", event).scan()).isNull();
+        assertThat(pickup.getArrivedAt()).as("a replay within the trip is not applied again").isNull();
+        assertThat(stored).hasSize(2);
+    }
+
+    /** The offline queue may repeat the last event of a finished trip when the next trip of the day is the current one. */
+    @Test
+    void aReplayWithoutATripReferenceStaysOnTheTripOfItsFirstDelivery() {
+        TripEn earlier = new TripEn();
+        earlier.setId(UUID.randomUUID());
+        earlier.setNumber("TR-0500");
+        earlier.setCarrierCompanyId(CARRIER);
+        earlier.setDriverId(driver.getId());
+        earlier.setTripDate(TODAY);
+        earlier.setStatus(TripStatus.COMPLETED);
+        earlier.setVehicleTypeCode(truck.getCode());
+        earlier.setPlannedCost(BigDecimal.ZERO);
+        when(trips.findById(earlier.getId())).thenReturn(Optional.of(earlier));
+        DriverActionEn done = new DriverActionEn();
+        done.setActionId("evt-1");
+        done.setTripId(earlier.getId());
+        when(actions.findById("evt-1")).thenReturn(Optional.of(done));
+
+        DriverEventResult r = service.handle(SCOPE, null, null, new DriverEvent("evt-1", "TRIP_STARTED", null, Map.of(), null));
+
+        assertThat(r.trip().number()).isEqualTo("TR-0500");
+        assertThat(trip.getStatus()).as("the next trip is not started").isEqualTo(TripStatus.APPROVED);
+        verify(actions, never()).save(any());
+    }
+
     // ------------------------------------------------------------------------------------------- pickup
+
+    @Test
+    void aUnitOfAnotherTripAnswersLikeAnUnknownCodeWhateverItsState() {
+        start();
+        ShipmentEn elsewhere = shipment("DST/2026/11/0777");
+        unit(elsewhere, "359012340000000777");
+        HandlingUnitEn foreign = units.getLast();
+        for (boolean locked : new boolean[]{false, true}) {
+            foreign.setLocked(locked);
+            for (String code : List.of("359012340000000777", "00359012340000000777")) {
+                DriverScanResult known = at(pickup, "HU_SCANNED", "sscc", code).scan();
+                assertThat(known).isEqualTo(new DriverScanResult(false, null, "HU_UNKNOWN", code, null));
+            }
+        }
+        assertThat(json.strings(pickup.getForeignScans())).containsExactly("359012340000000777", "00359012340000000777");
+    }
 
     @Test
     void arrivalIsRecordedOnce() {
