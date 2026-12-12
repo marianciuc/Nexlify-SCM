@@ -19,6 +19,7 @@ import { apiErrorCopy, type ApiErrorCopy } from '@/lib/api-error-copy';
 import { formatNumber } from '@/lib/format';
 import { SettingsPage, StateFrame } from '@/patterns';
 
+import { useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
 
 /** Backend ranges of the crew rates (PUT `/planning/settings/crew-rates`). */
@@ -177,6 +178,7 @@ export function CrewRatesSection() {
  */
 export function PlanningSettingsScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const fmt = useLogisticsFormat();
   const query = usePlanningSettingsQuery();
   const s = query.data;
@@ -184,7 +186,7 @@ export function PlanningSettingsScreen() {
   return (
     <SettingsPage
       header={{
-        eyebrow: <BackLink to='/logistics/reports'>{t('logistics.planSettings.back')}</BackLink>,
+        eyebrow: <BackLink to={lp('/reports')}>{t('logistics.planSettings.back')}</BackLink>,
         title: t('logistics.planSettings.title'),
         subtitle: t('logistics.planSettings.subtitle'),
       }}

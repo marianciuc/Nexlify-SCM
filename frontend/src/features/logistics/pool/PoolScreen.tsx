@@ -31,6 +31,7 @@ import { formatDeliveryWindow, formatQuantity } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
 import { useStartRun } from '../planner/useStartRun';
+import { useIsPartnerWorkspace, useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
 
 type View = 'all' | 'ready' | 'waiting' | 'planned';
@@ -60,6 +61,8 @@ function minutesUntil(runTime: string, now = new Date()) {
  */
 export function PoolScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
+  const partner = useIsPartnerWorkspace();
   const fmt = useLogisticsFormat();
   const navigate = useNavigate();
   const query = usePoolListQuery();
@@ -184,12 +187,12 @@ export function PoolScreen() {
                     toast.success(t('logistics.common.copied', { value: s.number }));
                   },
                 },
-                ...(s.risk !== 'LOW'
+                ...(s.risk !== 'LOW' && !partner
                   ? [
                       {
                         label: t('logistics.pool.showAtRisk'),
                         icon: TriangleAlert,
-                        onSelect: () => void navigate({ to: '/logistics/at-risk' }),
+                        onSelect: () => void navigate({ to: lp('/at-risk') }),
                       },
                     ]
                   : []),
@@ -199,7 +202,7 @@ export function PoolScreen() {
         },
       }),
     ],
-    [t, expanded, toggle, navigate]
+    [t, expanded, toggle, navigate, lp, partner]
   );
 
   const active: ActiveFilter[] = [

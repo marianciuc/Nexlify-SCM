@@ -16,11 +16,12 @@ const PERSONAS = {
   owner: { roles: ['COMPANY_ADMIN'], companyCapabilities: ['BUY'] },
 } as const;
 type Role = keyof typeof PERSONAS | null;
-// Partner fleet (WS-6): the 13 thin routes of the `transport` workspace over the /logistics screens.
+// Partner fleet (WS-6): the 15 thin routes of the `transport` workspace over the /logistics screens.
 const TRANSPORT_ROUTES = [
   '/transport/planner', '/transport/planner/runs/1187', '/transport/routes', '/transport/routes/TR-0408',
   '/transport/fleet', '/transport/fleet/zs-4521k', '/transport/fleet/new', '/transport/drivers', '/transport/depots',
   '/transport/map', '/transport/settings', '/transport/history', '/transport/reports',
+  '/transport/pool', '/transport/documents',
 ];
 const routes: Array<{ path: string; role: Role }> = [
   { path: '/', role: null },

@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { ListPage } from '@/patterns';
 
+import { useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
 
 type View = 'all' | 'active' | 'done';
@@ -49,6 +50,7 @@ const progressOf = (trip: Trip) => {
 /** SCR-405 Kursy (/logistics/routes): trips with date, vehicle, driver, status, stops, progress (82). */
 export function TripsListScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const fmt = useLogisticsFormat();
   const navigate = useNavigate();
   const query = useKursyQuery();
@@ -82,8 +84,8 @@ export function TripsListScreen() {
 
   const open = React.useCallback(
     (trip: Trip) =>
-      void navigate({ to: '/logistics/routes/$routeId', params: { routeId: trip.id } }),
-    [navigate]
+      void navigate({ to: lp('/routes/$routeId'), params: { routeId: trip.id } }),
+    [navigate, lp]
   );
 
   const columns = React.useMemo(
@@ -206,7 +208,7 @@ export function TripsListScreen() {
         title: t('logistics.kursy.title'),
         subtitle: t('logistics.kursy.subtitle'),
         actions: (
-          <Link to='/logistics/map' className={buttonVariants({ variant: 'outline' })}>
+          <Link to={lp('/map')} className={buttonVariants({ variant: 'outline' })}>
             <MapIcon aria-hidden />
             {t('logistics.kursy.liveMap')}
           </Link>

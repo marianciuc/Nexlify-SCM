@@ -86,9 +86,9 @@ export const PERMISSION_MATRIX = {
   'order.view': { ...OWN_COMPANY_SIDE, PLN: 'all', DSP: 'all', FIN: 'all', MOD: 'all' },
   'fulfillment.manage': { WOP: 'side', WSV: 'side', DSP: 'read' },
   'riskReview.decide': { FIN: 'all', MOD: 'all' },
-  'planning.run': { PLN: 'all', DSP: 'all', MOD: 'read' },
-  'planning.settings': { PLN: 'all', ADM: 'read', DSP: 'read' },
-  'fleet.manage': { PLN: 'all', DSP: 'all', ADM: 'read', MOD: 'read' },
+  'planning.run': { PLN: 'all', DSP: 'all', FLM: 'own', OWN: 'own', MOD: 'read' },
+  'planning.settings': { PLN: 'all', ADM: 'read', DSP: 'read', FLM: 'own', OWN: 'own' },
+  'fleet.manage': { PLN: 'all', DSP: 'all', FLM: 'own', OWN: 'own', ADM: 'read', MOD: 'read' },
   'trip.execute': { DSP: 'all', DRV: 'assigned', FDR: 'assigned' },
   /** Section "Transport" of a partner company: fleet, drivers, depots, planning, trips (WS-6; COMPANY_ADMIN acts as FLEET_MANAGER). */
   'transport.manage': { FLM: 'own', OWN: 'own' },

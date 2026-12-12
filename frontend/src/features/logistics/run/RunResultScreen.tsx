@@ -24,6 +24,7 @@ import { formatDelta, formatQuantity } from '@/lib/format';
 import { DetailPage, StateFrame } from '@/patterns';
 
 import { useStartRun } from '../planner/useStartRun';
+import { useLogisticsPath } from '../shared/base';
 import { tripsToMapRoutes, useLogisticsFormat } from '../shared/format';
 
 import { ApprovePlanDialog } from './ApprovePlanDialog';
@@ -55,6 +56,7 @@ export function RunResultScreen({
   onViewChange,
 }: RunResultScreenProps) {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const fmt = useLogisticsFormat();
   const navigate = useNavigate();
   const query = usePlanningRunQuery(runId);
@@ -65,7 +67,7 @@ export function RunResultScreen({
   const run = query.data;
   const routes = React.useMemo(() => tripsToMapRoutes(run?.trips ?? []), [run?.trips]);
 
-  const backLink = <BackLink to='/logistics/planner'>{t('logistics.run.back')}</BackLink>;
+  const backLink = <BackLink to={lp('/planner')}>{t('logistics.run.back')}</BackLink>;
 
   if (query.isLoading || query.isError || !run) {
     return (
@@ -80,7 +82,7 @@ export function RunResultScreen({
                   type: 'notFound',
                   title: t('logistics.run.notFoundTitle'),
                   description: t('logistics.run.notFoundBody', { id: runId }),
-                  onBack: () => void navigate({ to: '/logistics/planner' }),
+                  onBack: () => void navigate({ to: lp('/planner') }),
                 }
         }
       >

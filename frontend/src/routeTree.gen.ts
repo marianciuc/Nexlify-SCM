@@ -27,9 +27,11 @@ import { Route as CompanyIndexRouteImport } from './routes/company/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as TransportSettingsRouteImport } from './routes/transport/settings'
 import { Route as TransportReportsRouteImport } from './routes/transport/reports'
+import { Route as TransportPoolRouteImport } from './routes/transport/pool'
 import { Route as TransportMapRouteImport } from './routes/transport/map'
 import { Route as TransportHistoryRouteImport } from './routes/transport/history'
 import { Route as TransportDriversRouteImport } from './routes/transport/drivers'
+import { Route as TransportDocumentsRouteImport } from './routes/transport/documents'
 import { Route as TransportDepotsRouteImport } from './routes/transport/depots'
 import { Route as SupplierSettingsRouteImport } from './routes/supplier/settings'
 import { Route as SupplierScorecardRouteImport } from './routes/supplier/scorecard'
@@ -329,6 +331,11 @@ const TransportReportsRoute = TransportReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => TransportRouteRoute,
 } as any)
+const TransportPoolRoute = TransportPoolRouteImport.update({
+  id: '/pool',
+  path: '/pool',
+  getParentRoute: () => TransportRouteRoute,
+} as any)
 const TransportMapRoute = TransportMapRouteImport.update({
   id: '/map',
   path: '/map',
@@ -342,6 +349,11 @@ const TransportHistoryRoute = TransportHistoryRouteImport.update({
 const TransportDriversRoute = TransportDriversRouteImport.update({
   id: '/drivers',
   path: '/drivers',
+  getParentRoute: () => TransportRouteRoute,
+} as any)
+const TransportDocumentsRoute = TransportDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
   getParentRoute: () => TransportRouteRoute,
 } as any)
 const TransportDepotsRoute = TransportDepotsRouteImport.update({
@@ -1530,9 +1542,11 @@ export interface FileRoutesByFullPath {
   '/supplier/scorecard': typeof SupplierScorecardRoute
   '/supplier/settings': typeof SupplierSettingsRoute
   '/transport/depots': typeof TransportDepotsRoute
+  '/transport/documents': typeof TransportDocumentsRoute
   '/transport/drivers': typeof TransportDriversRoute
   '/transport/history': typeof TransportHistoryRoute
   '/transport/map': typeof TransportMapRoute
+  '/transport/pool': typeof TransportPoolRoute
   '/transport/reports': typeof TransportReportsRoute
   '/transport/settings': typeof TransportSettingsRoute
   '/admin/': typeof AdminIndexRoute
@@ -1742,9 +1756,11 @@ export interface FileRoutesByTo {
   '/supplier/scorecard': typeof SupplierScorecardRoute
   '/supplier/settings': typeof SupplierSettingsRoute
   '/transport/depots': typeof TransportDepotsRoute
+  '/transport/documents': typeof TransportDocumentsRoute
   '/transport/drivers': typeof TransportDriversRoute
   '/transport/history': typeof TransportHistoryRoute
   '/transport/map': typeof TransportMapRoute
+  '/transport/pool': typeof TransportPoolRoute
   '/transport/reports': typeof TransportReportsRoute
   '/transport/settings': typeof TransportSettingsRoute
   '/admin': typeof AdminIndexRoute
@@ -1968,9 +1984,11 @@ export interface FileRoutesById {
   '/supplier/scorecard': typeof SupplierScorecardRoute
   '/supplier/settings': typeof SupplierSettingsRoute
   '/transport/depots': typeof TransportDepotsRoute
+  '/transport/documents': typeof TransportDocumentsRoute
   '/transport/drivers': typeof TransportDriversRoute
   '/transport/history': typeof TransportHistoryRoute
   '/transport/map': typeof TransportMapRoute
+  '/transport/pool': typeof TransportPoolRoute
   '/transport/reports': typeof TransportReportsRoute
   '/transport/settings': typeof TransportSettingsRoute
   '/admin/': typeof AdminIndexRoute
@@ -2201,9 +2219,11 @@ export interface FileRouteTypes {
     | '/supplier/scorecard'
     | '/supplier/settings'
     | '/transport/depots'
+    | '/transport/documents'
     | '/transport/drivers'
     | '/transport/history'
     | '/transport/map'
+    | '/transport/pool'
     | '/transport/reports'
     | '/transport/settings'
     | '/admin/'
@@ -2413,9 +2433,11 @@ export interface FileRouteTypes {
     | '/supplier/scorecard'
     | '/supplier/settings'
     | '/transport/depots'
+    | '/transport/documents'
     | '/transport/drivers'
     | '/transport/history'
     | '/transport/map'
+    | '/transport/pool'
     | '/transport/reports'
     | '/transport/settings'
     | '/admin'
@@ -2638,9 +2660,11 @@ export interface FileRouteTypes {
     | '/supplier/scorecard'
     | '/supplier/settings'
     | '/transport/depots'
+    | '/transport/documents'
     | '/transport/drivers'
     | '/transport/history'
     | '/transport/map'
+    | '/transport/pool'
     | '/transport/reports'
     | '/transport/settings'
     | '/admin/'
@@ -2950,6 +2974,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TransportReportsRouteImport
       parentRoute: typeof TransportRouteRoute
     }
+    '/transport/pool': {
+      id: '/transport/pool'
+      path: '/pool'
+      fullPath: '/transport/pool'
+      preLoaderRoute: typeof TransportPoolRouteImport
+      parentRoute: typeof TransportRouteRoute
+    }
     '/transport/map': {
       id: '/transport/map'
       path: '/map'
@@ -2969,6 +3000,13 @@ declare module '@tanstack/react-router' {
       path: '/drivers'
       fullPath: '/transport/drivers'
       preLoaderRoute: typeof TransportDriversRouteImport
+      parentRoute: typeof TransportRouteRoute
+    }
+    '/transport/documents': {
+      id: '/transport/documents'
+      path: '/documents'
+      fullPath: '/transport/documents'
+      preLoaderRoute: typeof TransportDocumentsRouteImport
       parentRoute: typeof TransportRouteRoute
     }
     '/transport/depots': {
@@ -5172,9 +5210,11 @@ const SupplierRouteRouteWithChildren = SupplierRouteRoute._addFileChildren(
 
 interface TransportRouteRouteChildren {
   TransportDepotsRoute: typeof TransportDepotsRoute
+  TransportDocumentsRoute: typeof TransportDocumentsRoute
   TransportDriversRoute: typeof TransportDriversRoute
   TransportHistoryRoute: typeof TransportHistoryRoute
   TransportMapRoute: typeof TransportMapRoute
+  TransportPoolRoute: typeof TransportPoolRoute
   TransportReportsRoute: typeof TransportReportsRoute
   TransportSettingsRoute: typeof TransportSettingsRoute
   TransportFleetVehicleIdRoute: typeof TransportFleetVehicleIdRoute
@@ -5188,9 +5228,11 @@ interface TransportRouteRouteChildren {
 
 const TransportRouteRouteChildren: TransportRouteRouteChildren = {
   TransportDepotsRoute: TransportDepotsRoute,
+  TransportDocumentsRoute: TransportDocumentsRoute,
   TransportDriversRoute: TransportDriversRoute,
   TransportHistoryRoute: TransportHistoryRoute,
   TransportMapRoute: TransportMapRoute,
+  TransportPoolRoute: TransportPoolRoute,
   TransportReportsRoute: TransportReportsRoute,
   TransportSettingsRoute: TransportSettingsRoute,
   TransportFleetVehicleIdRoute: TransportFleetVehicleIdRoute,

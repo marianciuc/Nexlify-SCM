@@ -21,6 +21,8 @@ import { EMPTY_VALUE } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
 
+import { useLogisticsPath } from '../shared/base';
+
 import { DriverDialog } from './DriverDialog';
 
 const col = createColumnHelper<FleetDriver>();
@@ -28,6 +30,7 @@ const col = createColumnHelper<FleetDriver>();
 /** SCR-411 Kierowcy (/logistics/drivers): DRIVER accounts, depot, status, next trip (82); DLG-408 via `?dialog=DLG-408`. */
 export function DriversScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const navigate = useNavigate();
   const query = useFleetDriversQuery();
   const dialog = useUrlDialog('DLG-408');
@@ -79,7 +82,7 @@ export function DriversScreen() {
             actions.push({
               label: t('logistics.driverList.openTrip'),
               icon: Eye,
-              onSelect: () => void navigate({ to: '/logistics/routes/$routeId', params: { routeId: d.nextTripId! } }),
+              onSelect: () => void navigate({ to: lp('/routes/$routeId'), params: { routeId: d.nextTripId! } }),
             });
           // No resend endpoint in logistic (POST /drivers/invitations answers 409 EMAIL_TAKEN): demo only.
           if (d.status === 'INVITED' && fixturesEnabled())
@@ -92,7 +95,7 @@ export function DriversScreen() {
         },
       }),
     ],
-    [t, navigate]
+    [t, navigate, lp]
   );
 
   return (

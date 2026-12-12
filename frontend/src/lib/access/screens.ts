@@ -146,6 +146,8 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-TR10', path: '/transport/depots', roles: ['FLM', 'OWN'] }, // Bazy (depoty)
   { id: 'SCR-TR11', path: '/transport/settings', roles: ['FLM', 'OWN'] }, // Ustawienia transportu
   { id: 'SCR-TR12', path: '/transport/history', roles: ['FLM', 'OWN'] }, // Historia zmian
+  { id: 'SCR-TR13', path: '/transport/pool', roles: ['FLM', 'OWN'] }, // Pula przesyłek (ZAM i ZS)
+  { id: 'SCR-TR14', path: '/transport/documents', roles: ['FLM', 'OWN'] }, // Dokumenty przewozowe
   { id: 'SCR-501', path: '/driver/today', roles: ['DRV', 'FDR'] }, // Mój kurs dziś
   { id: 'SCR-502', path: '/driver/stops/$stopId?type=pickup', roles: ['DRV', 'FDR'] }, // Odbiór u sprzedawcy
   { id: 'SCR-503', path: '/driver/stops/$stopId/scan', roles: ['DRV', 'FDR'] }, // Skaner HU

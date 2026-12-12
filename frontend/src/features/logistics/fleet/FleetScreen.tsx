@@ -13,6 +13,7 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { EMPTY_VALUE } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
+import { useIsPartnerWorkspace, useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
 import { VehicleStatusChip } from '../shared/OpsStatusChip';
 
@@ -23,6 +24,8 @@ const col = createColumnHelper<FleetVehicle>();
 /** SCR-408 Flota (/logistics/fleet): plate, type, depot, status, next trip (82); DLG-406 via `?dialog=DLG-406`. */
 export function FleetScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
+  const partner = useIsPartnerWorkspace();
   const fmt = useLogisticsFormat();
   const navigate = useNavigate();
   const query = useVehiclesQuery();
@@ -37,8 +40,8 @@ export function FleetScreen() {
     [types.data]
   );
   const open = React.useCallback(
-    (v: FleetVehicle) => void navigate({ to: '/logistics/fleet/$vehicleId', params: { vehicleId: v.id } }),
-    [navigate]
+    (v: FleetVehicle) => void navigate({ to: lp('/fleet/$vehicleId'), params: { vehicleId: v.id } }),
+    [navigate, lp]
   );
   const { openDialog } = dialog;
   const edit = React.useCallback(
@@ -124,14 +127,16 @@ export function FleetScreen() {
               }),
           actions: (
             <>
-              <Link to='/logistics/depots' className={buttonVariants({ variant: 'ghost' })}>
+              <Link to={lp('/depots')} className={buttonVariants({ variant: 'ghost' })}>
                 <Warehouse aria-hidden />
                 {t('logistics.fleetList.depotsLink')}
               </Link>
-              <Link to='/logistics/fleet/types' className={buttonVariants({ variant: 'outline' })}>
-                <Layers aria-hidden />
-                {t('logistics.fleetList.types')}
-              </Link>
+              {partner ? null : (
+                <Link to={lp('/fleet/types')} className={buttonVariants({ variant: 'outline' })}>
+                  <Layers aria-hidden />
+                  {t('logistics.fleetList.types')}
+                </Link>
+              )}
               <Button onClick={() => edit(null)}>
                 <Plus aria-hidden />
                 {t('logistics.fleetList.add')}

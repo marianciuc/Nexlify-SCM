@@ -14,6 +14,8 @@ import { toast } from '@/components/overlays';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { formatDeliveryWindow, formatNumber, formatQuantity } from '@/lib/format';
 
+import { useLogisticsPath } from '../shared/base';
+
 const col = createColumnHelper<PoolShipment>();
 const PAGE_SIZES = [5, 20, 50];
 
@@ -33,6 +35,7 @@ export interface PoolSectionProps {
 /** SCR-402 "Pula przesyłek": shipments READY_FOR_PLANNING for the pool date (82: seller, receiver, window, HU, weight, LDM). */
 export function PoolSection({ shipments, loading, error, onRetry, dateLabel }: PoolSectionProps) {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const navigate = useNavigate();
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(PAGE_SIZES[0]!);
@@ -116,14 +119,14 @@ export function PoolSection({ shipments, loading, error, onRetry, dateLabel }: P
               {
                 label: t('logistics.planner.pool.openAll'),
                 icon: List,
-                onSelect: () => void navigate({ to: '/logistics/pool' }),
+                onSelect: () => void navigate({ to: lp('/pool') }),
               },
             ]}
           />
         ),
       }),
     ],
-    [t, navigate]
+    [t, navigate, lp]
   );
 
   const rows = shipments.slice((page - 1) * pageSize, page * pageSize);
@@ -133,7 +136,7 @@ export function PoolSection({ shipments, loading, error, onRetry, dateLabel }: P
       title={t('logistics.planner.pool.title')}
       contentClassName='pt-3'
       actions={
-        <Link to='/logistics/pool' className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+        <Link to={lp('/pool')} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
           <List aria-hidden />
           {t('logistics.planner.pool.openAll')}
         </Link>

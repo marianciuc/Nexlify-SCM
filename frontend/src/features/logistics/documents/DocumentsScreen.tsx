@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
+import { useLogisticsPath } from '../shared/base';
+
 
 const col = createColumnHelper<TransportDocument>();
 
@@ -24,6 +26,7 @@ const col = createColumnHelper<TransportDocument>();
  */
 export function DocumentsScreen({ tripId }: { tripId?: string }) {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const query = useTransportDocumentsQuery(tripId ?? '');
   const trip = useKursQuery(tripId ?? '');
   const viewer = useUrlDialog('DLG-010');
@@ -116,11 +119,11 @@ export function DocumentsScreen({ tripId }: { tripId?: string }) {
       <ListPage
         header={{
           eyebrow: tripId ? (
-            <BackLink to='/logistics/routes/$routeId' params={{ routeId: tripId }}>
+            <BackLink to={lp('/routes/$routeId')} params={{ routeId: tripId }}>
               {t('logistics.documents.backTrip', { trip: tripId })}
             </BackLink>
           ) : (
-            <BackLink to='/logistics/routes'>{t('logistics.documents.back')}</BackLink>
+            <BackLink to={lp('/routes')}>{t('logistics.documents.back')}</BackLink>
           ),
           title: t('logistics.documents.title'),
           subtitle: tripId
