@@ -169,6 +169,44 @@ class DriverAccountsIT extends LogisticIntegrationTestBase {
     }
 
     @Test
+    @DisplayName("emailOfAnotherAccountDoesNotPoisonTheEvent")
+    void emailOfAnotherAccountDoesNotPoisonTheEvent() {
+        UUID company = UUID.randomUUID();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        listener.handle(event("UserInvited", first, company, "same@mega.test", List.of("FLEET_DRIVER"), "ACTIVE", T1, null));
+        // the e-mail was reused by another account of the carrier: ignored, no exception (no endless redelivery)
+        assertThat(listener.handle(event("UserInvited", second, company, "SAME@mega.test", List.of("FLEET_DRIVER"),
+                "INVITED", T2, null))).isFalse();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM drivers WHERE user_id = ?", Integer.class, second)).isZero();
+        assertThat(profile(first)).containsEntry("status", "ACTIVE");
+    }
+
+    @Test
+    @DisplayName("eventWithoutOccurredAtNeverBeatsStoredState")
+    void eventWithoutOccurredAtNeverBeatsStoredState() {
+        UUID company = UUID.randomUUID();
+        UUID user = UUID.randomUUID();
+        listener.handle(event("UserInvited", user, company, "a@mega.test", List.of("FLEET_DRIVER"), "ACTIVE", T1, null));
+        listener.handle(event("UserRolesChanged", user, company, "a@mega.test", List.of("FLEET_DRIVER"), "DEACTIVATED", T2,
+                null));
+        assertThat(listener.handle(event("UserRolesChanged", user, company, "a@mega.test", List.of("FLEET_DRIVER"),
+                "ACTIVE", null, null))).isFalse();
+        assertThat(profile(user)).containsEntry("status", "INACTIVE");
+    }
+
+    @Test
+    @DisplayName("deactivationWinsAnEqualInstant")
+    void deactivationWinsAnEqualInstant() {
+        UUID company = UUID.randomUUID();
+        UUID user = UUID.randomUUID();
+        listener.handle(event("UserInvited", user, company, "a@mega.test", List.of("FLEET_DRIVER"), "ACTIVE", T1, null));
+        assertThat(listener.handle(event("UserRolesChanged", user, company, "a@mega.test", List.of("FLEET_DRIVER"),
+                "DEACTIVATED", T1, null))).isTrue();
+        assertThat(profile(user)).containsEntry("status", "INACTIVE");
+    }
+
+    @Test
     @DisplayName("auditRowsWritten")
     void auditRowsWritten() {
         UUID company = UUID.randomUUID();
@@ -261,8 +299,12 @@ class DriverAccountsIT extends LogisticIntegrationTestBase {
         if (changedBy != null) {
             payload.put("changedByEmail", changedBy);
         }
-        return mapper.writeValueAsString(Map.of("eventId", UUID.randomUUID(), "eventType", type, "eventVersion", 1,
-                "occurredAt", occurredAt.toString(), "producer", "users", "aggregateType", "User", "aggregateId", user,
+        Map<String, Object> envelope = new java.util.LinkedHashMap<>(Map.of("eventId", UUID.randomUUID(), "eventType",
+                type, "eventVersion", 1, "producer", "users", "aggregateType", "User", "aggregateId", user,
                 "payload", payload));
+        if (occurredAt != null) {
+            envelope.put("occurredAt", occurredAt.toString());
+        }
+        return mapper.writeValueAsString(envelope);
     }
 }

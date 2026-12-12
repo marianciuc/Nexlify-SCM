@@ -134,7 +134,7 @@ public class EmployeeService {
         u.setRoles(sel.roles());
         u.setOwner(sel.owner());
         u.setUpdatedAt(clock.instant());
-        events.userRolesChanged(u);
+        rolesChanged(u);
         audit.record("company.user.roles", u.getEmail());
         return toEmployee(u);
     }
@@ -155,7 +155,7 @@ public class EmployeeService {
             sessions.revokeAll(u.getId());
         }
         u.setUpdatedAt(clock.instant());
-        events.userRolesChanged(u);
+        rolesChanged(u);
         audit.record(active ? "company.user.activate" : "company.user.deactivate", u.getEmail());
         return toEmployee(u);
     }
@@ -187,7 +187,7 @@ public class EmployeeService {
         AppUser u = employee(platformCompanyId, staffId);
         u.setRoles(platformRoles(codes));
         u.setUpdatedAt(clock.instant());
-        events.userRolesChanged(u);
+        rolesChanged(u);
         audit.record("platform.staff.roles", u.getEmail());
         return toStaff(u);
     }
@@ -219,7 +219,7 @@ public class EmployeeService {
         u.setUpdatedAt(clock.instant());
         // Keycloak verifies passwords (ADR-005): attributes, roles and the password are synced before commit.
         keycloakSync.activate(u, password);
-        events.userRolesChanged(u); // status ACTIVE: consumers (logistic driver profile) learn the account is live
+        rolesChanged(u); // status ACTIVE: consumers (logistic driver profile) learn the account is live
     }
 
     /** Creates an INVITED user and logs the set-password link (mail delivery belongs to notification). */
@@ -246,7 +246,7 @@ public class EmployeeService {
         u.setDataProcessingConsent(true);
         u.setCreatedAt(now);
         users.save(u);
-        events.userInvited(u);
+        invited(u);
         log.info("Invitation for {} ({}): {}/auth/set-password?token={}", email, c.getName(), props.frontendBaseUrl(),
                 u.getInviteToken());
         return u;
@@ -351,5 +351,15 @@ public class EmployeeService {
         byte[] b = new byte[24];
         RANDOM.nextBytes(b);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(b);
+    }
+
+    private void rolesChanged(AppUser u) {
+        events.userRolesChanged(u.getId(), u.getCompanyId(), u.getEmail(), List.copyOf(u.getRoles()), u.getStatus(),
+                u.fullName(), u.getPhone());
+    }
+
+    private void invited(AppUser u) {
+        events.userInvited(u.getId(), u.getCompanyId(), u.getEmail(), List.copyOf(u.getRoles()), u.getStatus(),
+                u.fullName(), u.getPhone());
     }
 }

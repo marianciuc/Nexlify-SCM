@@ -111,4 +111,37 @@ public class UserEvents {
                 .filter(e -> e != null && !e.isBlank()).ifPresent(e -> p.put("changedByEmail", e));
         outbox.write("User", u.getId(), TOPIC, type, p);
     }
+
+    /** {@link #userInvited(AppUser)} with the display data of the user; plain types only (no domain dependency). */
+    public void userInvited(UUID userId, UUID companyId, String email, List<String> roles, String status, String name,
+                            String phone) {
+        userEvent("UserInvited", userId, companyId, email, roles, status, name, phone);
+    }
+
+    /** {@link #userRolesChanged(AppUser)} with the display data of the user; plain types only. */
+    public void userRolesChanged(UUID userId, UUID companyId, String email, List<String> roles, String status,
+                                 String name, String phone) {
+        userEvent("UserRolesChanged", userId, companyId, email, roles, status, name, phone);
+    }
+
+    private void userEvent(String type, UUID userId, UUID companyId, String email, List<String> roles, String status,
+                           String name, String phone) {
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("userId", userId);
+        p.put("companyId", companyId);
+        p.put("email", email);
+        p.put("roles", List.copyOf(roles));
+        p.put("active", "ACTIVE".equals(status));
+        p.put("status", status);
+        if (name != null && !name.isBlank()) {
+            p.put("name", name);
+        }
+        if (phone != null && !phone.isBlank()) {
+            p.put("phone", phone);
+        }
+        com.marianciuc.nexifly.commons.context.TenantContext.current()
+                .map(com.marianciuc.nexifly.commons.context.CurrentUser::email)
+                .filter(e -> e != null && !e.isBlank()).ifPresent(e -> p.put("changedByEmail", e));
+        outbox.write("User", userId, TOPIC, type, p);
+    }
 }

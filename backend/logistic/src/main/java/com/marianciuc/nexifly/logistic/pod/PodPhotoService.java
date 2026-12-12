@@ -269,6 +269,7 @@ public class PodPhotoService {
         return trip != null && trip.getDriverId() != null && (user.hasRole("DRIVER") || user.hasRole("FLEET_DRIVER"))
                 && drivers.findByUserId(user.userId())
                 .map(d -> d.getId().equals(trip.getDriverId()) && d.getStatus() != DriverStatus.INACTIVE
+                        && Objects.equals(d.getCarrierCompanyId(), user.companyId())
                         && Objects.equals(d.getCarrierCompanyId(), trip.getCarrierCompanyId())).orElse(false);
     }
 

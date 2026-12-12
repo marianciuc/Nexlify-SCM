@@ -69,7 +69,6 @@ public class DriverAccounts {
         if (userId == null || companyId == null || CarrierScope.ofCarrier(companyId, props).isPlatform()) {
             return false;
         }
-        Instant at = occurredAt == null ? clock.instant() : occurredAt;
         boolean hasRole = false;
         for (JsonNode role : payload.path("roles")) {
             hasRole |= ROLE.equals(role.asString(""));
@@ -92,6 +91,14 @@ public class DriverAccounts {
             existing = firstOrNull(jdbc.queryForList("""
                     SELECT id, user_id, carrier_company_id, status, account_event_at, email, name, phone FROM drivers
                     WHERE carrier_company_id = ? AND lower(email) = ? AND user_id IS NULL FOR UPDATE""", companyId, email));
+            if (existing == null && jdbc.queryForObject(
+                    "SELECT count(*) FROM drivers WHERE carrier_company_id = ? AND lower(email) = ?", Integer.class,
+                    companyId, email) > 0) {
+                // The e-mail already belongs to another account of this carrier: never throw (the event would be redelivered forever).
+                log.warn("E-mail of user {} is already a driver profile of another account of carrier {}, event ignored",
+                        userId, companyId);
+                return false;
+            }
         }
         if (existing != null && existing.get("user_id") == null && !hasRole) {
             return false;
@@ -101,10 +108,16 @@ public class DriverAccounts {
             if (!hasRole) {
                 return false;
             }
-            return create(userId, companyId, email, payload, status, at);
+            return create(userId, companyId, email, payload, status, occurredAt == null ? clock.instant() : occurredAt);
         }
         Instant last = timestamp(existing.get("account_event_at"));
-        if (last != null && !at.isAfter(last)) {
+        if (occurredAt == null && last != null) {
+            log.warn("User event without occurredAt for driver of user {} ignored: a newer state is stored", userId);
+            return false;
+        }
+        Instant at = occurredAt == null ? clock.instant() : occurredAt;
+        // An equal instant is a tie: only a deactivation wins it, an activation never reactivates.
+        if (last != null && (at.isBefore(last) || at.equals(last) && !"INACTIVE".equals(status))) {
             log.info("Stale user event ({} <= {}) for driver of user {} ignored", at, last, userId);
             return false;
         }

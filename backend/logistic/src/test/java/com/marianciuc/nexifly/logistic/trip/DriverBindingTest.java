@@ -78,11 +78,34 @@ class DriverBindingTest extends LogisticIntegrationTestBase {
         UUID platformUser = UUID.randomUUID();
         profile(CARRIER, platformUser, "y-" + suffix() + "@nexlify.test", "INACTIVE");
         get(token(platformUser, CARRIER, "DRIVER", null)).andExpect(status().isNotFound());
-        // the PoD upload of an inactive driver is the same 404
-        mvc.perform(MockMvcRequestBuilders.multipart("/api/v1/logistics/driver/stops/{id}/pod/photos", UUID.randomUUID())
+        // the PoD upload on a real stop of the inactive driver's own running trip is the same 404 DRIVER_NOT_FOUND
+        UUID stop = runningTripStop(partner, profile);
+        String upload = token(user, partner, "FLEET_DRIVER", null);
+        mvc.perform(MockMvcRequestBuilders.multipart("/api/v1/logistics/driver/stops/{id}/pod/photos", stop)
                         .file(new org.springframework.mock.web.MockMultipartFile("file", new byte[]{1}))
-                        .header("Authorization", token(user, partner, "FLEET_DRIVER", null)))
-                .andExpect(status().isNotFound());
+                        .header("Authorization", upload))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("DRIVER_NOT_FOUND"));
+        // control: the same call of an active driver is not a 404 (the stop is found, the photo is judged)
+        jdbc.update("UPDATE drivers SET status = 'ACTIVE' WHERE id = ?", profile);
+        assertThat(mvc.perform(MockMvcRequestBuilders.multipart("/api/v1/logistics/driver/stops/{id}/pod/photos", stop)
+                        .file(new org.springframework.mock.web.MockMultipartFile("file", new byte[]{1}))
+                        .header("Authorization", upload)).andReturn().getResponse().getStatus()).isNotEqualTo(404);
+    }
+
+    private UUID runningTripStop(UUID carrier, UUID driver) {
+        UUID tripId = UUID.randomUUID();
+        UUID stopId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO trips (id, number, carrier_company_id, trip_date, status, plate, vehicle_type_code,
+                                   vehicle_description, depot_code, driver_id, driver_name)
+                VALUES (?, ?, ?, ?, 'IN_PROGRESS', 'KR 1', 'VAN_3_5T', 'van', 'KRK', ?, 'Kierowca')""", tripId,
+                "TW-" + suffix(), carrier, LocalDate.now(), driver);
+        jdbc.update("""
+                INSERT INTO trip_stops (id, trip_id, seq, kind, company, window_from, window_to, eta, lat, lng, status,
+                                        shipment_ids)
+                VALUES (?, ?, 1, 'DELIVERY', 'Odbiorca', '07:00', '17:00', '10:00', 50.0, 19.9, 'PENDING', '[]')""",
+                stopId, tripId);
+        return stopId;
     }
 
     @Test

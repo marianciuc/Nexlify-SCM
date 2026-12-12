@@ -616,6 +616,12 @@
         },
         "changedByEmail": {
           "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
         }
       },
       "required": [
@@ -663,6 +669,12 @@
           ]
         },
         "changedByEmail": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "phone": {
           "type": "string"
         }
       },
