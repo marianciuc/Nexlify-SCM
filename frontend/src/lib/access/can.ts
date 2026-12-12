@@ -76,7 +76,8 @@ function ruleSatisfied(rule: AccessRule, subject: AccessSubject, resource: Acces
 export function canAccessWorkspace(subject: AccessSubject, workspace: WorkspaceId): boolean {
   const def = WORKSPACES[workspace];
   const capsOk = !subject.capabilities || def.capabilities.every((cap) => subject.capabilities!.includes(cap));
-  return capsOk && def.roles.some((role) => subject.roles.includes(role));
+  const hidden = def.hiddenForCapabilities?.some((cap) => subject.capabilities?.includes(cap)) ?? false;
+  return capsOk && !hidden && def.roles.some((role) => subject.roles.includes(role));
 }
 
 export function accessibleWorkspaces(subject: AccessSubject): WorkspaceId[] {
@@ -121,6 +122,9 @@ export function findScreen(pathname: string, search?: Record<string, unknown> | 
 export function canOpenPath(subject: AccessSubject, url: string, search?: Record<string, unknown> | string): boolean {
   const { pathname, search: inlineSearch } = splitUrl(url);
   const effectiveSearch = search ?? inlineSearch;
+  // The partner section needs the CARRY capability (TRANSPORT module) and a non-platform company, whatever the role list says:
+  // COMPANY_ADMIN of a company without the module is in every screen's role list.
+  if (resolveWorkspace(pathname, effectiveSearch) === 'transport') return canAccessWorkspace(subject, 'transport');
   const screen = findScreen(pathname, effectiveSearch);
   if (screen) return screen.roles.some((role) => subject.roles.includes(role));
   const workspace = resolveWorkspace(pathname, effectiveSearch);

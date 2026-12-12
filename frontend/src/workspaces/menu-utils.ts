@@ -11,6 +11,8 @@ function itemPermitted(subject: AccessSubject, item: Item): boolean {
 export interface MenuContext {
   /** MARKET module of the company; `false` hides items with `module: 'MARKET'` (unknown / loading = shown). */
   marketEnabled?: boolean;
+  /** TRANSPORT module of the company; `false` hides items with `module: 'TRANSPORT'` (unknown / loading = shown). */
+  transportEnabled?: boolean;
 }
 
 /** Drop items the subject may not open (or whose plan module is off); drop groups left empty. */
@@ -21,6 +23,7 @@ export function filterMenu(items: Item[], subject: AccessSubject, context: MenuC
       return children.length > 0 ? [{ ...item, children }] : [];
     }
     if (item.module === 'MARKET' && context.marketEnabled === false) return [];
+    if (item.module === 'TRANSPORT' && context.transportEnabled === false) return [];
     return itemPermitted(subject, item) ? [item] : [];
   });
 }

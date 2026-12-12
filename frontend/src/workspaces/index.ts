@@ -6,6 +6,7 @@ import { driverMenu } from './driver/menu';
 import { logisticsMenu } from './logistics/menu';
 import { platformMenu } from './platform/menu';
 import { supplierMenu } from './supplier/menu';
+import { transportMenu } from './transport/menu';
 import type { Item } from './types';
 import { warehouseMenu } from './warehouse/menu';
 
@@ -14,6 +15,7 @@ export const WORKSPACE_MENUS: Record<WorkspaceId, Item[]> = {
   supplier: supplierMenu,
   warehouse: warehouseMenu,
   logistics: logisticsMenu,
+  transport: transportMenu,
   driver: driverMenu,
   platform: platformMenu,
   company: companyMenu,

@@ -133,14 +133,27 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-416', path: '/logistics/documents', roles: ['PLN', 'DSP'] }, // Dokumenty przewozowe
   { id: 'SCR-417', path: '/logistics/hubs', roles: ['HUB'] }, // Huby przeładunkowe
   { id: 'SCR-418', path: '/logistics/settings', roles: ['PLN'] }, // Ustawienia planowania
-  { id: 'SCR-501', path: '/driver/today', roles: ['DRV'] }, // Mój kurs dziś
-  { id: 'SCR-502', path: '/driver/stops/$stopId?type=pickup', roles: ['DRV'] }, // Odbiór u sprzedawcy
-  { id: 'SCR-503', path: '/driver/stops/$stopId/scan', roles: ['DRV'] }, // Skaner HU
-  { id: 'SCR-504', path: '/driver/stops/$stopId?type=delivery', roles: ['DRV'] }, // Dostawa do odbiorcy
-  { id: 'SCR-505', path: '/driver/stops/$stopId/pod', roles: ['DRV'] }, // Potwierdzenie doręczenia
-  { id: 'SCR-506', path: '/driver/map', roles: ['DRV'] }, // Mapa trasy
-  { id: 'SCR-507', path: '/driver/finish', roles: ['DRV'] }, // Zakończ kurs
-  { id: 'SCR-508', path: '/driver/documents', roles: ['DRV'] }, // Dokumenty kursu
+  // Partner fleet (WS-6): thin routes of the `transport` workspace over the /logistics screens (decision 11).
+  { id: 'SCR-TR01', path: '/transport/reports', roles: ['FLM', 'OWN'] }, // Raporty transportu
+  { id: 'SCR-TR02', path: '/transport/planner', roles: ['FLM', 'OWN'] }, // Planowanie tras
+  { id: 'SCR-TR03', path: '/transport/planner/runs/$runId', roles: ['FLM', 'OWN'] }, // Wynik planowania
+  { id: 'SCR-TR04', path: '/transport/routes', roles: ['FLM', 'OWN'] }, // Kursy
+  { id: 'SCR-TR05', path: '/transport/routes/$routeId', roles: ['FLM', 'OWN'] }, // Kurs — szczegóły
+  { id: 'SCR-TR06', path: '/transport/map', roles: ['FLM', 'OWN'] }, // Mapa na żywo
+  { id: 'SCR-TR07', path: '/transport/fleet', roles: ['FLM', 'OWN'] }, // Flota
+  { id: 'SCR-TR08', path: '/transport/fleet/$vehicleId', roles: ['FLM', 'OWN'] }, // Pojazd — szczegóły
+  { id: 'SCR-TR09', path: '/transport/drivers', roles: ['FLM', 'OWN'] }, // Kierowcy
+  { id: 'SCR-TR10', path: '/transport/depots', roles: ['FLM', 'OWN'] }, // Bazy (depoty)
+  { id: 'SCR-TR11', path: '/transport/settings', roles: ['FLM', 'OWN'] }, // Ustawienia transportu
+  { id: 'SCR-TR12', path: '/transport/history', roles: ['FLM', 'OWN'] }, // Historia zmian
+  { id: 'SCR-501', path: '/driver/today', roles: ['DRV', 'FDR'] }, // Mój kurs dziś
+  { id: 'SCR-502', path: '/driver/stops/$stopId?type=pickup', roles: ['DRV', 'FDR'] }, // Odbiór u sprzedawcy
+  { id: 'SCR-503', path: '/driver/stops/$stopId/scan', roles: ['DRV', 'FDR'] }, // Skaner HU
+  { id: 'SCR-504', path: '/driver/stops/$stopId?type=delivery', roles: ['DRV', 'FDR'] }, // Dostawa do odbiorcy
+  { id: 'SCR-505', path: '/driver/stops/$stopId/pod', roles: ['DRV', 'FDR'] }, // Potwierdzenie doręczenia
+  { id: 'SCR-506', path: '/driver/map', roles: ['DRV', 'FDR'] }, // Mapa trasy
+  { id: 'SCR-507', path: '/driver/finish', roles: ['DRV', 'FDR'] }, // Zakończ kurs
+  { id: 'SCR-508', path: '/driver/documents', roles: ['DRV', 'FDR'] }, // Dokumenty kursu
   { id: 'SCR-601', path: '/admin/finance', roles: ['FIN'] }, // Finanse platformy
   { id: 'SCR-602', path: '/admin/finance/commissions', roles: ['FIN'] }, // Naliczenia prowizji
   { id: 'SCR-603', path: '/admin/finance/rates', roles: ['FIN'] }, // Stawki prowizji

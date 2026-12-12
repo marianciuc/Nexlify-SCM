@@ -386,7 +386,9 @@
         "FINANCE": "Finance",
         "SALES": "Sales",
         "WAREHOUSE_OPERATOR": "Warehouse operator",
-        "WAREHOUSE_SUPERVISOR": "Warehouse supervisor"
+        "WAREHOUSE_SUPERVISOR": "Warehouse supervisor",
+        "FLEET_MANAGER": "Transport manager",
+        "FLEET_DRIVER": "Driver"
       },
       "roleHint": {
         "COMPANY_ADMIN": "users, integrations, company details",
@@ -394,7 +396,9 @@
         "FINANCE": "invoices, payments, purchase prices",
         "SALES": "offers and price lists",
         "WAREHOUSE_OPERATOR": "receipts, issues, stocktaking",
-        "WAREHOUSE_SUPERVISOR": "warehouse documents, docks, adjustments"
+        "WAREHOUSE_SUPERVISOR": "warehouse documents, docks, adjustments",
+        "FLEET_MANAGER": "fleet, drivers, depots, planning and own trips",
+        "FLEET_DRIVER": "today's trip, pickups and deliveries"
       },
       "financeBadge": "access to financial data",
       "actions": {

@@ -1,0 +1,24 @@
+{
+  "transport": {
+    "nav": {
+      "planner": "Route planning",
+      "routes": "Trips",
+      "fleet": "Fleet",
+      "drivers": "Drivers",
+      "depots": "Depots",
+      "map": "Live map",
+      "settings": "Settings",
+      "history": "Change history",
+      "reports": "Reports"
+    },
+    "banner": {
+      "platform": "Platform logistics panel",
+      "partner": "Own transport — {{company}}",
+      "partnerAnonymous": "Own transport"
+    },
+    "history": {
+      "title": "Change history",
+      "soon": "The change log of fleet, drivers and depots will appear here."
+    }
+  }
+}

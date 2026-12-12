@@ -111,7 +111,16 @@ export interface UploadCompanyDocumentInput {
 // ------------------------------------------------------------------------------------------- employees
 
 /** Company roles (82 SCR-804: 6 roles) + the owner flag shown as "Właściciel". */
-export type CompanyRole = 'OWNER' | 'COMPANY_ADMIN' | 'BUYER' | 'FINANCE' | 'SALES' | 'WAREHOUSE_OPERATOR' | 'WAREHOUSE_SUPERVISOR';
+export type CompanyRole =
+  | 'OWNER'
+  | 'COMPANY_ADMIN'
+  | 'BUYER'
+  | 'FINANCE'
+  | 'SALES'
+  | 'WAREHOUSE_OPERATOR'
+  | 'WAREHOUSE_SUPERVISOR'
+  | 'FLEET_MANAGER'
+  | 'FLEET_DRIVER';
 export type EmployeeStatus = 'ACTIVE' | 'INVITED' | 'DEACTIVATED';
 
 export interface Employee {

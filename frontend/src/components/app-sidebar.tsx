@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useMarketEnabled } from '@/api/company';
+import { useMarketEnabled, useTransportEnabled } from '@/api/company';
 import { useNewMixupCount } from '@/api/warehouse/mixups';
 import { WorkspaceSwitcher } from '@/components/navigation/WorkspaceSwitcher';
 import { BrandLockup } from '@/components/shell/BrandLockup';
@@ -128,9 +128,10 @@ export function AppSidebar({ workspace, ...props }: React.ComponentProps<typeof 
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
   const marketEnabled = useMarketEnabled();
+  const transportEnabled = useTransportEnabled();
   const tree = React.useMemo(
-    () => filterMenu(WORKSPACE_MENUS[workspace], subject, { marketEnabled }),
-    [workspace, subject, marketEnabled]
+    () => filterMenu(WORKSPACE_MENUS[workspace], subject, { marketEnabled, transportEnabled }),
+    [workspace, subject, marketEnabled, transportEnabled]
   );
   const menu = React.useMemo(() => flatten(tree), [tree]);
   const activeKey = findActiveItemKey(menu, location.pathname, location.search as Record<string, unknown>);

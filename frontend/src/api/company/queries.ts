@@ -902,6 +902,12 @@ export function useMarketEnabled(): boolean {
   return data ? data.modules.includes('MARKET') : true;
 }
 
+/** TRANSPORT module of the company (partner fleet, WS-6); `true` while unknown. */
+export function useTransportEnabled(): boolean {
+  const { data } = useSubscription();
+  return data ? data.modules.includes('TRANSPORT') : true;
+}
+
 /** A plan feature of the company; `true` while the subscription is loading (like `useMarketEnabled`). */
 export function useHasFeature(code: PlanFeatureCode): boolean {
   const { data } = useSubscription();

@@ -20,6 +20,8 @@ export const ROLE_BY_CODE = {
   DSP: 'LOGISTICS_OPERATOR',
   HUB: 'HUB_OPERATOR',
   DRV: 'DRIVER',
+  FLM: 'FLEET_MANAGER',
+  FDR: 'FLEET_DRIVER',
   FIN: 'FINANCE_OFFICER',
   MOD: 'PLATFORM_MODERATOR',
 } as const;
@@ -56,6 +58,9 @@ export const ROLE_REQUIRED_CAPABILITIES: Record<RoleCode, Capability[][]> = {
   DSP: [['PLATFORM', 'CARRY']],
   HUB: [['PLATFORM', 'CARRY']],
   DRV: [['PLATFORM', 'CARRY']],
+  // Partner fleet roles (WS-6): the TRANSPORT module grants CARRY to a non-platform company.
+  FLM: [['CARRY']],
+  FDR: [['CARRY']],
   FIN: [['PLATFORM']],
   MOD: [['PLATFORM']],
 };

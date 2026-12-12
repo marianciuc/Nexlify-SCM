@@ -1,0 +1,24 @@
+{
+  "transport": {
+    "nav": {
+      "planner": "Planowanie tras",
+      "routes": "Kursy",
+      "fleet": "Flota",
+      "drivers": "Kierowcy",
+      "depots": "Bazy",
+      "map": "Mapa na żywo",
+      "settings": "Ustawienia",
+      "history": "Historia zmian",
+      "reports": "Raporty"
+    },
+    "banner": {
+      "platform": "Panel logistyki platformy",
+      "partner": "Transport własny — {{company}}",
+      "partnerAnonymous": "Transport własny"
+    },
+    "history": {
+      "title": "Historia zmian",
+      "soon": "Dziennik zmian floty, kierowców i baz pojawi się tutaj."
+    }
+  }
+}

@@ -15,16 +15,18 @@ import {
 
 import type { Capability, RoleCode } from './roles';
 
-export type WorkspaceId = 'buyer' | 'supplier' | 'warehouse' | 'logistics' | 'driver' | 'platform' | 'company';
+export type WorkspaceId = 'buyer' | 'supplier' | 'warehouse' | 'logistics' | 'transport' | 'driver' | 'platform' | 'company';
 
 export interface WorkspaceDef {
   id: WorkspaceId;
   /** Route prefix of the workspace. Warehouse shares `/supplier` and is resolved by {@link resolveWorkspace}. */
-  prefix: '/buyer' | '/supplier' | '/logistics' | '/driver' | '/admin' | '/company';
+  prefix: '/buyer' | '/supplier' | '/logistics' | '/transport' | '/driver' | '/admin' | '/company';
   /** Roles that see the workspace (82 §2.x header). */
   roles: RoleCode[];
   /** Company capabilities required (all of). Empty = any company. */
   capabilities: Capability[];
+  /** Company capabilities that hide the workspace (any of): the partner `transport` workspace is not for the platform company. */
+  hiddenForCapabilities?: Capability[];
   /**
    * Landing candidates in priority order; the first one the user may open wins.
    * `landingByRole` is tried first for the matching role.
@@ -82,11 +84,25 @@ export const WORKSPACES: Record<WorkspaceId, WorkspaceDef> = {
     icon: RouteIcon,
     i18nKey: 'workspace.logistics',
   },
+  transport: {
+    id: 'transport',
+    prefix: '/transport',
+    // WS-6: a partner company with the TRANSPORT module (it grants CARRY) runs its own fleet; COMPANY_ADMIN acts as FLEET_MANAGER.
+    roles: ['FLM', 'OWN'],
+    capabilities: ['CARRY'],
+    hiddenForCapabilities: ['PLATFORM'],
+    landing: ['/transport/planner', '/transport/routes'],
+    // Same enamel as the platform logistics (the workspace is the same product, another carrier).
+    marker: 'ws-logistics',
+    icon: Truck,
+    i18nKey: 'workspace.transport',
+  },
   driver: {
     id: 'driver',
     prefix: '/driver',
-    roles: ['DRV'],
-    capabilities: ['PLATFORM', 'CARRY'],
+    // DRV = platform driver, FDR = driver of a partner fleet (WS-6): both need CARRY.
+    roles: ['DRV', 'FDR'],
+    capabilities: ['CARRY'],
     landing: ['/driver/today'],
     marker: 'ws-driver',
     icon: Truck,
@@ -118,7 +134,7 @@ export const WORKSPACES: Record<WorkspaceId, WorkspaceDef> = {
 };
 
 /** Display / switcher order. */
-export const WORKSPACE_ORDER: WorkspaceId[] = ['buyer', 'supplier', 'warehouse', 'logistics', 'driver', 'platform', 'company'];
+export const WORKSPACE_ORDER: WorkspaceId[] = ['buyer', 'supplier', 'warehouse', 'logistics', 'transport', 'driver', 'platform', 'company'];
 
 /** Preferred workspace(s) per role when the user signs in (first accessible wins). */
 export const PRIMARY_WORKSPACES: Record<RoleCode, WorkspaceId[]> = {
@@ -137,6 +153,8 @@ export const PRIMARY_WORKSPACES: Record<RoleCode, WorkspaceId[]> = {
   DSP: ['logistics'],
   HUB: ['logistics'],
   DRV: ['driver'],
+  FLM: ['transport'],
+  FDR: ['driver'],
 };
 
 /** Seller paths under `/supplier/inventory` that belong to the Sprzedaż workspace (SCR-224). */
@@ -153,6 +171,7 @@ function underPath(pathname: string, base: string): boolean {
 export function resolveWorkspace(pathname: string, search?: Record<string, unknown> | string): WorkspaceId | null {
   if (underPath(pathname, '/buyer')) return 'buyer';
   if (underPath(pathname, '/logistics')) return 'logistics';
+  if (underPath(pathname, '/transport')) return 'transport';
   if (underPath(pathname, '/driver')) return 'driver';
   if (underPath(pathname, '/admin')) return 'platform';
   if (underPath(pathname, '/company')) return 'company';

@@ -6758,6 +6758,8 @@ export interface TranslationKeys_Company_Users_Role {
   SALES: string;
   WAREHOUSE_OPERATOR: string;
   WAREHOUSE_SUPERVISOR: string;
+  FLEET_MANAGER: string;
+  FLEET_DRIVER: string;
 }
 
 export interface TranslationKeys_Company_Users_RoleHint {
@@ -6767,6 +6769,8 @@ export interface TranslationKeys_Company_Users_RoleHint {
   SALES: string;
   WAREHOUSE_OPERATOR: string;
   WAREHOUSE_SUPERVISOR: string;
+  FLEET_MANAGER: string;
+  FLEET_DRIVER: string;
 }
 
 export interface TranslationKeys_Company_Users_Actions {
@@ -11061,6 +11065,13 @@ export interface TranslationKeys_Workspace_Company {
   subtitle: string;
 }
 
+export interface TranslationKeys_Workspace_Transport {
+  title: string;
+  shortTitle: string;
+  subtitle: string;
+  role: string;
+}
+
 export interface TranslationKeys_Workspace {
   buyer: TranslationKeys_Workspace_Buyer;
   supplier: TranslationKeys_Workspace_Supplier;
@@ -11069,6 +11080,7 @@ export interface TranslationKeys_Workspace {
   warehouse: TranslationKeys_Workspace_Warehouse;
   driver: TranslationKeys_Workspace_Driver;
   company: TranslationKeys_Workspace_Company;
+  transport: TranslationKeys_Workspace_Transport;
 }
 
 export interface TranslationKeys_Components_DataTable {
@@ -11217,6 +11229,8 @@ export interface TranslationKeys_Shell_Roles_Short {
   DRV: string;
   FIN: string;
   MOD: string;
+  FLM: string;
+  FDR: string;
 }
 
 export interface TranslationKeys_Shell_Roles_Long {
@@ -11235,6 +11249,8 @@ export interface TranslationKeys_Shell_Roles_Long {
   DRV: string;
   FIN: string;
   MOD: string;
+  FLM: string;
+  FDR: string;
 }
 
 export interface TranslationKeys_Shell_Roles {
@@ -11453,6 +11469,7 @@ export interface TranslationKeys_Shell_WorkspaceScope {
   driver: string;
   platform: string;
   company: string;
+  transport: string;
 }
 
 export interface TranslationKeys_Shell_WorkspacePicker {
@@ -15090,6 +15107,35 @@ export interface TranslationKeys_Trade {
   invoices: TranslationKeys_Trade_Invoices;
 }
 
+export interface TranslationKeys_Transport_Nav {
+  planner: string;
+  routes: string;
+  fleet: string;
+  drivers: string;
+  depots: string;
+  map: string;
+  settings: string;
+  history: string;
+  reports: string;
+}
+
+export interface TranslationKeys_Transport_Banner {
+  platform: string;
+  partner: string;
+  partnerAnonymous: string;
+}
+
+export interface TranslationKeys_Transport_History {
+  title: string;
+  soon: string;
+}
+
+export interface TranslationKeys_Transport {
+  nav: TranslationKeys_Transport_Nav;
+  banner: TranslationKeys_Transport_Banner;
+  history: TranslationKeys_Transport_History;
+}
+
 export interface TranslationKeys_Warehouse_Nav {
   dispatches: string;
   stock: string;
@@ -17581,6 +17627,7 @@ export interface TranslationKeys {
   shell: TranslationKeys_Shell;
   supplier: TranslationKeys_Supplier;
   trade: TranslationKeys_Trade;
+  transport: TranslationKeys_Transport;
   warehouse: TranslationKeys_Warehouse;
 }
 
@@ -21621,12 +21668,16 @@ export type TranslationPath =
   | 'company.users.role.SALES'
   | 'company.users.role.WAREHOUSE_OPERATOR'
   | 'company.users.role.WAREHOUSE_SUPERVISOR'
+  | 'company.users.role.FLEET_MANAGER'
+  | 'company.users.role.FLEET_DRIVER'
   | 'company.users.roleHint.COMPANY_ADMIN'
   | 'company.users.roleHint.BUYER'
   | 'company.users.roleHint.FINANCE'
   | 'company.users.roleHint.SALES'
   | 'company.users.roleHint.WAREHOUSE_OPERATOR'
   | 'company.users.roleHint.WAREHOUSE_SUPERVISOR'
+  | 'company.users.roleHint.FLEET_MANAGER'
+  | 'company.users.roleHint.FLEET_DRIVER'
   | 'company.users.financeBadge'
   | 'company.users.actions.roles'
   | 'company.users.actions.deactivate'
@@ -24213,6 +24264,10 @@ export type TranslationPath =
   | 'workspace.company.title'
   | 'workspace.company.shortTitle'
   | 'workspace.company.subtitle'
+  | 'workspace.transport.title'
+  | 'workspace.transport.shortTitle'
+  | 'workspace.transport.subtitle'
+  | 'workspace.transport.role'
   | 'components.dataTable.columns'
   | 'components.dataTable.visibleColumns'
   | 'components.dataTable.selectAll'
@@ -24306,6 +24361,8 @@ export type TranslationPath =
   | 'shell.roles.short.DRV'
   | 'shell.roles.short.FIN'
   | 'shell.roles.short.MOD'
+  | 'shell.roles.short.FLM'
+  | 'shell.roles.short.FDR'
   | 'shell.roles.long.OWN'
   | 'shell.roles.long.BUY'
   | 'shell.roles.long.SAL'
@@ -24321,6 +24378,8 @@ export type TranslationPath =
   | 'shell.roles.long.DRV'
   | 'shell.roles.long.FIN'
   | 'shell.roles.long.MOD'
+  | 'shell.roles.long.FLM'
+  | 'shell.roles.long.FDR'
   | 'shell.companyBanner.NOT_VERIFIED.title'
   | 'shell.companyBanner.NOT_VERIFIED.text'
   | 'shell.companyBanner.NOT_VERIFIED.action'
@@ -24461,6 +24520,7 @@ export type TranslationPath =
   | 'shell.workspaceScope.driver'
   | 'shell.workspaceScope.platform'
   | 'shell.workspaceScope.company'
+  | 'shell.workspaceScope.transport'
   | 'shell.workspacePicker.title'
   | 'shell.workspacePicker.subtitle'
   | 'shell.workspacePicker.subtitleNoCompany'
@@ -26513,6 +26573,20 @@ export type TranslationPath =
   | 'trade.invoices.outcomeUnknown.title'
   | 'trade.invoices.outcomeUnknown.text'
   | 'trade.invoices.outcomeUnknown.retry'
+  | 'transport.nav.planner'
+  | 'transport.nav.routes'
+  | 'transport.nav.fleet'
+  | 'transport.nav.drivers'
+  | 'transport.nav.depots'
+  | 'transport.nav.map'
+  | 'transport.nav.settings'
+  | 'transport.nav.history'
+  | 'transport.nav.reports'
+  | 'transport.banner.platform'
+  | 'transport.banner.partner'
+  | 'transport.banner.partnerAnonymous'
+  | 'transport.history.title'
+  | 'transport.history.soon'
   | 'warehouse.nav.dispatches'
   | 'warehouse.nav.stock'
   | 'warehouse.nav.loading'

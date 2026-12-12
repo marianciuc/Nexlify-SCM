@@ -89,9 +89,11 @@ export const PERMISSION_MATRIX = {
   'planning.run': { PLN: 'all', DSP: 'all', MOD: 'read' },
   'planning.settings': { PLN: 'all', ADM: 'read', DSP: 'read' },
   'fleet.manage': { PLN: 'all', DSP: 'all', ADM: 'read', MOD: 'read' },
-  'trip.execute': { DSP: 'all', DRV: 'assigned' },
+  'trip.execute': { DSP: 'all', DRV: 'assigned', FDR: 'assigned' },
+  /** Section "Transport" of a partner company: fleet, drivers, depots, planning, trips (WS-6; COMPANY_ADMIN acts as FLEET_MANAGER). */
+  'transport.manage': { FLM: 'own', OWN: 'own' },
   'hub.operate': { HUB: 'all', PLN: 'read', DSP: 'read' },
-  'transportDocs.view': { ...OWN_COMPANY_SIDE, PLN: 'all', DSP: 'all', HUB: 'all', DRV: 'assigned', MOD: 'all' },
+  'transportDocs.view': { ...OWN_COMPANY_SIDE, PLN: 'all', DSP: 'all', HUB: 'all', DRV: 'assigned', FDR: 'assigned', FLM: 'own', MOD: 'all' },
   'invoice.view': { OWN: 'side', BUY: 'side', SAL: 'side', CFN: 'side', FIN: 'all', MOD: 'all' },
   'transfer.goods': { OWN: 'own', SAL: 'own', CFN: 'own' },
   'transfer.platform': { FIN: 'all' },
@@ -109,7 +111,7 @@ export const PERMISSION_MATRIX = {
   'audit.view': { ADM: 'all', MOD: 'all' },
   'notifications.view': {
     OWN: 'all', BUY: 'all', SAL: 'all', WOP: 'all', WSV: 'all', CFN: 'all', ADM: 'all', VER: 'all',
-    CAT: 'all', PLN: 'all', DSP: 'all', HUB: 'all', DRV: 'all', FIN: 'all', MOD: 'all',
+    CAT: 'all', PLN: 'all', DSP: 'all', HUB: 'all', DRV: 'all', FLM: 'all', FDR: 'all', FIN: 'all', MOD: 'all',
   },
 } as const satisfies Record<string, Partial<Record<RoleCode, AccessRule>>>;
 
