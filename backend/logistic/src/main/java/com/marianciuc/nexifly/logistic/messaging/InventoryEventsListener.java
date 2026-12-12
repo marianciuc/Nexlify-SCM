@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.messaging.IdempotentConsumer;
+import com.marianciuc.nexifly.logistic.domain.DirectDeliveryEvents;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.domain.PickupPointEn;
 import com.marianciuc.nexifly.logistic.domain.ProductLoadProfileEn;
@@ -14,6 +15,7 @@ import com.marianciuc.nexifly.logistic.domain.repo.ProductLoadProfileRepository;
 import com.marianciuc.nexifly.logistic.shipment.ShipmentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -34,6 +36,7 @@ public class InventoryEventsListener {
     private final ShipmentService shipments;
     private final Json json;
     private final Clock clock;
+    private DirectDeliveryEvents direct;
 
     public InventoryEventsListener(IdempotentConsumer idempotent, PickupPointRepository pickupPoints,
                                    ProductLoadProfileRepository profiles, ShipmentService shipments, Json json,
@@ -44,6 +47,12 @@ public class InventoryEventsListener {
         this.shipments = shipments;
         this.json = json;
         this.clock = clock;
+    }
+
+    /** Setter-injected: the constructor signature is fixed by the frozen architecture store and its tests. */
+    @Autowired
+    void setDirect(DirectDeliveryEvents direct) {
+        this.direct = direct;
     }
 
     @KafkaListener(topics = "inventory-events", groupId = LogisticsCommandsListener.GROUP)
@@ -77,8 +86,25 @@ public class InventoryEventsListener {
                     shipments.markOrderReady(UUID.fromString(orderId), wh.isBlank() ? null : UUID.fromString(wh), ready);
                 }
             }
+            case "DirectDeliveryRequested" -> direct.createDirect(p);
+            case "DirectDeliveryReady" -> {
+                UUID salesOrderId = uuidOrNull(p.path("salesOrderId").asString(""));
+                if (salesOrderId != null) {
+                    direct.markDirectReady(salesOrderId, uuidOrNull(p.path("companyId").asString("")));
+                }
+            }
+            case "DirectDeliveryCancelled" -> {
+                UUID salesOrderId = uuidOrNull(p.path("salesOrderId").asString(""));
+                if (salesOrderId != null) {
+                    direct.cancelDirect(salesOrderId, p.path("reason").asString("ORDER_CANCELLED"));
+                }
+            }
             default -> log.trace("Ignoring inventory event {}", eventType);
         }
+    }
+
+    private static UUID uuidOrNull(String v) {
+        return v.isBlank() ? null : UUID.fromString(v);
     }
 
     private void warehouse(JsonNode p) {
