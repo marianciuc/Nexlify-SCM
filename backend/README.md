@@ -247,6 +247,18 @@ curl -s -X POST localhost:8090/api/v1/auth/login -H 'Content-Type: application/j
      -d '{"email":"purchaser@baltyk.pl","password":"Demo1234!"}'
 ```
 
+**Realm roles of an existing realm (WS-6: `FLEET_MANAGER`, `FLEET_DRIVER`).** The realm export is imported only into an
+empty Keycloak, and the service account has no `manage-realm`, so `KeycloakSync` cannot create a realm role itself: a
+missing role fails the sync with an ERROR log naming it (activation of a fleet driver answers 503
+`IDENTITY_PROVIDER_UNAVAILABLE`). On a stand created before WS-6 create them once (idempotent, `|| true` when present):
+
+```bash
+kcadm.sh config credentials --server http://localhost:9090 --realm master --user <admin> --password <pwd>
+for r in FLEET_MANAGER FLEET_DRIVER; do
+  kcadm.sh create roles -r nexlify -s name=$r -s description="Company role, needs the CARRY capability" || true
+done
+```
+
 users secrets come from the environment only: `SPRING_DATASOURCE_PASSWORD`, `KEYCLOAK_CLIENT_SECRET` (blank → SSO answers
 503 `SSO_NOT_CONFIGURED`), `REDIS_PASSWORD`. Profile `local` supplies the compose/dev-realm values.
 

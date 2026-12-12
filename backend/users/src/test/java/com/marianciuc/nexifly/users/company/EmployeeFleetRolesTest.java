@@ -58,6 +58,7 @@ class EmployeeFleetRolesTest {
     @Test
     void fleetRolesAllowedWithTransport() throws Exception {
         Company c = withTransport();
+        subscriptions.change(c.id(), Plan.MAGAZYN, Set.of(PlanModule.TRANSPORT), true);   // a manager takes a seat
         invite(c, "m@fleet-ok.pl", "FLEET_MANAGER").andExpect(status().is2xxSuccessful());
         invite(c, "d@fleet-ok.pl", "FLEET_DRIVER").andExpect(status().is2xxSuccessful());
     }

@@ -196,7 +196,7 @@ public class SubscriptionService {
         return view(companyId);
     }
 
-    /** No surrounding transaction: the transport usage is an HTTP call to logistic. */
+    /** No surrounding transaction: the transport usage is an HTTP call to logistic; unreachable -> usage unknown (nulls). */
     public SubscriptionView view(UUID companyId) {
         CompanySubscription s = subscriptions.findById(companyId).orElse(null);
         Entitlements e = s == null ? Entitlements.startDefaults() : entitlements(s);
@@ -204,8 +204,15 @@ public class SubscriptionService {
         if (e.has(PlanModule.TRANSPORT)) {
             ModuleDef def = plans.modules().get(PlanModule.TRANSPORT);
             long price = def == null || def.pricePlnPerVehicle() == null ? 0 : def.pricePlnPerVehicle();
-            long vehicles = transport.usage(companyId).activeVehicles();
-            transportView = new SubscriptionDtos.TransportView(vehicles, vehicles * price);
+            try {
+                long vehicles = transport.usage(companyId).activeVehicles();
+                transportView = new SubscriptionDtos.TransportView(vehicles, vehicles * price);
+            } catch (RuntimeException ex) {
+                // display only: an unreachable logistic must not fail the page or the response of a committed change
+                org.slf4j.LoggerFactory.getLogger(SubscriptionService.class)
+                        .warn("transport usage unknown for company {}: {}", companyId, ex.toString());
+                transportView = new SubscriptionDtos.TransportView(null, null);
+            }
         }
         return new SubscriptionView(e.plan(), e.modules().stream().sorted().toList(),
                 e.features().stream().sorted().toList(), e.maxWarehouses(), e.maxUsers(), e.maxDocumentsPerMonth(),

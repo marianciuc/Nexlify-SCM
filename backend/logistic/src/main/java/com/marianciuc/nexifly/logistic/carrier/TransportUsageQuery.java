@@ -8,8 +8,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Counts of one carrier's rows (plain SQL: slice {@code carrier} depends on nothing but itself, config and commons).
- * {@code openTrips}: APPROVED and IN_PROGRESS; {@code openShipments}: planned and not yet delivered or cancelled
- * (PLANNED, PICKED_UP).
+ * {@code openTrips}: APPROVED and IN_PROGRESS; {@code openShipments}: every shipment not yet delivered, failed or
+ * cancelled (AWAITING_READINESS, READY_FOR_PLANNING, PLANNED, PICKED_UP): once the module gate closes they could not
+ * be served any more.
  */
 @Service
 public class TransportUsageQuery {
@@ -29,7 +30,7 @@ public class TransportUsageQuery {
         return jdbc.queryForObject("""
                 SELECT (SELECT count(*) FROM vehicles WHERE carrier_company_id = ? AND status <> 'RETIRED'),
                        (SELECT count(*) FROM trips WHERE carrier_company_id = ? AND status IN ('APPROVED', 'IN_PROGRESS')),
-                       (SELECT count(*) FROM shipments WHERE carrier_company_id = ? AND status IN ('PLANNED', 'PICKED_UP'))
+                       (SELECT count(*) FROM shipments WHERE carrier_company_id = ? AND status IN ('AWAITING_READINESS', 'READY_FOR_PLANNING', 'PLANNED', 'PICKED_UP'))
                 """, (rs, n) -> new TransportUsage(rs.getLong(1), rs.getLong(2), rs.getLong(3)),
                 carrierId, carrierId, carrierId);
     }

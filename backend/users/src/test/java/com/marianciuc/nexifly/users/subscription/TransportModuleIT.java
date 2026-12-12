@@ -76,6 +76,32 @@ class TransportModuleIT {
     }
 
     @Test
+    void subscriptionDegradesWhenLogisticIsDown() throws Exception {
+        Company c = withTransport();
+        when(transport.usage(any(UUID.class))).thenThrow(
+                new DomainException("DEPENDENCY_UNAVAILABLE", HttpStatus.SERVICE_UNAVAILABLE, "logistic is unavailable"));
+
+        mvc.perform(get("/api/v1/companies/me/subscription").header("Authorization", c.memberBearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0]").value("TRANSPORT"))
+                .andExpect(jsonPath("$.transport").exists())
+                .andExpect(jsonPath("$.transport.activeVehicles").doesNotExist())
+                .andExpect(jsonPath("$.transport.monthlyPln").doesNotExist());
+    }
+
+    @Test
+    void changeResponseSurvivesLogisticDownAfterCommit() throws Exception {
+        Company c = PlanTestCompanies.register(mvc, users);
+        when(transport.usage(any(UUID.class))).thenThrow(
+                new DomainException("DEPENDENCY_UNAVAILABLE", HttpStatus.SERVICE_UNAVAILABLE, "logistic is unavailable"));
+
+        // switching ON needs no usage; the response is built after the commit and must not turn into a 503
+        change(c, "{\"plan\":\"START\",\"modules\":[\"TRANSPORT\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0]").value("TRANSPORT"))
+                .andExpect(jsonPath("$.transport.activeVehicles").doesNotExist());
+    }
+
+    @Test
     void switchOffWithOpenTripIs409() throws Exception {
         Company c = withTransport();
         when(transport.usage(c.id())).thenReturn(new TransportUsage(2, 1, 3));
@@ -109,6 +135,7 @@ class TransportModuleIT {
     @Test
     void driversTakeNoSeat() throws Exception {
         Company c = withTransport();   // START: one seat, taken by the founder
+        when(transport.usage(c.id())).thenReturn(new TransportUsage(0, 0, 0));
 
         invite(c, "d1@seat-fleet.pl", "FLEET_DRIVER").andExpect(status().is2xxSuccessful());
         invite(c, "d2@seat-fleet.pl", "FLEET_DRIVER").andExpect(status().is2xxSuccessful());

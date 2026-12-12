@@ -42,6 +42,8 @@ class TransportUsageControllerIT extends LogisticIntegrationTestBase {
         shipment(mine, "PLANNED");
         shipment(mine, "PICKED_UP");
         shipment(mine, "READY_FOR_PLANNING");
+        shipment(mine, "AWAITING_READINESS");
+        shipment(mine, "DELIVERY_FAILED");
         shipment(mine, "DELIVERED");
         shipment(mine, "CANCELLED");
         shipment(other, "PLANNED");
@@ -50,7 +52,7 @@ class TransportUsageControllerIT extends LogisticIntegrationTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeVehicles").value(2))
                 .andExpect(jsonPath("$.openTrips").value(2))
-                .andExpect(jsonPath("$.openShipments").value(2));
+                .andExpect(jsonPath("$.openShipments").value(4));
         mvc.perform(MockMvcRequestBuilders.get(url(UUID.randomUUID())).header("Authorization", TestJwts.system()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeVehicles").value(0))

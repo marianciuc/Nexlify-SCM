@@ -30,8 +30,8 @@ public final class SubscriptionDtos {
                                    long usedUsers, Instant changedAt, TransportView transport) {
     }
 
-    /** TRANSPORT usage line of the subscription: vehicles x per-vehicle price (display only until WS-8). */
-    public record TransportView(long activeVehicles, long monthlyPln) {
+    /** TRANSPORT usage line: vehicles x per-vehicle price (display only until WS-8); both null while logistic is unreachable. */
+    public record TransportView(Long activeVehicles, Long monthlyPln) {
     }
 
     /** {@code modules} absent / {@code null} = keep the company's current modules; {@code []} = no modules. */
