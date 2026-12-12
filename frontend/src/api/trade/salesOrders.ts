@@ -1,14 +1,17 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { readSubscription } from '@/api/company/fixtures';
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
 import { http } from '@/api/http';
+import { ApiError } from '@/api/http';
 import { queryKeys } from '@/api/query-keys';
 import { useTenantId } from '@/api/tenant';
 import { productFixtures } from '@/api/warehouse/products';
 
+
 import { reject } from './counterparties';
-import { counterpartyFixtures, salesOrderFixtures } from './fixtures';
+import { counterpartyFixtures, PICKUP_DELIVERY, salesOrderFixtures } from './fixtures';
 import {
   checkDate,
   createFixtureDocument,
@@ -25,9 +28,11 @@ import {
 } from './orders-common';
 import { resolveFixture } from './pricing';
 import type {
-  OrdersQuery,
+  SalesOrdersQuery,
   PageResponse,
   SalesOrder,
+  SalesOrderDelivery,
+  SalesOrderDeliveryInput,
   SalesOrderInput,
   SalesOrderLine,
   SalesOrderStatus,
@@ -60,6 +65,8 @@ function summaryOf(order: SalesOrder): SalesOrderSummary {
     ...(seesPrices() ? { totalNet: order.totalNet, totalGross: order.totalGross } : {}),
     invoiceStatus: order.invoiceStatus,
     lineCount: order.lines.length,
+    deliveryMode: order.delivery.mode,
+    deliveryStatus: order.delivery.status,
   };
 }
 
@@ -100,7 +107,59 @@ function viewOf(order: SalesOrder): SalesOrder {
   return { ...rest, lines } as SalesOrder;
 }
 
-function listFixture(params: Required<OrdersQuery<SalesOrderStatus>>): PageResponse<SalesOrderSummary> {
+const DELIVERY_FIELDS = ['street', 'postalCode', 'city', 'lat', 'lng'] as const;
+
+/** What the server stores of the requested delivery (PICKUP clears the address); OWN_FLEET needs the TRANSPORT module (402). */
+function applyDelivery(input: SalesOrderDeliveryInput | null | undefined, current: SalesOrderDelivery): SalesOrderDelivery {
+  if (!input || input.mode === 'PICKUP' || !input.mode) return { ...PICKUP_DELIVERY, status: current.status === 'NONE' ? 'NONE' : current.status };
+  if (!readSubscription().modules.includes('TRANSPORT')) {
+    throw new ApiError({ status: 402, code: 'MODULE_NOT_ENABLED', detail: 'TRANSPORT', extra: { module: 'TRANSPORT' } });
+  }
+  const text = (value: string | null | undefined) => value?.trim() || null;
+  return {
+    ...current,
+    mode: 'OWN_FLEET',
+    street: text(input.street),
+    postalCode: text(input.postalCode),
+    city: text(input.city),
+    lat: input.lat ?? null,
+    lng: input.lng ?? null,
+    date: input.date || null,
+    windowFrom: input.windowFrom || '08:00',
+    windowTo: input.windowTo || '16:00',
+    note: text(input.note),
+  };
+}
+
+/** 422 DELIVERY_ADDRESS_REQUIRED at confirm, listing every missing field of `delivery.*`. */
+function requireDeliveryAddress(delivery: SalesOrderDelivery) {
+  const missing = DELIVERY_FIELDS.filter(field => delivery[field] === null || delivery[field] === '');
+  if (missing.length) {
+    throw new ApiError({
+      status: 422,
+      code: 'DELIVERY_ADDRESS_REQUIRED',
+      detail: 'A delivery address with coordinates is required',
+      errors: missing.map(field => ({ field: `delivery.${field}`, code: 'DELIVERY_ADDRESS_REQUIRED', message: `${field} is required` })),
+    });
+  }
+}
+
+const DELIVERY_LOCKED = new Set(['IN_TRANSIT', 'DELIVERED']);
+
+function changeDeliveryFixture(id: string, input: SalesOrderDeliveryInput): SalesOrder {
+  const order = mustFind(id);
+  if (order.status === 'CANCELLED' || order.status === 'CLOSED') throw invalid();
+  if (DELIVERY_LOCKED.has(order.delivery.status)) {
+    throw reject(409, 'SALES_ORDER_DELIVERY_LOCKED', 'The shipment is already on the road');
+  }
+  if (order.status !== 'DRAFT' && input.mode !== 'PICKUP') {
+    throw reject(409, 'SALES_ORDER_NOT_EDITABLE', 'A confirmed order can only be switched to pickup');
+  }
+  const next = applyDelivery(input, order.delivery);
+  return salesOrderFixtures.update(o => o.id === id, o => ({ ...o, delivery: { ...next, status: input.mode === 'PICKUP' ? 'NONE' : next.status, shipmentNumber: input.mode === 'PICKUP' ? null : next.shipmentNumber } }))!;
+}
+
+function listFixture(params: Required<SalesOrdersQuery>): PageResponse<SalesOrderSummary> {
   const all = salesOrderFixtures
     .all()
     .filter(
@@ -108,7 +167,8 @@ function listFixture(params: Required<OrdersQuery<SalesOrderStatus>>): PageRespo
         (!params.status || o.status === params.status) &&
         (!params.counterpartyId || o.counterpartyId === params.counterpartyId) &&
         (!params.from || o.orderDate >= params.from) &&
-        (!params.to || o.orderDate <= params.to)
+        (!params.to || o.orderDate <= params.to) &&
+        (!params.deliveryStatus || params.deliveryStatus.split(',').includes(o.delivery.status))
     )
     .sort((a, b) => b.orderDate.localeCompare(a.orderDate) || (b.number ?? '').localeCompare(a.number ?? ''))
     .map(summaryOf);
@@ -215,6 +275,7 @@ function saveFixture(id: string | undefined, input: SalesOrderInput): SalesOrder
       advanceGross: existing?.advanceGross ?? 0,
       lines,
       documents: existing?.documents ?? [],
+      delivery: applyDelivery(input.delivery, existing?.delivery ?? PICKUP_DELIVERY),
     },
     o => o.id
   );
@@ -239,7 +300,16 @@ function transitionFixture(id: string, verb: 'confirm' | 'cancel' | 'close'): Sa
         throw reject(422, 'SALES_ORDER_LINE_PRICE_MISSING', `Line ${line.lineNo} has no price`);
       }
     }
-    return salesOrderFixtures.update(o => o.id === id, o => ({ ...o, status: 'CONFIRMED', number: o.number ?? nextNumber() }))!;
+    if (order.delivery.mode === 'OWN_FLEET') requireDeliveryAddress(order.delivery);
+    return salesOrderFixtures.update(
+      o => o.id === id,
+      o => ({
+        ...o,
+        status: 'CONFIRMED',
+        number: o.number ?? nextNumber(),
+        delivery: o.delivery.mode === 'OWN_FLEET' ? { ...o.delivery, status: 'REQUESTED' } : o.delivery,
+      })
+    )!;
   }
   const from: SalesOrderStatus[] = verb === 'cancel' ? ['DRAFT', 'CONFIRMED'] : ['PARTIALLY_ISSUED'];
   if (!from.includes(order.status)) throw invalid();
@@ -269,15 +339,16 @@ function issueFixture(id: string): { documentId: string } {
 
 // ---------------------------------------------------------------- queries
 
-export function useSalesOrdersQuery(params: OrdersQuery<SalesOrderStatus> = {}) {
+export function useSalesOrdersQuery(params: SalesOrdersQuery = {}) {
   const tenant = useTenantId();
-  const normalized: Required<OrdersQuery<SalesOrderStatus>> = {
+  const normalized: Required<SalesOrdersQuery> = {
     status: params.status ?? '',
     counterpartyId: params.counterpartyId ?? '',
     from: params.from ?? '',
     to: params.to ?? '',
     page: params.page ?? 0,
     size: params.size ?? 20,
+    deliveryStatus: params.deliveryStatus ?? '',
   };
   return useQuery({
     queryKey: [...queryKeys.trade.salesOrders(tenant), 'list', normalized],
@@ -290,6 +361,7 @@ export function useSalesOrdersQuery(params: OrdersQuery<SalesOrderStatus> = {}) 
             counterpartyId: normalized.counterpartyId || undefined,
             from: normalized.from || undefined,
             to: normalized.to || undefined,
+            deliveryStatus: normalized.deliveryStatus || undefined,
             page: normalized.page,
             size: normalized.size,
           },
@@ -336,6 +408,24 @@ export function useSaveSalesOrder() {
 }
 
 export type SalesOrderVerb = 'confirm' | 'cancel' | 'close';
+
+/**
+ * `PUT /sales-orders/{id}/delivery`: changes the delivery of the order (a draft takes any; a confirmed one can be
+ * switched to pickup). 402 MODULE_NOT_ENABLED without TRANSPORT, 409 SALES_ORDER_DELIVERY_LOCKED once picked up.
+ */
+export function useChangeSalesOrderDelivery() {
+  const queryClient = useQueryClient();
+  const tenant = useTenantId();
+  return useMutation({
+    mutationFn: async ({ id, delivery }: { id: string; delivery: SalesOrderDeliveryInput }): Promise<SalesOrder> => {
+      if (!fixturesEnabled()) {
+        return http<SalesOrder>(`${BASE}/${encodeURIComponent(id)}/delivery`, { method: 'PUT', body: delivery });
+      }
+      return fixtureResponse(() => viewOf(changeDeliveryFixture(id, delivery)));
+    },
+    onSuccess: () => invalidateTradeOrders(queryClient, tenant),
+  });
+}
 
 /** `POST /sales-orders/{id}/confirm|cancel|close`. */
 export function useSalesOrderAction(verb: SalesOrderVerb) {

@@ -373,6 +373,17 @@ export interface ModuleItem {
   code: PlanModuleCode;
   available: boolean;
   pricing: ModulePricing;
+  /** PER_VEHICLE only (TRANSPORT): zloty per vehicle and month, display only until billing. */
+  pricePlnPerVehicle?: number | null;
+}
+
+/**
+ * `SubscriptionDtos.TransportView`: vehicles x per-vehicle price of the TRANSPORT module. Both are null while the logistic
+ * service is unreachable (the screen shows a dash); the whole block is absent while the module is off.
+ */
+export interface TransportUsage {
+  activeVehicles: number | null;
+  monthlyPln: number | null;
 }
 
 /** `GET /api/v1/plans` (public). */
@@ -391,6 +402,7 @@ export interface Subscription {
   maxDocumentsPerMonth: number | null;
   usedUsers: number;
   changedAt: string;
+  transport?: TransportUsage | null;
 }
 
 /** `GET /api/v1/inventory/plan-usage`. */

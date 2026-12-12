@@ -248,6 +248,45 @@ export type PurchaseOrderStatus =
   | 'CANCELLED'
   | 'CLOSED';
 
+/** `SalesOrderDelivery.mode`: the buyer collects (default) or the seller's own fleet carries the goods (WS-6 §5.11). */
+export type DeliveryMode = 'PICKUP' | 'OWN_FLEET';
+/** `SalesOrderDelivery.STATUSES`: NONE for a pickup; the others follow the order and the shipment's events. */
+export type DeliveryStatus = 'NONE' | 'REQUESTED' | 'READY' | 'PLANNED' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED' | 'CANCELLED';
+
+/** `SalesOrderDtos.DeliveryInput`; absent = PICKUP. The window defaults to 08:00-16:00 on the server. */
+export interface SalesOrderDeliveryInput {
+  mode: DeliveryMode;
+  street?: string | null;
+  postalCode?: string | null;
+  city?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  /** ISO date. */
+  date?: string | null;
+  /** `HH:mm`. */
+  windowFrom?: string | null;
+  windowTo?: string | null;
+  note?: string | null;
+}
+
+/** `SalesOrderDtos.DeliveryView`: always present on an order (a pickup has `mode` PICKUP and status NONE). */
+export interface SalesOrderDelivery {
+  mode: DeliveryMode;
+  street: string | null;
+  postalCode: string | null;
+  city: string | null;
+  lat: number | null;
+  lng: number | null;
+  date: string | null;
+  windowFrom: string | null;
+  windowTo: string | null;
+  note: string | null;
+  status: DeliveryStatus;
+  /** `DW/…` of the shipment in the partner pool, once it exists. */
+  shipmentNumber: string | null;
+  deliveredAt: string | null;
+}
+
 /**
  * `SalesOrderDtos.LineInput`. `netPrice` (per line unit) is a manual price and makes the source MANUAL; ABSENT, the
  * server resolves the price (counterparty prices, price list, base price, less the counterparty discount).
@@ -273,6 +312,8 @@ export interface SalesOrderInput {
   customerRef?: string | null;
   note?: string | null;
   lines: SalesOrderLineInput[];
+  /** Absent = PICKUP. */
+  delivery?: SalesOrderDeliveryInput | null;
 }
 
 /**
@@ -335,6 +376,7 @@ export interface SalesOrder {
   advanceGross?: number | null;
   lines: SalesOrderLine[];
   documents: OrderDocRef[];
+  delivery: SalesOrderDelivery;
 }
 
 /** A row of the order list (`SalesOrderSummary`). */
@@ -351,6 +393,8 @@ export interface SalesOrderSummary {
   totalGross?: number | null;
   invoiceStatus: string | null;
   lineCount: number;
+  deliveryMode: DeliveryMode;
+  deliveryStatus: DeliveryStatus;
 }
 
 export interface OrdersQuery<S extends string = string> {
@@ -360,6 +404,11 @@ export interface OrdersQuery<S extends string = string> {
   to?: string;
   page?: number;
   size?: number;
+}
+
+/** The sales-order list also filters by delivery: a comma-separated `DeliveryStatus` list ("Do dostawy"). */
+export interface SalesOrdersQuery extends OrdersQuery<SalesOrderStatus> {
+  deliveryStatus?: string;
 }
 
 // ---------------------------------------------------------------- purchase orders

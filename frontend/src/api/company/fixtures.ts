@@ -7,6 +7,9 @@ import { demoCompanyStatus, registerCompanyStatusResolver } from '@/api/account/
 import type { CompanyVerificationStatus } from '@/api/account/types';
 import { fixtureScenario } from '@/api/fixture-scenario';
 import { createFixtureCollection } from '@/api/fixture-store';
+import { ApiError } from '@/api/http';
+import { vehiclesFixtures } from '@/api/logistics/ops-fixtures';
+import { poolFixtures, tripFixtures } from '@/api/logistics/planning-fixtures';
 import { kybCasesFixtures } from '@/api/platform/fixtures';
 import type { KybCase, KybDocument } from '@/api/platform/types';
 
@@ -744,7 +747,7 @@ export const PLAN_CATALOG_FIXTURE: PlanCatalog = {
   ],
   modules: [
     { code: 'MARKET', available: true, pricing: 'COMMISSION' },
-    { code: 'TRANSPORT', available: false, pricing: 'PER_VEHICLE' },
+    { code: 'TRANSPORT', available: true, pricing: 'PER_VEHICLE', pricePlnPerVehicle: 39 },
     { code: 'COURIERS', available: false, pricing: 'PER_LABEL' },
     { code: 'DEFERRED_PAYMENT', available: false, pricing: 'PARTNER_FEE' },
   ],
@@ -764,8 +767,22 @@ export const subscriptionFixtures = createFixtureCollection<Subscription>(() => 
   },
 ]);
 
+/** What the logistic service tells `users` about the fleet: vehicles that are not retired, trips and shipments in progress. */
+export function readTransportUsage() {
+  return {
+    activeVehicles: vehiclesFixtures.all().filter((v) => v.status !== 'RETIRED').length,
+    openTrips: tripFixtures.all().filter((t) => t.status === 'APPROVED' || t.status === 'IN_PROGRESS').length,
+    openShipments: poolFixtures.all().filter((s) => s.status === 'PLANNED').length,
+  };
+}
+
+const TRANSPORT_PRICE_FIXTURE = 39;
+
 export function readSubscription(): Subscription {
-  return subscriptionFixtures.all()[0]!;
+  const sub = subscriptionFixtures.all()[0]!;
+  if (!sub.modules.includes('TRANSPORT')) return { ...sub, transport: null };
+  const { activeVehicles } = readTransportUsage();
+  return { ...sub, transport: { activeVehicles, monthlyPln: activeVehicles * TRANSPORT_PRICE_FIXTURE } };
 }
 
 export function readPlanUsage(): PlanUsage {
@@ -783,6 +800,18 @@ export function readPlanUsage(): PlanUsage {
 export function applySubscription(input: ChangeSubscriptionInput): Subscription {
   const plan = PLAN_CATALOG_FIXTURE.plans.find((p) => p.code === input.plan)!;
   const modules = input.modules.filter((m) => PLAN_CATALOG_FIXTURE.modules.find((x) => x.code === m)?.available);
+  // switching TRANSPORT off with trips in progress or planned shipments is refused (WS-6 §5.8)
+  if (readSubscription().modules.includes('TRANSPORT') && !modules.includes('TRANSPORT')) {
+    const { openTrips, openShipments } = readTransportUsage();
+    if (openTrips + openShipments > 0) {
+      throw new ApiError({
+        status: 409,
+        code: 'PLAN_DOWNGRADE_BLOCKED',
+        detail: `TRANSPORT cannot be switched off: ${openTrips} open trips and ${openShipments} planned shipments`,
+        extra: { module: 'TRANSPORT', openTrips, openShipments },
+      });
+    }
+  }
   return subscriptionFixtures.update(
     () => true,
     (s) => ({

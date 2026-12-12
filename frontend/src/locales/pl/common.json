@@ -568,7 +568,9 @@
       },
       "change": "Zmień plan",
       "askAdmin": "Poproś administratora firmy o zmianę planu",
-      "close": "Zamknij"
+      "close": "Zamknij",
+      "moduleTitle": "Ten moduł nie jest włączony",
+      "enableModule": "Włącz moduł {{module}}"
     }
   }
 }

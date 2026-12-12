@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { resetAllFixtures } from '@/api/fixture-store';
 import type { SalesOrder } from '@/api/trade';
+import { PICKUP_DELIVERY } from '@/api/trade/fixtures';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 
 import { installDomPolyfills } from '../../warehouse/__tests__/dom-polyfills';
@@ -72,6 +73,7 @@ const order = (extra: Record<string, unknown> = {}): SalesOrder =>
     invoiceStatus: 'NONE',
     lines: [line(1)],
     documents: [],
+    delivery: PICKUP_DELIVERY,
     ...extra,
   }) as SalesOrder;
 

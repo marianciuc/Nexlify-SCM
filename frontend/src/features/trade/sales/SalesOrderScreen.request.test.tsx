@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { resetAllFixtures } from '@/api/fixture-store';
 import type { SalesOrder } from '@/api/trade';
+import { PICKUP_DELIVERY } from '@/api/trade/fixtures';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 
 import { installDomPolyfills } from '../../warehouse/__tests__/dom-polyfills';
@@ -68,6 +69,7 @@ const order = (): SalesOrder =>
     // line 1 priced by the server (BASE), line 2 typed by hand earlier (MANUAL)
     lines: [line('l1', 1), line('l2', 2, { priceSource: 'MANUAL', netPrice: 18.5 })],
     documents: [],
+    delivery: PICKUP_DELIVERY,
   }) as SalesOrder;
 
 let calls: Call[] = [];

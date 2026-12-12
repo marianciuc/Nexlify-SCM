@@ -129,7 +129,8 @@
       "vehicles_few": "{{count}} pojazdy",
       "vehicles_many": "{{count}} pojazdów",
       "vehicles_other": "{{count}} pojazdu",
-      "note": "cena modułu Transport, bez naliczania do czasu rozliczeń"
+      "note": "cena modułu Transport, bez naliczania do czasu rozliczeń",
+      "perVehicle": "{{price}} za pojazd miesięcznie"
     },
     "fleet": {
       "retire": "Wycofaj",

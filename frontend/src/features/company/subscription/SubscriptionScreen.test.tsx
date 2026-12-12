@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -52,11 +52,47 @@ describe('SubscriptionScreen (SCR-813)', () => {
 
   it('unavailable modules are disabled and marked "wkrótce"', async () => {
     render(<SubscriptionScreen />, { wrapper });
-    const transport = await screen.findByTestId('module-TRANSPORT');
-    expect(within(transport).getByRole('switch').hasAttribute('disabled')).toBe(true);
-    expect(within(transport).getByText('wkrótce')).toBeTruthy();
-    expect(within(screen.getByTestId('module-COURIERS')).getByRole('switch').hasAttribute('disabled')).toBe(true);
+    const couriers = await screen.findByTestId('module-COURIERS');
+    expect(within(couriers).getByRole('switch').hasAttribute('disabled')).toBe(true);
+    expect(within(couriers).getByText('wkrótce')).toBeTruthy();
+    expect(within(screen.getByTestId('module-DEFERRED_PAYMENT')).getByRole('switch').hasAttribute('disabled')).toBe(true);
     expect(within(screen.getByTestId('module-MARKET')).getByRole('switch').hasAttribute('disabled')).toBe(false);
+  });
+
+  it('transportSwitchableAndBlockedMessage', async () => {
+    render(<SubscriptionScreen />, { wrapper });
+    const transport = await screen.findByTestId('module-TRANSPORT');
+    // no longer "wkrótce": the module can be switched, and its price per vehicle is shown
+    expect(within(transport).getByRole('switch').hasAttribute('disabled')).toBe(false);
+    expect(within(transport).queryByText('wkrótce')).toBeNull();
+    expect(within(transport).getByTestId('transport-price').textContent?.replace(/\s/g, ' ')).toContain('39 zł za pojazd miesięcznie');
+
+    // on: "N pojazdów × 39 zł = … zł/mies." from the fleet's vehicles
+    fireEvent.click(within(transport).getByRole('switch'));
+    await waitFor(() =>
+      expect(screen.getByTestId('module-TRANSPORT').querySelector('[data-testid="transport-price"]')?.textContent?.replace(/\s/g, ' ')).toMatch(/7 pojazdów × 39 zł = 273 zł\/mies\./)
+    );
+
+    // off while trips are in progress: refused with the numbers, the module stays on
+    await waitFor(() => expect(within(screen.getByTestId('module-TRANSPORT')).getByRole('switch').hasAttribute('disabled')).toBe(false));
+    fireEvent.click(within(screen.getByTestId('module-TRANSPORT')).getByRole('switch'));
+    expect(await screen.findByText('Nie można wyłączyć modułu Transport')).toBeTruthy();
+    expect(screen.getByText(/Masz niezakończone kursy \(\d+\)/)).toBeTruthy();
+    expect(within(screen.getByTestId('module-TRANSPORT')).getByRole('switch').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('transportPriceShowsADashWhenTheFleetIsUnknown', async () => {
+    const { subscriptionFixtures } = await import('@/api/company');
+    subscriptionFixtures.update(() => true, sub => ({ ...sub, modules: ['MARKET', 'TRANSPORT'] }));
+    const company = await import('@/api/company/fixtures');
+    const spy = vi.spyOn(company, 'readSubscription').mockImplementation(() => ({
+      ...subscriptionFixtures.all()[0]!,
+      transport: { activeVehicles: null, monthlyPln: null },
+    }));
+    render(<SubscriptionScreen />, { wrapper });
+    const price = await screen.findByTestId('transport-price');
+    expect(price.textContent).toContain('—');
+    spy.mockRestore();
   });
 
   it('non-admin sees no change buttons', async () => {

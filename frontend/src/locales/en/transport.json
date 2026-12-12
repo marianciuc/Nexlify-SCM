@@ -127,7 +127,8 @@
       "line": "{{vehicles}} × {{price}} = {{total}}/mo.",
       "vehicles_one": "{{count}} vehicle",
       "vehicles_other": "{{count}} vehicles",
-      "note": "price of the Transport module, not charged until billing arrives"
+      "note": "price of the Transport module, not charged until billing arrives",
+      "perVehicle": "{{price}} per vehicle per month"
     },
     "fleet": {
       "retire": "Retire",

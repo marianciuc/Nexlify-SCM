@@ -564,7 +564,9 @@
       },
       "change": "Change plan",
       "askAdmin": "Ask your company administrator to change the plan",
-      "close": "Close"
+      "close": "Close",
+      "moduleTitle": "This module is not switched on",
+      "enableModule": "Switch on the {{module}} module"
     }
   }
 }

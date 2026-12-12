@@ -568,7 +568,9 @@
       },
       "change": "Сменить план",
       "askAdmin": "Попросите администратора компании сменить план",
-      "close": "Закрыть"
+      "close": "Закрыть",
+      "moduleTitle": "This module is not switched on",
+      "enableModule": "Switch on the {{module}} module"
     }
   }
 }
