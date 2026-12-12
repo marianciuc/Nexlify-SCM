@@ -610,6 +610,19 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
     }
 
     @Test
+    @DisplayName("internalEndpointsRefuseEveryUserToken")
+    void internalEndpointsRefuseEveryUserToken() throws Exception {
+        assertThat(rows(Case.SYSTEM_INTERNAL)).isNotEmpty();
+        for (Side me : List.of(platform, partner, with(platform, "PLATFORM_ADMIN", "PLATFORM"),
+                with(partner, "COMPANY_ADMIN", "CARRY"))) {
+            for (Map.Entry<String, Row> e : rows(Case.SYSTEM_INTERNAL).entrySet()) {
+                Answer a = call(me, method(e.getKey()), e.getValue().path(), e.getValue().body());
+                assertThat(a.status()).as("%s %s", e.getKey(), a.body()).isEqualTo(403);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("quoteShowsTheTariffToPlatformStaffOnly")
     void quoteShowsTheTariffToPlatformStaffOnly() throws Exception {
         Row quote = IsolationCases.all().get("POST /api/v1/logistics/quotes");

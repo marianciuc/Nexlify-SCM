@@ -60,6 +60,18 @@
         "clientRole": false
       },
       {
+        "name": "FLEET_MANAGER",
+        "description": "Company role, needs the CARRY capability (WS-6 partner fleet)",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "FLEET_DRIVER",
+        "description": "Company role, needs the CARRY capability (WS-6 partner fleet)",
+        "composite": false,
+        "clientRole": false
+      },
+      {
         "name": "PLATFORM_ADMIN",
         "description": "Canonical role (vault 03 §2)",
         "composite": false,

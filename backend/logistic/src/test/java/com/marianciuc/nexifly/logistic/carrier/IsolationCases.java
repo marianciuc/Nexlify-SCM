@@ -21,7 +21,7 @@ final class IsolationCases {
         OWN_WRITE,
         /** Functions of the platform carrier: 403 {@code FLEET_ACCESS_DENIED} for a partner. */
         PLATFORM_ONLY,
-        /** Service-to-service endpoints (none yet). */
+        /** Service-to-service endpoints: SYSTEM_INTERNAL only, a user token (any company) is 403. */
         SYSTEM_INTERNAL,
         /** Driver app: the trips of the caller's own profile. */
         DRIVER_OWN,
@@ -155,6 +155,9 @@ final class IsolationCases {
         at(Case.WAREHOUSE_OWN, "POST " + d + "/{slotId}/start", d + "/{slot}/start", null);
         at(Case.WAREHOUSE_OWN, "POST " + d + "/{slotId}/scans", d + "/{slot}/scans", "{\"code\":\"1\"}");
         at(Case.WAREHOUSE_OWN, "POST " + d + "/{slotId}/complete", d + "/{slot}/complete", "{\"sealNo\":\"1\"}");
+
+        at(Case.SYSTEM_INTERNAL, "GET /api/v1/internal/logistics/companies/{companyId}/transport-usage",
+                "/api/v1/internal/logistics/companies/00000000-0000-0000-0000-0000000000ee/transport-usage", null);
 
         row(Case.PUBLIC_GEO, "GET /vehicle-types", "/vehicle-types", null);
         row(Case.PUBLIC_GEO, "POST /quotes", "/quotes", "{\"totalWeightKg\":500,\"dropOff\":{\"lat\":54.35,\"lon\":18.65}}");

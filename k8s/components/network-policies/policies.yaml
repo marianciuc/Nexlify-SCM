@@ -184,6 +184,9 @@ spec:
             matchLabels: { app.kubernetes.io/name: gateway }
         - podSelector:
             matchLabels: { app.kubernetes.io/name: orders }
+        # users: WS-6 TRANSPORT switch-off guard (internal transport-usage)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: users }
       ports:
         - { port: 8084, protocol: TCP }
 ---
