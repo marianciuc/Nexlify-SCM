@@ -10,6 +10,8 @@ import { http } from '@/api/http';
 import { useTenantId } from '@/api/tenant';
 import useAuthStore from '@/service/auth/auth-store';
 
+import { vehiclesFixtures } from './ops-fixtures';
+
 /** Mirrors `ScopeView` of the logistic service (`carrier/ScopeView.java`); money is a string ("39.00"). */
 export interface ScopeView {
   kind: 'PLATFORM' | 'PARTNER';
@@ -39,7 +41,7 @@ export function useCarrierScope() {
               carrierId: user?.companyId ?? '00000000-0000-0000-0000-000000000001',
               companyName: platform ? null : (user?.companyName ?? null),
               module: { enabled: true },
-              activeVehicles: 0,
+              activeVehicles: vehiclesFixtures.all().filter(v => v.status !== 'RETIRED').length,
               pricePerVehicle: '39.00',
             } satisfies ScopeView;
           }),

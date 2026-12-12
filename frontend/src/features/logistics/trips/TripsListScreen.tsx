@@ -1,14 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import {
-  CalendarDays,
-  ChevronDown,
-  Eye,
-  Inbox,
-  ListFilter,
-  Map as MapIcon,
-  Warehouse,
-} from 'lucide-react';
+import { CalendarDays, ChevronDown, Eye, Inbox, ListFilter, Map as MapIcon, UserX, Warehouse } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -116,9 +108,14 @@ export function TripsListScreen() {
       col.accessor('driver', {
         header: t('logistics.kursy.col.driver'),
         cell: c => (
-          <TextCell className={c.getValue() ? undefined : 'text-muted-foreground'}>
-            {c.getValue() ?? t('logistics.kursy.noDriver')}
-          </TextCell>
+          <span className='flex min-w-0 items-center gap-2'>
+            <TextCell className={c.getValue() ? undefined : 'text-muted-foreground'}>
+              {c.getValue() ?? t('logistics.kursy.noDriver')}
+            </TextCell>
+            {c.row.original.driverInactive ? (
+              <StatusChip tone='warning' icon={UserX} label={t('transport.trips.driverInactive')} />
+            ) : null}
+          </span>
         ),
       }),
       col.display({

@@ -15,6 +15,7 @@ import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
+import { HistoryPanel } from '@/features/transport/history/HistoryPanel';
 import { apiErrorCopy, type ApiErrorCopy } from '@/lib/api-error-copy';
 import { formatNumber } from '@/lib/format';
 import { SettingsPage, StateFrame } from '@/patterns';
@@ -217,6 +218,7 @@ export function PlanningSettingsScreen() {
         </>
       )}
       <CrewRatesSection />
+      <HistoryPanel types={['PARAMS', 'CREW_RATES', 'SELF_DELIVERY']} />
     </SettingsPage>
   );
 }

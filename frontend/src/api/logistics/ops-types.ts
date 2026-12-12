@@ -30,7 +30,8 @@ export interface VehicleTypeSpec {
   optional?: boolean;
 }
 
-export type FleetVehicleStatus = 'AVAILABLE' | 'ON_ROUTE' | 'SERVICE';
+/** `RETIRED`: taken out of the fleet for good (WS-6 "Wycofaj"); the row stays because trips refer to it. */
+export type FleetVehicleStatus = 'AVAILABLE' | 'ON_ROUTE' | 'SERVICE' | 'RETIRED';
 
 export interface FleetVehicle {
   /** Slug of the plate, e.g. `zs-4521k`. */
@@ -79,7 +80,8 @@ export interface VehicleInput {
   depot: string;
 }
 
-export type FleetDriverStatus = 'ACTIVE' | 'ON_ROUTE' | 'INVITED';
+/** `INACTIVE`: the account lost the FLEET_DRIVER role or was deactivated; not assigned to trips (WS-6 §5.7). */
+export type FleetDriverStatus = 'ACTIVE' | 'ON_ROUTE' | 'INVITED' | 'INACTIVE';
 
 /** SCR-411: account with role DRIVER. */
 export interface FleetDriver {
@@ -90,6 +92,14 @@ export interface FleetDriver {
   depot: string | null;
   status: FleetDriverStatus;
   nextTripId: string | null;
+  /** Licence categories (`C`, `CE`), edited by the manager on the driver card. */
+  categories: string[];
+}
+
+/** `PUT /drivers/{slug}` (`DriverCardInput`): depot and categories of the driver card. */
+export interface DriverCardInput {
+  depot: string | null;
+  categories: string[];
 }
 
 export interface DriverInviteInput {

@@ -178,6 +178,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
             trip.plate,
             `${trip.vehicleDescription} (${t(`logistics.common.vehicleType.${trip.vehicleType}`)})`,
             trip.driver ?? t('logistics.kursy.noDriver'),
+            ...(trip.driverInactive ? [t('transport.trips.driverInactive')] : []),
           ].join(' · '),
           actions: (
             <>

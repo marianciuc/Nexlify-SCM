@@ -4,12 +4,14 @@
  * documents are derived from the planner stores (`planning-fixtures`) so approvals show up here too.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as React from 'react';
 
 import { isScenario } from '@/api/fixture-scenario';
 import { fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
 import { ApiError, http } from '@/api/http';
 import { useTenantId } from '@/api/tenant';
+
 
 import {
   AWAITING_POOL,
@@ -43,6 +45,7 @@ import type {
   DepotInput,
   DockBoard,
   DockReminderResult,
+  DriverCardInput,
   DriverInviteInput,
   FleetDriver,
   FleetVehicle,
@@ -59,6 +62,7 @@ import type {
 } from './ops-types';
 import { poolFixtures, tripFixtures } from './planning-fixtures';
 import type { Trip } from './planning-types';
+import { carrierScopeKey } from './scope';
 
 const opsKeys = {
   all: (tenant: string | undefined) => ['logisticsOps', tenant] as const,
@@ -85,6 +89,17 @@ function useInvalidateOps() {
   const queryClient = useQueryClient();
   const tenant = useTenantId();
   return () => queryClient.invalidateQueries({ queryKey: opsKeys.all(tenant) });
+}
+
+/** A vehicle appeared or left the fleet: the vehicle count and price of the scope (the partner's price line) move too. */
+function useInvalidateFleet() {
+  const queryClient = useQueryClient();
+  const tenant = useTenantId();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: opsKeys.all(tenant) }),
+      queryClient.invalidateQueries({ queryKey: carrierScopeKey(tenant) }),
+    ]);
 }
 
 // ------------------------------------------------------------------------------------------- reports
@@ -277,7 +292,7 @@ const PLATE = /^[A-Z]{1,3}\s?[0-9A-Z]{3,5}$/;
 
 /** DLG-406 Zapisz: 409 PLATE_TAKEN when another vehicle has the plate, 422 INVALID_PLATE. */
 export function useSaveVehicleMutation() {
-  const invalidate = useInvalidateOps();
+  const invalidate = useInvalidateFleet();
   return useMutation({
     mutationFn: (input: VehicleInput) =>
       !fixturesEnabled()
@@ -315,6 +330,49 @@ export function useSaveVehicleMutation() {
   });
 }
 
+/**
+ * "Wycofaj" (WS-6): takes the vehicle out of the fleet for good; the row stays. 409 VEHICLE_ALREADY_ASSIGNED (detail is
+ * the JSON `{plate, date, trip}`) while an approved or proposed trip needs it. Repeating the call changes nothing.
+ */
+export function useRetireVehicleMutation() {
+  const invalidate = useInvalidateFleet();
+  return useMutation({
+    mutationFn: (vehicleId: string) =>
+      !fixturesEnabled()
+        ? http<FleetVehicle>(`${LOGISTICS}/vehicles/${enc(vehicleId)}/retire`, { method: 'POST' })
+        : fixtureResponse((): FleetVehicle => {
+            const v = vehiclesFixtures.find(x => x.id === vehicleId);
+            if (!v) throw new ApiError({ status: 404, code: 'NOT_FOUND', detail: vehicleId });
+            if (v.status === 'RETIRED') return v;
+            if (v.nextTrip) {
+              throw new ApiError({
+                status: 409,
+                code: 'VEHICLE_ALREADY_ASSIGNED',
+                detail: JSON.stringify({ plate: v.plate, date: `${v.nextTrip.date.slice(8, 10)}.${v.nextTrip.date.slice(5, 7)}`, trip: v.nextTrip.id }),
+              });
+            }
+            return vehiclesFixtures.update(x => x.id === vehicleId, x => ({ ...x, status: 'RETIRED' }))!;
+          }),
+    onSuccess: invalidate,
+  });
+}
+
+/** `PUT /drivers/{slug}`: the manager's part of the driver card (depot, licence categories). */
+export function useUpdateDriverCardMutation() {
+  const invalidate = useInvalidateOps();
+  return useMutation({
+    mutationFn: ({ id, ...body }: DriverCardInput & { id: string }) =>
+      !fixturesEnabled()
+        ? http<FleetDriver>(`${LOGISTICS}/drivers/${enc(id)}`, { method: 'PUT', body })
+        : fixtureResponse((): FleetDriver => {
+            const saved = driversFixtures.update(d => d.id === id, d => ({ ...d, depot: body.depot, categories: body.categories }));
+            if (!saved) throw new ApiError({ status: 404, code: 'DRIVER_NOT_FOUND', detail: id });
+            return saved;
+          }),
+    onSuccess: invalidate,
+  });
+}
+
 /** DLG-407 Zapisz typ: affects the next planning runs. */
 export function useSaveVehicleTypeMutation() {
   const invalidate = useInvalidateOps();
@@ -335,15 +393,44 @@ export function useSaveVehicleTypeMutation() {
 }
 
 /** SCR-411 Kierowcy. `?scenario=empty` → E «Brak kierowców». */
+const fetchDrivers = (): Promise<FleetDriver[]> =>
+  !fixturesEnabled()
+    ? http<FleetDriver[]>(`${LOGISTICS}/drivers`)
+    : fixtureResponse(() => (isScenario('empty') ? [] : driversFixtures.all()));
+
 export function useFleetDriversQuery() {
   const tenant = useTenantId();
-  return useQuery<FleetDriver[]>({
-    queryKey: opsKeys.drivers(tenant),
-    queryFn: () =>
-      !fixturesEnabled()
-        ? http<FleetDriver[]>(`${LOGISTICS}/drivers`)
-        : fixtureResponse(() => (isScenario('empty') ? [] : driversFixtures.all())),
-  });
+  return useQuery<FleetDriver[]>({ queryKey: opsKeys.drivers(tenant), queryFn: fetchDrivers });
+}
+
+export const DRIVER_POLL_INTERVAL_MS = 2_000;
+export const DRIVER_POLL_TIMEOUT_MS = 30_000;
+
+/**
+ * "Dodaj kierowcę" (WS-6 §5.7): the account is created in `users`, the driver profile reaches `logistic` by an event a
+ * moment later. Reads the drivers list every `intervalMs` until one with this e-mail appears (answers it) or
+ * `timeoutMs` passes (answers null: "the invitation was sent, the driver appears shortly").
+ */
+export function useWaitForDriver() {
+  const queryClient = useQueryClient();
+  const tenant = useTenantId();
+  return React.useCallback(
+    async (
+      email: string,
+      { intervalMs = DRIVER_POLL_INTERVAL_MS, timeoutMs = DRIVER_POLL_TIMEOUT_MS }: { intervalMs?: number; timeoutMs?: number } = {}
+    ): Promise<FleetDriver | null> => {
+      const wanted = email.trim().toLowerCase();
+      const deadline = Date.now() + timeoutMs;
+      for (;;) {
+        const rows = await queryClient.fetchQuery({ queryKey: opsKeys.drivers(tenant), queryFn: fetchDrivers, staleTime: 0 });
+        const found = rows.find(d => d.email.toLowerCase() === wanted);
+        if (found) return found;
+        if (Date.now() + intervalMs > deadline) return null;
+        await new Promise(resolve => window.setTimeout(resolve, intervalMs));
+      }
+    },
+    [queryClient, tenant]
+  );
 }
 
 /** DLG-408 Zaproś kierowcę: creates the DRIVER account invitation (Keycloak); 409 EMAIL_TAKEN. */
@@ -365,6 +452,7 @@ export function useInviteDriverMutation() {
           depot: input.depot,
           status: 'INVITED',
           nextTripId: null,
+          categories: [],
         };
         driversFixtures.set([...driversFixtures.all(), driver]);
         return driver;

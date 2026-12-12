@@ -17,6 +17,7 @@ import { BackLink } from '@/components/navigation/BackLink';
 import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { useUrlDialog } from '@/components/overlays';
 import { Button } from '@/components/ui/button';
+import { HistoryPanel } from '@/features/transport/history/HistoryPanel';
 import { formatMoney, formatNumber, formatQuantity, intlLocale } from '@/lib/format';
 import { DetailPage } from '@/patterns';
 
@@ -189,6 +190,9 @@ export function VehicleDetailScreen({ vehicleId }: { vehicleId: string }) {
             empty={<EmptyState size='inline' icon={Inbox} title={t('logistics.vehicle.recentEmpty')} />}
           />
         </Section>
+        <div className='mt-5'>
+          <HistoryPanel entityType='VEHICLE' entityId={v.id} />
+        </div>
       </DetailPage>
       <VehicleDialog
         open={dialog.open}

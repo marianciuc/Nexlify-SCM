@@ -90,10 +90,10 @@ export const VEHICLE_HISTORY: Record<
 };
 
 export const INITIAL_DRIVERS: FleetDriver[] = [
-  { id: 'drv-mazur', name: 'Tomasz Mazur', phone: '+48 601 455 210', email: 't.mazur@nexlify.pl', depot: 'SZC1', status: 'ACTIVE', nextTripId: 'TR-0415' },
-  { id: 'drv-krawczyk', name: 'Adam Krawczyk', phone: '+48 602 118 744', email: 'a.krawczyk@nexlify.pl', depot: 'WAW1', status: 'ACTIVE', nextTripId: 'TR-0418' },
-  { id: 'drv-wojcik', name: 'Piotr Wójcik', phone: '+48 605 330 912', email: 'p.wojcik@nexlify.pl', depot: 'WAW1', status: 'ON_ROUTE', nextTripId: 'TR-0416' },
-  { id: 'drv-kaczmarek', name: 'Marcin Kaczmarek', phone: '+48 698 004 221', email: 'm.kaczmarek@nexlify.pl', depot: 'POZ1', status: 'INVITED', nextTripId: null },
+  { id: 'drv-mazur', name: 'Tomasz Mazur', phone: '+48 601 455 210', email: 't.mazur@nexlify.pl', depot: 'SZC1', status: 'ACTIVE', nextTripId: 'TR-0415', categories: ['CE'] },
+  { id: 'drv-krawczyk', name: 'Adam Krawczyk', phone: '+48 602 118 744', email: 'a.krawczyk@nexlify.pl', depot: 'WAW1', status: 'ACTIVE', nextTripId: 'TR-0418', categories: ['CE'] },
+  { id: 'drv-wojcik', name: 'Piotr Wójcik', phone: '+48 605 330 912', email: 'p.wojcik@nexlify.pl', depot: 'WAW1', status: 'ON_ROUTE', nextTripId: 'TR-0416', categories: ['CE'] },
+  { id: 'drv-kaczmarek', name: 'Marcin Kaczmarek', phone: '+48 698 004 221', email: 'm.kaczmarek@nexlify.pl', depot: 'POZ1', status: 'INVITED', nextTripId: null, categories: ['CE'] },
 ];
 
 export const INITIAL_DEPOTS: Depot[] = [

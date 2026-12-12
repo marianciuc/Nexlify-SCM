@@ -98,7 +98,11 @@ export function RunResultScreen({
   const pct = (value: number, base: number) =>
     formatDelta(((value - base) / base) * 100, { maximumFractionDigits: 0 });
   const shipments = t('logistics.common.shipments', { count: run.shipmentsCount });
-  const meta = running
+  const authors = [
+    run.requestedByEmail ? t('transport.runs.requestedBy', { email: run.requestedByEmail }) : null,
+    run.decidedByEmail ? t('transport.runs.decidedBy', { email: run.decidedByEmail }) : null,
+  ].filter(Boolean);
+  const baseMeta = running
     ? t('logistics.run.metaPending', {
         date: fmt.planDateTitle(run.date),
         shipments,
@@ -110,6 +114,7 @@ export function RunResultScreen({
         trips: t('logistics.common.trips', { count: run.trips.length }),
         computed: run.computedAt ? fmt.runTime(run.computedAt) : '—',
       });
+  const meta = [baseMeta, ...authors].join(' · ');
 
   const header = {
     eyebrow: backLink,

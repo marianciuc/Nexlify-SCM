@@ -165,6 +165,10 @@ export interface PlanningRun {
   error?: string;
   /** 0…100 while QUEUED/MATRIX/SOLVING. */
   progress?: number;
+  /** Who requested the run (WS-6 §5.16); absent for the scheduled platform run. */
+  requestedByEmail?: string;
+  /** Who approved or rejected it. */
+  decidedByEmail?: string;
 }
 
 export interface FleetVehicleOption {
@@ -226,6 +230,8 @@ export interface Trip {
   restMinutes?: number | null;
   /** Crew surcharge in PLN (see `PlanTrip.crewExtraCost`). */
   crewExtraCost?: number | null;
+  /** The assigned driver's account is inactive: the trip stays but needs another driver (WS-6 §5.7). */
+  driverInactive?: boolean;
 }
 
 /** 422 from the manual reorder (DRW-401.02 → DLG-404). */

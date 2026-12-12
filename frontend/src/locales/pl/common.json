@@ -167,12 +167,14 @@
       "AVAILABLE": "Dostępny",
       "ON_ROUTE": "W trasie",
       "SERVICE": "Serwis",
-      "serviceUntil": "Serwis do {{date}}"
+      "serviceUntil": "Serwis do {{date}}",
+      "RETIRED": "Wycofany"
     },
     "fleetDriver": {
       "ACTIVE": "Aktywny",
       "ON_ROUTE": "W trasie",
-      "INVITED": "Zaproszony"
+      "INVITED": "Zaproszony",
+      "INACTIVE": "Nieaktywny"
     },
     "transportDocument": {
       "ISSUED": "Wystawiony",

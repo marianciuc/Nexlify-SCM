@@ -18,7 +18,183 @@
     },
     "history": {
       "title": "Historia zmian",
-      "soon": "Dziennik zmian floty, kierowców i baz pojawi się tutaj."
+      "subtitle": "Kto, kiedy i co zmienił we flocie, kierowcach, bazach i planowaniu.",
+      "panelTitle": "Historia",
+      "loadError": "Nie udało się wczytać historii.",
+      "empty": "Brak zmian do pokazania.",
+      "emptyTitle": "Brak zmian",
+      "emptyBody": "Zmiany pojawią się tutaj po pierwszym zapisie we flocie.",
+      "col": {
+        "who": "Kto",
+        "when": "Kiedy",
+        "what": "Co",
+        "change": "Przed → po"
+      },
+      "filters": "Filtry historii",
+      "type": "Typ obiektu",
+      "allTypes": "Wszystkie",
+      "actor": "Autor",
+      "actorPlaceholder": "E-mail autora",
+      "from": "Od",
+      "to": "Do",
+      "anyDate": "Dowolna data",
+      "becomes": "zmieniono na",
+      "entity": {
+        "VEHICLE": "Pojazd",
+        "DRIVER": "Kierowca",
+        "DEPOT": "Baza",
+        "PARAMS": "Parametry planowania",
+        "CREW_RATES": "Stawki załogi",
+        "SELF_DELIVERY": "Dostawa własna",
+        "RUN": "Planowanie",
+        "TRIP": "Kurs"
+      },
+      "actions": {
+        "VEHICLE_CREATED": "Dodano pojazd",
+        "VEHICLE_UPDATED": "Zmieniono pojazd",
+        "VEHICLE_RETIRED": "Wycofano pojazd",
+        "DRIVER_LINKED": "Powiązano kierowcę",
+        "DRIVER_UPDATED": "Zmieniono kierowcę",
+        "DRIVER_DEACTIVATED": "Dezaktywowano kierowcę",
+        "DEPOT_SAVED": "Zapisano bazę",
+        "PARAMS_UPDATED": "Zmieniono parametry planowania",
+        "CREW_RATES_UPDATED": "Zmieniono stawki załogi",
+        "SELF_DELIVERY_UPDATED": "Zmieniono dostawę własną",
+        "RUN_REQUESTED": "Uruchomiono planowanie",
+        "RUN_APPROVED": "Zatwierdzono plan",
+        "RUN_REJECTED": "Odrzucono plan",
+        "TRIP_ASSIGNED": "Przypisano kurs",
+        "TRIP_REASSIGNED": "Zmieniono przypisanie kursu",
+        "TRIP_CANCELLED": "Anulowano kurs"
+      },
+      "fields": {
+        "plate": "Numer rejestracyjny",
+        "typeCode": "Typ pojazdu",
+        "depot": "Baza",
+        "status": "Status",
+        "name": "Nazwa",
+        "email": "E-mail",
+        "address": "Adres",
+        "categories": "Kategorie",
+        "date": "Data",
+        "driver": "Kierowca",
+        "vehicle": "Pojazd",
+        "timeLimitS": "Limit czasu (s)",
+        "vehicleTypes": "Typy pojazdów",
+        "includeBackhauls": "Ładunki powrotne"
+      }
+    },
+    "errors": {
+      "generic": {
+        "title": "Nie udało się wykonać operacji",
+        "description": "Spróbuj ponownie za chwilę.",
+        "descriptionWithId": "Spróbuj ponownie za chwilę. Numer zgłoszenia: {{id}}."
+      },
+      "FLEET_ACCESS_DENIED": {
+        "title": "Brak dostępu do tej części floty",
+        "description": "Ta funkcja jest dostępna tylko we flocie platformy. Twoja flota ma własne ekrany w sekcji Transport."
+      },
+      "PLANNING_RUN_TOO_SOON": {
+        "title": "Planowanie zostało uruchomione przed chwilą",
+        "description": "Kolejne planowanie floty własnej możliwe od {{time}} (najwyżej raz na 2 minuty)."
+      },
+      "PLANNING_POOL_TOO_LARGE": {
+        "title": "Pula jest za duża do zaplanowania",
+        "description": "Na wybrany dzień jest więcej niż 80 przesyłek. Wybierz inny dzień albo zaplanuj mniejszą część puli."
+      },
+      "SELF_DELIVERY_NOT_READY": {
+        "title": "Nie można jeszcze włączyć dostawy własnej",
+        "description": "Najpierw dodaj depo, aktywny pojazd i aktywnego kierowcę, potem włącz dostawę własną."
+      },
+      "MODULE_NOT_ENABLED": {
+        "title": "Moduł Transport jest wyłączony",
+        "description": "Włącz moduł Transport w planie i modułach firmy, aby korzystać z własnej floty."
+      },
+      "PLAN_DOWNGRADE_BLOCKED": {
+        "title": "Nie można wyłączyć modułu Transport",
+        "description": "Masz niezakończone kursy ({{openTrips}}) i zaplanowane przesyłki ({{openShipments}}). Dokończ lub anuluj je, a potem wyłącz moduł."
+      },
+      "DELIVERY_ADDRESS_REQUIRED": {
+        "title": "Uzupełnij adres dostawy",
+        "description": "Dostawa własnym transportem wymaga ulicy, kodu pocztowego, miasta i współrzędnych. Użyj „Wyznacz współrzędne”."
+      },
+      "SALES_ORDER_DELIVERY_LOCKED": {
+        "title": "Dostawy nie można już zmienić",
+        "description": "Kierowca odebrał już przesyłkę z tego zamówienia. Zmiany zgłoś jako zwrot."
+      }
+    },
+    "price": {
+      "line": "{{vehicles}} × {{price}} = {{total}}/mies.",
+      "vehicles_one": "{{count}} pojazd",
+      "vehicles_few": "{{count}} pojazdy",
+      "vehicles_many": "{{count}} pojazdów",
+      "vehicles_other": "{{count}} pojazdu",
+      "note": "cena modułu Transport, bez naliczania do czasu rozliczeń"
+    },
+    "fleet": {
+      "retire": "Wycofaj",
+      "retireTitle": "Wycofać pojazd {{plate}}?",
+      "retireBody": "Pojazd przestanie być planowany i nie będzie liczony w cenie modułu Transport. Historia jego kursów zostaje. Tej zmiany nie można cofnąć.",
+      "retireConfirm": "Wycofaj pojazd",
+      "retireKeep": "Zostaw pojazd",
+      "retired": "Pojazd {{plate}} wycofany",
+      "retireBlocked": "Nie można wycofać pojazdu",
+      "retireBlockedBody": "Pojazd {{plate}} ma kurs {{trip}} ({{date}}). Przypisz inny pojazd albo anuluj kurs."
+    },
+    "addDriver": {
+      "title": "Dodaj kierowcę",
+      "description": "Wyślemy zaproszenie na adres e-mail kierowcy. Po aktywacji konta pojawi się on na liście kierowców floty.",
+      "name": "Imię i nazwisko",
+      "email": "E-mail",
+      "phone": "Telefon",
+      "submit": "Wyślij zaproszenie",
+      "waiting": "Czekamy na konto kierowcy…",
+      "added": "Kierowca {{name}} dodany",
+      "pending": "Zaproszenie wysłane — kierowca pojawi się po chwili",
+      "nameRequired": "Wpisz imię i nazwisko",
+      "emailInvalid": "Wpisz poprawny adres e-mail",
+      "phoneInvalid": "Telefon w formacie +48 600 000 000",
+      "emailTaken": "Konto z tym adresem już istnieje",
+      "emailTakenBody": "Użytkownik {{email}} jest już w firmie lub ma aktywne zaproszenie."
+    },
+    "source": {
+      "col": "Źródło",
+      "ORDER": "Rynek {{number}}",
+      "DIRECT": "Sprzedaż {{number}}"
+    },
+    "trips": {
+      "driverInactive": "kierowca nieaktywny"
+    },
+    "runs": {
+      "requestedBy": "uruchomił {{email}}",
+      "decidedBy": "zdecydował {{email}}"
+    },
+    "setup": {
+      "title": "Uruchom własną flotę",
+      "description": "Cztery kroki, po których planowanie tras i „Dostawa własna” zadziałają.",
+      "done": "zrobione",
+      "steps": {
+        "depot": {
+          "title": "Dodaj depo",
+          "hint": "Z depo startują i kończą się kursy.",
+          "action": "Dodaj depo"
+        },
+        "vehicle": {
+          "title": "Dodaj pojazd",
+          "hint": "Pojazd z tablicą rejestracyjną, klasą i depo.",
+          "action": "Dodaj pojazd"
+        },
+        "driver": {
+          "title": "Dodaj kierowcę",
+          "hint": "Kierowca dostaje zaproszenie e-mailem i loguje się do aplikacji.",
+          "action": "Dodaj kierowcę"
+        },
+        "selfDelivery": {
+          "title": "Włącz „Dostawę własną”",
+          "hint": "Kupujący na rynku zobaczą Twój transport przy zamówieniu.",
+          "action": "Przejdź do ustawień"
+        }
+      }
     }
   }
 }

@@ -30,6 +30,8 @@ export function RunHistorySection({ runs, loading, error, onRetry }: RunHistoryS
       return t('logistics.planner.history.progress', { progress: run.progress ?? 0 });
     const parts: string[] = [];
     if (run.trigger === 'MANUAL') parts.push(t('logistics.planner.history.manual'));
+    if (run.requestedByEmail) parts.push(t('transport.runs.requestedBy', { email: run.requestedByEmail }));
+    if (run.decidedByEmail) parts.push(t('transport.runs.decidedBy', { email: run.decidedByEmail }));
     if (run.status === 'APPROVED' || run.status === 'PROPOSED') {
       parts.push(
         t('logistics.common.trips', { count: run.trips.length }),

@@ -14,7 +14,8 @@ import { toast } from '@/components/overlays';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { formatDeliveryWindow, formatNumber, formatQuantity } from '@/lib/format';
 
-import { useLogisticsPath } from '../shared/base';
+import { useIsPartnerWorkspace, useLogisticsPath } from '../shared/base';
+import { shipmentSource } from '../shared/shipment-source';
 
 const col = createColumnHelper<PoolShipment>();
 const PAGE_SIZES = [5, 20, 50];
@@ -36,6 +37,7 @@ export interface PoolSectionProps {
 export function PoolSection({ shipments, loading, error, onRetry, dateLabel }: PoolSectionProps) {
   const { t } = useTranslation();
   const lp = useLogisticsPath();
+  const partner = useIsPartnerWorkspace();
   const navigate = useNavigate();
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(PAGE_SIZES[0]!);
@@ -64,6 +66,24 @@ export function PoolSection({ shipments, loading, error, onRetry, dateLabel }: P
           </TextCell>
         ),
       }),
+      ...(partner
+        ? [
+            col.display({
+              id: 'source',
+              enableSorting: false,
+              header: t('transport.source.col'),
+              meta: { label: t('transport.source.col'), width: '190px' },
+              cell: c => {
+                const source = shipmentSource(c.row.original);
+                return (
+                  <TextCell>
+                    {t(`transport.source.${source.kind}`, { number: source.reference ?? '' }).trim()}
+                  </TextCell>
+                );
+              },
+            }),
+          ]
+        : []),
       col.accessor('lane', {
         enableSorting: false,
         header: t('logistics.planner.pool.col.lane'),
@@ -126,7 +146,7 @@ export function PoolSection({ shipments, loading, error, onRetry, dateLabel }: P
         ),
       }),
     ],
-    [t, navigate, lp]
+    [t, navigate, lp, partner]
   );
 
   const rows = shipments.slice((page - 1) * pageSize, page * pageSize);

@@ -167,12 +167,14 @@
       "AVAILABLE": "Available",
       "ON_ROUTE": "On route",
       "SERVICE": "Service",
-      "serviceUntil": "Service until {{date}}"
+      "serviceUntil": "Service until {{date}}",
+      "RETIRED": "Retired"
     },
     "fleetDriver": {
       "ACTIVE": "Active",
       "ON_ROUTE": "On route",
-      "INVITED": "Invited"
+      "INVITED": "Invited",
+      "INACTIVE": "Inactive"
     },
     "transportDocument": {
       "ISSUED": "Issued",

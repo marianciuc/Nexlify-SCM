@@ -93,7 +93,8 @@
         "open": "Open",
         "poolEmpty": "Nothing to plan",
         "poolEmptyBody": "Pick another planning day."
-      }
+      },
+      "tooSoonHint": "The next run is possible from {{time}}"
     },
     "params": {
       "title": "Run parameters",
@@ -625,7 +626,8 @@
         "phone": "Phone",
         "depot": "Depot",
         "status": "Status",
-        "nextTrip": "Next trip"
+        "nextTrip": "Next trip",
+        "categories": "Categories"
       },
       "openTrip": "Open trip",
       "resend": "Resend invitation",

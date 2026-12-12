@@ -143,6 +143,8 @@ export interface InviteEmployeeInput {
   name: string;
   roles: CompanyRole[];
   warehouseId?: string | null;
+  /** Driver's phone ("Dodaj kierowcę"); the users service does not store it yet. */
+  phone?: string | null;
 }
 
 // ------------------------------------------------------------------------------------------- locations

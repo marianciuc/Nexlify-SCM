@@ -27,12 +27,13 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { toast } from '@/components/overlays';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
-import { formatDeliveryWindow, formatQuantity } from '@/lib/format';
+import { formatDeliveryWindow, formatQuantity, formatTime } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
 import { useStartRun } from '../planner/useStartRun';
 import { useIsPartnerWorkspace, useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
+import { shipmentSource } from '../shared/shipment-source';
 
 type View = 'all' | 'ready' | 'waiting' | 'planned';
 const VIEW_STATUS: Record<View, PoolListShipment['status'] | null> = {
@@ -67,7 +68,7 @@ export function PoolScreen() {
   const navigate = useNavigate();
   const query = usePoolListQuery();
   const settings = usePlanningSettingsQuery();
-  const { start, pending } = useStartRun();
+  const { start, pending, blocked, blockedUntil } = useStartRun();
   const [search, setSearch] = React.useState('');
   const [date, setDate] = React.useState('');
   const [seller, setSeller] = React.useState('');
@@ -113,6 +114,23 @@ export function PoolScreen() {
         meta: { type: 'mono', width: '170px', mobile: 'title' },
         cell: c => <MonoCell>{c.getValue()}</MonoCell>,
       }),
+      ...(partner
+        ? [
+            col.display({
+              id: 'source',
+              header: t('transport.source.col'),
+              meta: { label: t('transport.source.col'), width: '170px' },
+              cell: c => {
+                const source = shipmentSource(c.row.original);
+                return (
+                  <TextCell>
+                    {t(`transport.source.${source.kind}`, { number: source.reference ?? '' }).trim()}
+                  </TextCell>
+                );
+              },
+            }),
+          ]
+        : []),
       col.display({
         id: 'route',
         header: t('logistics.pool.col.route'),
@@ -239,10 +257,17 @@ export function PoolScreen() {
         title: t('logistics.pool.title'),
         subtitle: t('logistics.pool.subtitle', { time: runTime, countdown: fmt.duration(minutesUntil(runTime)) }),
         actions: (
-          <Button onClick={() => void start(planDate)} loading={pending} disabled={!query.isLoading && readyCount === 0}>
-            <RouteIcon aria-hidden />
-            {t('logistics.pool.run')}
-          </Button>
+          <>
+            {blocked && blockedUntil ? (
+              <span role='status' data-testid='run-too-soon-hint' className='type-caption self-center text-muted-foreground'>
+                {t('logistics.planner.tooSoonHint', { time: formatTime(blockedUntil) })}
+              </span>
+            ) : null}
+            <Button onClick={() => void start(planDate)} loading={pending} disabled={(!query.isLoading && readyCount === 0) || blocked}>
+              <RouteIcon aria-hidden />
+              {t('logistics.pool.run')}
+            </Button>
+          </>
         ),
       }}
       table={{
