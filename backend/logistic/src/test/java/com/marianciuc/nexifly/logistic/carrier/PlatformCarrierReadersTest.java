@@ -22,14 +22,14 @@ class PlatformCarrierReadersTest {
 
     private static final Path MAIN = Path.of("src/main/java");
 
-    /** Scope code; the platform quote and its shipments (the saga command names no carrier yet); configuration. */
+    /** Scope code; the platform quote and the fallback of {@code CreateShipments} (no seller quote); configuration. */
     private static final Set<String> ALLOWED = Set.of("CarrierScopeResolver.java", "CarrierScope.java",
             "QuoteService.java", "PlanningRunService.java", "ShipmentService.java", "LogisticsConfig.java",
             "LogisticsProperties.java");
 
-    /** Files where the platform scope is built without a request: the 15:00 job, risk refresh, saga, event envelope. */
+    /** Files where the platform scope is built without a request: the 15:00 job, risk refresh, event envelope. */
     private static final Set<String> PLATFORM_SCOPE = Set.of("CarrierScope.java", "PlanningRunService.java",
-            "OperationsService.java", "ShipmentService.java", "LogisticsEventPublisher.java");
+            "OperationsService.java", "LogisticsEventPublisher.java");
 
     @Test
     @DisplayName("onlyAllowlistedClassesReadPlatformCarrier")

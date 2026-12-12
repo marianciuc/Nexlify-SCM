@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 406 distinct codes, 932 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
+**Totals:** 407 distinct codes, 934 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -303,12 +303,12 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 
-## 7. logistic (50 codes)
+## 7. logistic (51 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
 | `AT_RISK_ACTION_UNKNOWN` | 422 | `OperationsService.atRiskAction` — ValidationException via LogisticsErrors.unprocessable | “{input.action()}” |
-| `COMMAND_INVALID` | 422 | `ShipmentService.createShipments` — ValidationException via LogisticsErrors.unprocessable | “CreateShipments without orderId” |
+| `COMMAND_INVALID` | 422 | `DirectShipments.createDirect`, `ShipmentService.createShipments` — ValidationException via LogisticsErrors.unprocessable | “DirectDeliveryRequested without salesOrderId/companyId”; “CreateShipments without orderId” |
 | `CONSTRAINT_VIOLATION` | 422 | `LogisticsProblemAdvice.constraint` — ProblemDetail | “{json.write(ex.getViolation())}” |
 | `CREW_RATES_INVALID` | 422 | `CrewRatesService.update` — ValidationException via LogisticsErrors.unprocessable | “{e.getMessage()}” |
 | `DEPOT_CODE_TAKEN` | 409 | `FleetService.saveDepot` — ConflictException via LogisticsErrors.conflict | “{code}” |
@@ -345,6 +345,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `POD_STOP_CLOSED` | 409 | `PodPhotoService.upload` — ConflictException via LogisticsErrors.conflict | “{stop.getStatus().name()}” |
 | `POOL_EMPTY` | 422 | `PlanningRunService.start` — ValidationException via LogisticsErrors.unprocessable | “{date.toString()}” |
 | `SEAL_REQUIRED` | 422 | `DockService.complete`, `DriverService.finishPickup` — ValidationException via LogisticsErrors.unprocessable | “Seal number required for {type.getPlanClass()}” |
+| `SELF_DELIVERY_NOT_READY` | 422 | `SelfDeliveryService.requireReady` — ValidationException | “Self delivery needs a depot, a vehicle and an active driver” |
 | `SHIPMENT_ALREADY_PICKED_UP` | 409 | `OperationsService.atRiskAction` — ConflictException via LogisticsErrors.conflict | “{s.getNumber()}” |
 | `SHIPMENT_INVALID_TRANSITION` | 409 | `ShipmentEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
 | `STOPS_OPEN` | 422 | `DriverService.finishTrip` — ValidationException via LogisticsErrors.unprocessable | “{json.write(Map.of(}stops{, open))}” |

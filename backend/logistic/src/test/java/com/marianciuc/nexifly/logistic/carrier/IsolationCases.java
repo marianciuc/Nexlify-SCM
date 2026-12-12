@@ -21,6 +21,8 @@ final class IsolationCases {
         OWN_WRITE,
         /** Functions of the platform carrier: 403 {@code FLEET_ACCESS_DENIED} for a partner. */
         PLATFORM_ONLY,
+        /** Settings of a partner fleet (WS-6 §5.12): 403 {@code FLEET_ACCESS_DENIED} for the platform carrier. */
+        PARTNER_ONLY,
         /** Service-to-service endpoints: SYSTEM_INTERNAL only, a user token (any company) is 403. */
         SYSTEM_INTERNAL,
         /** Driver app: the trips of the caller's own profile. */
@@ -130,6 +132,8 @@ final class IsolationCases {
         platform("POST /shipments/{id}/at-risk-actions", "/shipments/{shipment}/at-risk-actions",
                 "{\"action\":\"NOTIFY\"}");
         platform("GET /planning/settings", "/planning/settings", null);
+        row(Case.PARTNER_ONLY, "GET /self-delivery", "/self-delivery", null);
+        row(Case.PARTNER_ONLY, "PUT /self-delivery", "/self-delivery", "{\"enabled\":false,\"radiusKm\":40}");
 
         row(Case.DRIVER_OWN, "GET /driver/trip/today", "/driver/trip/today", null);
         row(Case.DRIVER_OWN, "POST /driver/trips/{tripId}/events", "/driver/trips/{live}/events",

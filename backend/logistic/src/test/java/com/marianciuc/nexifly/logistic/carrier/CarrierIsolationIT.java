@@ -319,6 +319,22 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
     }
 
     @Test
+    @DisplayName("partnerOnlyEndpointsAre403ForPlatform")
+    void partnerOnlyEndpointsAre403ForPlatform() throws Exception {
+        SoftAssertions soft = new SoftAssertions();
+        Map<String, Row> only = rows(Case.PARTNER_ONLY);
+        assertThat(only).hasSize(2);
+        for (Map.Entry<String, Row> e : only.entrySet()) {
+            Answer denied = call(platform, method(e.getKey()), e.getValue().path(), e.getValue().body());
+            soft.assertThat(denied.status()).as(e.getKey()).isEqualTo(403);
+            soft.assertThat(denied.body()).as(e.getKey()).contains("FLEET_ACCESS_DENIED");
+            soft.assertThat(call(partner, method(e.getKey()), e.getValue().path(), e.getValue().body()).status())
+                    .as("%s by a partner", e.getKey()).isEqualTo(200);
+        }
+        soft.assertAll();
+    }
+
+    @Test
     @DisplayName("platformRolesOfAnotherCompanyAreDenied")
     void platformRolesOfAnotherCompanyAreDenied() throws Exception {
         Side fake = with(partner, "LOGISTICS_PLANNER", "CARRY");
