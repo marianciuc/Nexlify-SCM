@@ -1216,6 +1216,45 @@
         "text": "Nie wiemy, czy poprzednia próba została przetworzona przez serwer — dokument mógł zostać wystawiony. Sprawdź listę faktur, zanim zaczniesz od nowa. „Spróbuj ponownie” wysyła to samo żądanie, więc nie powstanie drugi dokument; zamknięcie okna zaczyna od początku.",
         "retry": "Spróbuj ponownie"
       }
+    },
+    "delivery": {
+      "title": "Dostawa",
+      "mode": {
+        "PICKUP": "Odbiór własny",
+        "OWN_FLEET": "Dostawa własnym transportem"
+      },
+      "street": "Ulica i numer",
+      "postalCode": "Kod pocztowy",
+      "city": "Miasto",
+      "locate": "Wyznacz współrzędne",
+      "coordsHint": "Wyznacz współrzędne adresu, aby potwierdzić zamówienie.",
+      "notFound": "Nie znaleziono adresu. Sprawdź ulicę i miasto.",
+      "date": "Data dostawy",
+      "noDate": "Bez daty",
+      "windowFrom": "Okno od",
+      "windowTo": "Okno do",
+      "note": "Uwagi dla kierowcy",
+      "required": "Uzupełnij to pole",
+      "statusLabel": "Status dostawy",
+      "address": "Adres dostawy",
+      "shipment": "Przesyłka",
+      "eta": "Planowana dostawa",
+      "deliveredAt": "Dostarczono",
+      "switchToPickup": "Zmień na odbiór własny",
+      "switched": "Zamówienie przechodzi na odbiór własny",
+      "column": "Dostawa",
+      "filter": "Do dostawy",
+      "filterAll": "Wszystkie",
+      "status": {
+        "NONE": "Odbiór własny",
+        "REQUESTED": "Zgłoszona",
+        "READY": "Gotowa do planowania",
+        "PLANNED": "Zaplanowana",
+        "IN_TRANSIT": "W drodze",
+        "DELIVERED": "Dostarczona",
+        "FAILED": "Nieudana",
+        "CANCELLED": "Anulowana"
+      }
     }
   }
 }

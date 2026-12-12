@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/api/http';
 import {
   AVAILABILITY_HIDDEN,
+  useChangeSalesOrderDelivery,
   useCounterpartyQuery,
   useIssueSalesOrder,
   useResolvePrices,
@@ -33,6 +34,7 @@ import { useCan } from '@/lib/access';
 import { formatDate, fromIsoDay, toIsoDay } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { TRANSPORT_ERROR_CODES, transportErrorCopy, deliveryAddressFields } from '../../transport/transport-errors';
 import { documentTarget } from '../../warehouse/documents/doc-meta';
 import { CounterpartyPicker } from '../counterparties/CounterpartyPicker';
 import { InvoiceStatusChip, OrderInvoicingSection } from '../invoices/OrderInvoicingSection';
@@ -41,6 +43,9 @@ import { dateInRange, OrderDocuments, orderMoney, OrderStatusChip, WithReason } 
 import { useTradeError } from '../trade-errors';
 import { TRADE_PATHS, useTradeAccess } from '../TradeAccess';
 
+import { draftFromServer, draftToInput, deliveryBlocksConfirm } from './delivery-draft';
+import { DeliverySection, useDeliveryAvailable } from './DeliverySection';
+import { DeliveryStatusCard } from './DeliveryStatusCard';
 import {
   applyResolved,
   lineErrors,
@@ -130,6 +135,9 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
   const [note, setNote] = React.useState(order?.note ?? '');
   const [lines, setLines] = React.useState<SalesLineDraft[]>(() => (order?.lines ?? []).map(lineFromServer));
   const [submitted, setSubmitted] = React.useState(false);
+  const deliveryOn = useDeliveryAvailable();
+  const [delivery, setDelivery] = React.useState(() => draftFromServer(order?.delivery));
+  const changeDelivery = useChangeSalesOrderDelivery();
   const [confirming, setConfirming] = React.useState<null | 'cancel' | 'close'>(null);
   // an error of the screen of `/new` that waited for the screen of the order (see order-flash.ts)
   const [flash, setFlash] = React.useState<unknown>(() => peekOrderFlash(loaded?.id));
@@ -221,12 +229,17 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
     customerRef: customerRef.trim() || null,
     note: note.trim() || null,
     lines: lines.map(toLineInput),
+    // sent only when the section is on and the order is, or was, a delivery: a plain pickup order keeps its old body
+    ...(deliveryOn && (delivery.mode === 'OWN_FLEET' || order?.delivery?.mode === 'OWN_FLEET')
+      ? { delivery: draftToInput(delivery) }
+      : {}),
   });
 
   const hydrate = (saved: SalesOrder) => {
     // the lines are mapped once: the signature below must name the very keys the table renders
     const fresh = saved.lines.map(lineFromServer);
     setOrder(saved);
+    setDelivery(draftFromServer(saved.delivery));
     setLines(fresh);
     setDueDate(saved.dueDate ?? '');
     setTerm(String(saved.paymentTermDays));
@@ -257,6 +270,7 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
     cancel.reset();
     close.reset();
     issue.reset();
+    changeDelivery.reset();
     setFlash(null);
   };
 
@@ -310,9 +324,22 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
   };
 
   // a failed cancel / close is shown in its dialog only
-  const failure = save.error ?? confirm.error ?? issue.error ?? flash;
+  const failure = save.error ?? confirm.error ?? issue.error ?? changeDelivery.error ?? flash;
   const issueForbidden = isApiError(issue.error) && issue.error.status === 403;
-  const banner = failure && !issueForbidden ? toError(failure) : null;
+  const isTransportFailure = isApiError(failure) && (TRANSPORT_ERROR_CODES as readonly string[]).includes(failure.code ?? '');
+  const banner = failure && !issueForbidden ? (isTransportFailure ? transportErrorCopy(t, failure) : toError(failure)) : null;
+  const flaggedDelivery = deliveryAddressFields(failure);
+  const deliveryBlocked = deliveryOn && deliveryBlocksConfirm(delivery);
+  const switchToPickup = async () => {
+    if (!order) return;
+    clearErrors();
+    try {
+      setOrder(await changeDelivery.mutateAsync({ id: order.id, delivery: { mode: 'PICKUP' } }));
+      toast.success(t('trade.delivery.switched'));
+    } catch {
+      // shown in the banner
+    }
+  };
   const pending = save.isPending || confirm.isPending;
   const title = order?.number ?? t(order ? 'trade.sales.draftTitle' : 'trade.sales.newTitle');
   useCrumbLabel(title);
@@ -335,7 +362,7 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
             <Check aria-hidden />
             {t('trade.sales.actions.save')}
           </Button>
-          <Button type='button' loading={confirm.isPending} disabled={pending} onClick={() => void onConfirm()}>
+          <Button type='button' loading={confirm.isPending} disabled={pending || deliveryBlocked} onClick={() => void onConfirm()}>
             <CircleCheck aria-hidden />
             {t('trade.sales.actions.confirm')}
           </Button>
@@ -551,6 +578,28 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
               onRetryPricing={() => setRetry(n => n + 1)}
             />
           </Section>
+
+          {editable && deliveryOn ? (
+            <DeliverySection
+              draft={delivery}
+              onChange={setDelivery}
+              counterparty={counterparty.data}
+              flagged={flaggedDelivery}
+              disabled={pending}
+            />
+          ) : null}
+          {!editable && order && order.delivery?.mode === 'OWN_FLEET' ? (
+            <>
+              <DeliveryStatusCard delivery={order.delivery} />
+              {canManageSales && status === 'CONFIRMED' && order.delivery.status !== 'IN_TRANSIT' && order.delivery.status !== 'DELIVERED' ? (
+                <div>
+                  <Button type='button' variant='outline' loading={changeDelivery.isPending} onClick={() => void switchToPickup()}>
+                    {t('trade.delivery.switchToPickup')}
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          ) : null}
 
           {order ? (
             <Section title={t('trade.sales.documents')}>

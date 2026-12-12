@@ -5701,12 +5701,14 @@ export interface TranslationKeys_Status_Vehicle {
   ON_ROUTE: string;
   SERVICE: string;
   serviceUntil: string;
+  RETIRED: string;
 }
 
 export interface TranslationKeys_Status_FleetDriver {
   ACTIVE: string;
   ON_ROUTE: string;
   INVITED: string;
+  INACTIVE: string;
 }
 
 export interface TranslationKeys_Status_TransportDocument {
@@ -6223,6 +6225,8 @@ export interface TranslationKeys_Domain_PlanUpgrade {
   change: string;
   askAdmin: string;
   close: string;
+  moduleTitle: string;
+  enableModule: string;
 }
 
 export interface TranslationKeys_Domain {
@@ -8623,6 +8627,7 @@ export interface TranslationKeys_Logistics_Planner {
   pool: TranslationKeys_Logistics_Planner_Pool;
   history: TranslationKeys_Logistics_Planner_History;
   errors: TranslationKeys_Logistics_Planner_Errors;
+  tooSoonHint: string;
 }
 
 export interface TranslationKeys_Logistics_Params_Vehicle {
@@ -9241,6 +9246,7 @@ export interface TranslationKeys_Logistics_DriverList_Col {
   depot: string;
   status: string;
   nextTrip: string;
+  categories: string;
 }
 
 export interface TranslationKeys_Logistics_DriverList {
@@ -15090,6 +15096,50 @@ export interface TranslationKeys_Trade_Invoices {
   outcomeUnknown: TranslationKeys_Trade_Invoices_OutcomeUnknown;
 }
 
+export interface TranslationKeys_Trade_Delivery_Mode {
+  PICKUP: string;
+  OWN_FLEET: string;
+}
+
+export interface TranslationKeys_Trade_Delivery_Status {
+  NONE: string;
+  REQUESTED: string;
+  READY: string;
+  PLANNED: string;
+  IN_TRANSIT: string;
+  DELIVERED: string;
+  FAILED: string;
+  CANCELLED: string;
+}
+
+export interface TranslationKeys_Trade_Delivery {
+  title: string;
+  mode: TranslationKeys_Trade_Delivery_Mode;
+  street: string;
+  postalCode: string;
+  city: string;
+  locate: string;
+  coordsHint: string;
+  notFound: string;
+  date: string;
+  noDate: string;
+  windowFrom: string;
+  windowTo: string;
+  note: string;
+  required: string;
+  statusLabel: string;
+  address: string;
+  shipment: string;
+  eta: string;
+  deliveredAt: string;
+  switchToPickup: string;
+  switched: string;
+  column: string;
+  filter: string;
+  filterAll: string;
+  status: TranslationKeys_Trade_Delivery_Status;
+}
+
 export interface TranslationKeys_Trade {
   kind: TranslationKeys_Trade_Kind;
   errors: TranslationKeys_Trade_Errors;
@@ -15105,6 +15155,7 @@ export interface TranslationKeys_Trade {
   purchase: TranslationKeys_Trade_Purchase;
   reports: TranslationKeys_Trade_Reports;
   invoices: TranslationKeys_Trade_Invoices;
+  delivery: TranslationKeys_Trade_Delivery;
 }
 
 export interface TranslationKeys_Transport_Nav {
@@ -15125,15 +15176,244 @@ export interface TranslationKeys_Transport_Banner {
   partnerAnonymous: string;
 }
 
+export interface TranslationKeys_Transport_History_Col {
+  who: string;
+  when: string;
+  what: string;
+  change: string;
+}
+
+export interface TranslationKeys_Transport_History_Entity {
+  VEHICLE: string;
+  DRIVER: string;
+  DEPOT: string;
+  PARAMS: string;
+  CREW_RATES: string;
+  SELF_DELIVERY: string;
+  RUN: string;
+  TRIP: string;
+}
+
+export interface TranslationKeys_Transport_History_Actions {
+  VEHICLE_CREATED: string;
+  VEHICLE_UPDATED: string;
+  VEHICLE_RETIRED: string;
+  DRIVER_LINKED: string;
+  DRIVER_UPDATED: string;
+  DRIVER_DEACTIVATED: string;
+  DEPOT_SAVED: string;
+  PARAMS_UPDATED: string;
+  CREW_RATES_UPDATED: string;
+  SELF_DELIVERY_UPDATED: string;
+  RUN_REQUESTED: string;
+  RUN_APPROVED: string;
+  RUN_REJECTED: string;
+  TRIP_ASSIGNED: string;
+  TRIP_REASSIGNED: string;
+  TRIP_CANCELLED: string;
+}
+
+export interface TranslationKeys_Transport_History_Fields {
+  plate: string;
+  typeCode: string;
+  depot: string;
+  status: string;
+  name: string;
+  email: string;
+  address: string;
+  categories: string;
+  date: string;
+  driver: string;
+  vehicle: string;
+  timeLimitS: string;
+  vehicleTypes: string;
+  includeBackhauls: string;
+}
+
 export interface TranslationKeys_Transport_History {
   title: string;
-  soon: string;
+  subtitle: string;
+  panelTitle: string;
+  loadError: string;
+  empty: string;
+  emptyTitle: string;
+  emptyBody: string;
+  col: TranslationKeys_Transport_History_Col;
+  filters: string;
+  type: string;
+  allTypes: string;
+  actor: string;
+  actorPlaceholder: string;
+  from: string;
+  to: string;
+  anyDate: string;
+  becomes: string;
+  entity: TranslationKeys_Transport_History_Entity;
+  actions: TranslationKeys_Transport_History_Actions;
+  fields: TranslationKeys_Transport_History_Fields;
+}
+
+export interface TranslationKeys_Transport_Errors_Generic {
+  title: string;
+  description: string;
+  descriptionWithId: string;
+}
+
+export interface TranslationKeys_Transport_Errors_FLEET_ACCESS_DENIED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Transport_Errors_PLANNING_RUN_TOO_SOON {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Transport_Errors_PLANNING_POOL_TOO_LARGE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Transport_Errors_SELF_DELIVERY_NOT_READY {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Transport_Errors_MODULE_NOT_ENABLED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Transport_Errors_PLAN_DOWNGRADE_BLOCKED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Transport_Errors_DELIVERY_ADDRESS_REQUIRED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Transport_Errors_SALES_ORDER_DELIVERY_LOCKED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Transport_Errors {
+  generic: TranslationKeys_Transport_Errors_Generic;
+  FLEET_ACCESS_DENIED: TranslationKeys_Transport_Errors_FLEET_ACCESS_DENIED;
+  PLANNING_RUN_TOO_SOON: TranslationKeys_Transport_Errors_PLANNING_RUN_TOO_SOON;
+  PLANNING_POOL_TOO_LARGE: TranslationKeys_Transport_Errors_PLANNING_POOL_TOO_LARGE;
+  SELF_DELIVERY_NOT_READY: TranslationKeys_Transport_Errors_SELF_DELIVERY_NOT_READY;
+  MODULE_NOT_ENABLED: TranslationKeys_Transport_Errors_MODULE_NOT_ENABLED;
+  PLAN_DOWNGRADE_BLOCKED: TranslationKeys_Transport_Errors_PLAN_DOWNGRADE_BLOCKED;
+  DELIVERY_ADDRESS_REQUIRED: TranslationKeys_Transport_Errors_DELIVERY_ADDRESS_REQUIRED;
+  SALES_ORDER_DELIVERY_LOCKED: TranslationKeys_Transport_Errors_SALES_ORDER_DELIVERY_LOCKED;
+}
+
+export interface TranslationKeys_Transport_Price {
+  line: string;
+  vehicles_one: string;
+  vehicles_few: string;
+  vehicles_many: string;
+  vehicles_other: string;
+  note: string;
+  perVehicle: string;
+}
+
+export interface TranslationKeys_Transport_Fleet {
+  retire: string;
+  retireTitle: string;
+  retireBody: string;
+  retireConfirm: string;
+  retireKeep: string;
+  retired: string;
+  retireBlocked: string;
+  retireBlockedBody: string;
+}
+
+export interface TranslationKeys_Transport_AddDriver {
+  title: string;
+  description: string;
+  name: string;
+  email: string;
+  phone: string;
+  submit: string;
+  waiting: string;
+  added: string;
+  pending: string;
+  nameRequired: string;
+  emailInvalid: string;
+  phoneInvalid: string;
+  emailTaken: string;
+  emailTakenBody: string;
+}
+
+export interface TranslationKeys_Transport_Source {
+  col: string;
+  ORDER: string;
+  DIRECT: string;
+}
+
+export interface TranslationKeys_Transport_Trips {
+  driverInactive: string;
+}
+
+export interface TranslationKeys_Transport_Runs {
+  requestedBy: string;
+  decidedBy: string;
+}
+
+export interface TranslationKeys_Transport_Setup_Steps_Depot {
+  title: string;
+  hint: string;
+  action: string;
+}
+
+export interface TranslationKeys_Transport_Setup_Steps_Vehicle {
+  title: string;
+  hint: string;
+  action: string;
+}
+
+export interface TranslationKeys_Transport_Setup_Steps_Driver {
+  title: string;
+  hint: string;
+  action: string;
+}
+
+export interface TranslationKeys_Transport_Setup_Steps_SelfDelivery {
+  title: string;
+  hint: string;
+  action: string;
+}
+
+export interface TranslationKeys_Transport_Setup_Steps {
+  depot: TranslationKeys_Transport_Setup_Steps_Depot;
+  vehicle: TranslationKeys_Transport_Setup_Steps_Vehicle;
+  driver: TranslationKeys_Transport_Setup_Steps_Driver;
+  selfDelivery: TranslationKeys_Transport_Setup_Steps_SelfDelivery;
+}
+
+export interface TranslationKeys_Transport_Setup {
+  title: string;
+  description: string;
+  done: string;
+  steps: TranslationKeys_Transport_Setup_Steps;
 }
 
 export interface TranslationKeys_Transport {
   nav: TranslationKeys_Transport_Nav;
   banner: TranslationKeys_Transport_Banner;
   history: TranslationKeys_Transport_History;
+  errors: TranslationKeys_Transport_Errors;
+  price: TranslationKeys_Transport_Price;
+  fleet: TranslationKeys_Transport_Fleet;
+  addDriver: TranslationKeys_Transport_AddDriver;
+  source: TranslationKeys_Transport_Source;
+  trips: TranslationKeys_Transport_Trips;
+  runs: TranslationKeys_Transport_Runs;
+  setup: TranslationKeys_Transport_Setup;
 }
 
 export interface TranslationKeys_Warehouse_Nav {
@@ -21133,9 +21413,11 @@ export type TranslationPath =
   | 'status.vehicle.ON_ROUTE'
   | 'status.vehicle.SERVICE'
   | 'status.vehicle.serviceUntil'
+  | 'status.vehicle.RETIRED'
   | 'status.fleetDriver.ACTIVE'
   | 'status.fleetDriver.ON_ROUTE'
   | 'status.fleetDriver.INVITED'
+  | 'status.fleetDriver.INACTIVE'
   | 'status.transportDocument.ISSUED'
   | 'status.transportDocument.SIGNED'
   | 'status.transportDocument.DONE'
@@ -21412,6 +21694,8 @@ export type TranslationPath =
   | 'domain.planUpgrade.change'
   | 'domain.planUpgrade.askAdmin'
   | 'domain.planUpgrade.close'
+  | 'domain.planUpgrade.moduleTitle'
+  | 'domain.planUpgrade.enableModule'
   | 'company.menu.onboarding'
   | 'company.menu.profile'
   | 'company.menu.verification'
@@ -22773,6 +23057,7 @@ export type TranslationPath =
   | 'logistics.planner.errors.open'
   | 'logistics.planner.errors.poolEmpty'
   | 'logistics.planner.errors.poolEmptyBody'
+  | 'logistics.planner.tooSoonHint'
   | 'logistics.params.title'
   | 'logistics.params.description'
   | 'logistics.params.timeLimit'
@@ -23214,6 +23499,7 @@ export type TranslationPath =
   | 'logistics.driverList.col.depot'
   | 'logistics.driverList.col.status'
   | 'logistics.driverList.col.nextTrip'
+  | 'logistics.driverList.col.categories'
   | 'logistics.driverList.openTrip'
   | 'logistics.driverList.resend'
   | 'logistics.driverList.resent'
@@ -26573,6 +26859,39 @@ export type TranslationPath =
   | 'trade.invoices.outcomeUnknown.title'
   | 'trade.invoices.outcomeUnknown.text'
   | 'trade.invoices.outcomeUnknown.retry'
+  | 'trade.delivery.title'
+  | 'trade.delivery.mode.PICKUP'
+  | 'trade.delivery.mode.OWN_FLEET'
+  | 'trade.delivery.street'
+  | 'trade.delivery.postalCode'
+  | 'trade.delivery.city'
+  | 'trade.delivery.locate'
+  | 'trade.delivery.coordsHint'
+  | 'trade.delivery.notFound'
+  | 'trade.delivery.date'
+  | 'trade.delivery.noDate'
+  | 'trade.delivery.windowFrom'
+  | 'trade.delivery.windowTo'
+  | 'trade.delivery.note'
+  | 'trade.delivery.required'
+  | 'trade.delivery.statusLabel'
+  | 'trade.delivery.address'
+  | 'trade.delivery.shipment'
+  | 'trade.delivery.eta'
+  | 'trade.delivery.deliveredAt'
+  | 'trade.delivery.switchToPickup'
+  | 'trade.delivery.switched'
+  | 'trade.delivery.column'
+  | 'trade.delivery.filter'
+  | 'trade.delivery.filterAll'
+  | 'trade.delivery.status.NONE'
+  | 'trade.delivery.status.REQUESTED'
+  | 'trade.delivery.status.READY'
+  | 'trade.delivery.status.PLANNED'
+  | 'trade.delivery.status.IN_TRANSIT'
+  | 'trade.delivery.status.DELIVERED'
+  | 'trade.delivery.status.FAILED'
+  | 'trade.delivery.status.CANCELLED'
   | 'transport.nav.planner'
   | 'transport.nav.routes'
   | 'transport.nav.fleet'
@@ -26586,7 +26905,133 @@ export type TranslationPath =
   | 'transport.banner.partner'
   | 'transport.banner.partnerAnonymous'
   | 'transport.history.title'
-  | 'transport.history.soon'
+  | 'transport.history.subtitle'
+  | 'transport.history.panelTitle'
+  | 'transport.history.loadError'
+  | 'transport.history.empty'
+  | 'transport.history.emptyTitle'
+  | 'transport.history.emptyBody'
+  | 'transport.history.col.who'
+  | 'transport.history.col.when'
+  | 'transport.history.col.what'
+  | 'transport.history.col.change'
+  | 'transport.history.filters'
+  | 'transport.history.type'
+  | 'transport.history.allTypes'
+  | 'transport.history.actor'
+  | 'transport.history.actorPlaceholder'
+  | 'transport.history.from'
+  | 'transport.history.to'
+  | 'transport.history.anyDate'
+  | 'transport.history.becomes'
+  | 'transport.history.entity.VEHICLE'
+  | 'transport.history.entity.DRIVER'
+  | 'transport.history.entity.DEPOT'
+  | 'transport.history.entity.PARAMS'
+  | 'transport.history.entity.CREW_RATES'
+  | 'transport.history.entity.SELF_DELIVERY'
+  | 'transport.history.entity.RUN'
+  | 'transport.history.entity.TRIP'
+  | 'transport.history.actions.VEHICLE_CREATED'
+  | 'transport.history.actions.VEHICLE_UPDATED'
+  | 'transport.history.actions.VEHICLE_RETIRED'
+  | 'transport.history.actions.DRIVER_LINKED'
+  | 'transport.history.actions.DRIVER_UPDATED'
+  | 'transport.history.actions.DRIVER_DEACTIVATED'
+  | 'transport.history.actions.DEPOT_SAVED'
+  | 'transport.history.actions.PARAMS_UPDATED'
+  | 'transport.history.actions.CREW_RATES_UPDATED'
+  | 'transport.history.actions.SELF_DELIVERY_UPDATED'
+  | 'transport.history.actions.RUN_REQUESTED'
+  | 'transport.history.actions.RUN_APPROVED'
+  | 'transport.history.actions.RUN_REJECTED'
+  | 'transport.history.actions.TRIP_ASSIGNED'
+  | 'transport.history.actions.TRIP_REASSIGNED'
+  | 'transport.history.actions.TRIP_CANCELLED'
+  | 'transport.history.fields.plate'
+  | 'transport.history.fields.typeCode'
+  | 'transport.history.fields.depot'
+  | 'transport.history.fields.status'
+  | 'transport.history.fields.name'
+  | 'transport.history.fields.email'
+  | 'transport.history.fields.address'
+  | 'transport.history.fields.categories'
+  | 'transport.history.fields.date'
+  | 'transport.history.fields.driver'
+  | 'transport.history.fields.vehicle'
+  | 'transport.history.fields.timeLimitS'
+  | 'transport.history.fields.vehicleTypes'
+  | 'transport.history.fields.includeBackhauls'
+  | 'transport.errors.generic.title'
+  | 'transport.errors.generic.description'
+  | 'transport.errors.generic.descriptionWithId'
+  | 'transport.errors.FLEET_ACCESS_DENIED.title'
+  | 'transport.errors.FLEET_ACCESS_DENIED.description'
+  | 'transport.errors.PLANNING_RUN_TOO_SOON.title'
+  | 'transport.errors.PLANNING_RUN_TOO_SOON.description'
+  | 'transport.errors.PLANNING_POOL_TOO_LARGE.title'
+  | 'transport.errors.PLANNING_POOL_TOO_LARGE.description'
+  | 'transport.errors.SELF_DELIVERY_NOT_READY.title'
+  | 'transport.errors.SELF_DELIVERY_NOT_READY.description'
+  | 'transport.errors.MODULE_NOT_ENABLED.title'
+  | 'transport.errors.MODULE_NOT_ENABLED.description'
+  | 'transport.errors.PLAN_DOWNGRADE_BLOCKED.title'
+  | 'transport.errors.PLAN_DOWNGRADE_BLOCKED.description'
+  | 'transport.errors.DELIVERY_ADDRESS_REQUIRED.title'
+  | 'transport.errors.DELIVERY_ADDRESS_REQUIRED.description'
+  | 'transport.errors.SALES_ORDER_DELIVERY_LOCKED.title'
+  | 'transport.errors.SALES_ORDER_DELIVERY_LOCKED.description'
+  | 'transport.price.line'
+  | 'transport.price.vehicles_one'
+  | 'transport.price.vehicles'
+  | 'transport.price.vehicles_few'
+  | 'transport.price.vehicles_many'
+  | 'transport.price.vehicles_other'
+  | 'transport.price.note'
+  | 'transport.price.perVehicle'
+  | 'transport.fleet.retire'
+  | 'transport.fleet.retireTitle'
+  | 'transport.fleet.retireBody'
+  | 'transport.fleet.retireConfirm'
+  | 'transport.fleet.retireKeep'
+  | 'transport.fleet.retired'
+  | 'transport.fleet.retireBlocked'
+  | 'transport.fleet.retireBlockedBody'
+  | 'transport.addDriver.title'
+  | 'transport.addDriver.description'
+  | 'transport.addDriver.name'
+  | 'transport.addDriver.email'
+  | 'transport.addDriver.phone'
+  | 'transport.addDriver.submit'
+  | 'transport.addDriver.waiting'
+  | 'transport.addDriver.added'
+  | 'transport.addDriver.pending'
+  | 'transport.addDriver.nameRequired'
+  | 'transport.addDriver.emailInvalid'
+  | 'transport.addDriver.phoneInvalid'
+  | 'transport.addDriver.emailTaken'
+  | 'transport.addDriver.emailTakenBody'
+  | 'transport.source.col'
+  | 'transport.source.ORDER'
+  | 'transport.source.DIRECT'
+  | 'transport.trips.driverInactive'
+  | 'transport.runs.requestedBy'
+  | 'transport.runs.decidedBy'
+  | 'transport.setup.title'
+  | 'transport.setup.description'
+  | 'transport.setup.done'
+  | 'transport.setup.steps.depot.title'
+  | 'transport.setup.steps.depot.hint'
+  | 'transport.setup.steps.depot.action'
+  | 'transport.setup.steps.vehicle.title'
+  | 'transport.setup.steps.vehicle.hint'
+  | 'transport.setup.steps.vehicle.action'
+  | 'transport.setup.steps.driver.title'
+  | 'transport.setup.steps.driver.hint'
+  | 'transport.setup.steps.driver.action'
+  | 'transport.setup.steps.selfDelivery.title'
+  | 'transport.setup.steps.selfDelivery.hint'
+  | 'transport.setup.steps.selfDelivery.action'
   | 'warehouse.nav.dispatches'
   | 'warehouse.nav.stock'
   | 'warehouse.nav.loading'
