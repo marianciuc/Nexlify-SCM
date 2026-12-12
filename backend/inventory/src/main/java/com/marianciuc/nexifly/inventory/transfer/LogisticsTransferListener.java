@@ -14,6 +14,8 @@ import tools.jackson.databind.JsonNode;
 /**
  * logistics-events for {@code kind = TRANSFER} shipments (vault 39 §4.5, 06 §4.7): ShipmentPlanned → SCHEDULED,
  * ShipmentPickedUp → MM− (IN_TRANSIT). Receipt stays a warehouse action (SCR-314, counted quantity).
+ * Shipments of {@code kind = DIRECT} (WS-6 §5.11, the company's own fleet delivering a sales order) move the order's
+ * delivery status through {@link DirectShipmentStatus}; every other kind (ORDER or none) is ignored.
  */
 @Slf4j
 @Component
@@ -23,10 +25,13 @@ public class LogisticsTransferListener {
 
     private final IdempotentConsumer idempotent;
     private final TransferService transfers;
+    private final DirectShipmentStatus directShipments;
 
-    public LogisticsTransferListener(IdempotentConsumer idempotent, TransferService transfers) {
+    public LogisticsTransferListener(IdempotentConsumer idempotent, TransferService transfers,
+                                     DirectShipmentStatus directShipments) {
         this.idempotent = idempotent;
         this.transfers = transfers;
+        this.directShipments = directShipments;
     }
 
     @KafkaListener(topics = "logistics-events", groupId = GROUP)
@@ -34,7 +39,15 @@ public class LogisticsTransferListener {
         JsonNode envelope = JsonText.mapper().readTree(message);
         String type = text(envelope, "eventType");
         JsonNode payload = envelope.path("payload");
-        if (type == null || !"TRANSFER".equals(text(payload, "kind"))) {
+        String kind = text(payload, "kind");
+        if (type == null) {
+            return;
+        }
+        if ("DIRECT".equals(kind)) {
+            onDirect(type, envelope, payload);
+            return;
+        }
+        if (!"TRANSFER".equals(kind)) {
             return;
         }
         UUID transferId = uuid(text(payload, "transferId"));
@@ -51,6 +64,21 @@ public class LogisticsTransferListener {
                         new TransferDtos.DispatchTransferInput(text(payload, "tripNo"), text(payload, "driverName"),
                                 text(payload, "vehiclePlate"), text(payload, "vehicleType"), text(payload, "deliveryEta")));
                 default -> log.debug("Ignoring {} for transfer {}", type, transferId);
+            }
+        });
+    }
+
+    private void onDirect(String type, JsonNode envelope, JsonNode payload) {
+        UUID salesOrderId = uuid(text(payload, "salesOrderId"));
+        UUID eventId = uuid(text(envelope, "eventId"));
+        if (salesOrderId == null || eventId == null || DirectShipmentStatus.statusAfter(type) == null) {
+            return;
+        }
+        UUID carrier = uuid(text(payload, "carrierCompanyId"));
+        idempotent.runOnce(eventId, GROUP, () -> {
+            if (!directShipments.apply(salesOrderId, carrier, type, text(payload, "shipmentNumber"),
+                    instant(text(payload, "deliveredAt")))) {
+                log.debug("{} for sales order {} changes nothing", type, salesOrderId);
             }
         });
     }

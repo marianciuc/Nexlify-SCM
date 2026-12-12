@@ -27,4 +27,9 @@ public class StockEvents {
     public void emit(String aggregateType, UUID aggregateId, String eventType, Object payload) {
         outbox.write(aggregateType, aggregateId, topic, eventType, payload);
     }
+
+    /** As {@link #emit(String, UUID, String, Object)}, with the envelope {@code tenantId} given explicitly. */
+    public void emit(String aggregateType, UUID aggregateId, String eventType, UUID tenantId, Object payload) {
+        outbox.write(aggregateType, aggregateId, topic, eventType, 1, tenantId, payload);
+    }
 }

@@ -28,10 +28,12 @@ import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.FieldViolation;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
+import com.marianciuc.nexifly.commons.plan.PlanModule;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.inventory.common.Caller;
 import com.marianciuc.nexifly.inventory.common.CostVisibility;
 import com.marianciuc.nexifly.inventory.common.DocumentNumbering;
+import com.marianciuc.nexifly.inventory.plan.EntitlementsProjection;
 import com.marianciuc.nexifly.inventory.partner.Counterparty;
 import com.marianciuc.nexifly.inventory.partner.CounterpartyService;
 import com.marianciuc.nexifly.inventory.partner.CounterpartyService.Kind;
@@ -40,11 +42,13 @@ import com.marianciuc.nexifly.inventory.product.ProductService;
 import com.marianciuc.nexifly.inventory.product.UnitService;
 import com.marianciuc.nexifly.inventory.stock.Warehouse;
 import com.marianciuc.nexifly.inventory.stock.WarehouseRepository;
+import com.marianciuc.nexifly.inventory.trade.TradeEvents;
 import com.marianciuc.nexifly.inventory.trade.price.PriceRules;
 import com.marianciuc.nexifly.inventory.trade.price.TradePriceDtos.ResolveLineInput;
 import com.marianciuc.nexifly.inventory.trade.price.TradePriceDtos.ResolvedLine;
 import com.marianciuc.nexifly.inventory.trade.price.TradePriceService;
 import com.marianciuc.nexifly.inventory.trade.sales.Availability.Level;
+import com.marianciuc.nexifly.inventory.trade.sales.SalesOrderDtos.DeliveryInput;
 import com.marianciuc.nexifly.inventory.trade.sales.SalesOrderDtos.DocRef;
 import com.marianciuc.nexifly.inventory.trade.sales.SalesOrderDtos.LineInput;
 import com.marianciuc.nexifly.inventory.trade.sales.SalesOrderDtos.LineView;
@@ -68,6 +72,8 @@ public class SalesOrderService {
     public static final String SALES_ORDER_PRODUCT_ARCHIVED = "SALES_ORDER_PRODUCT_ARCHIVED";
     /** 409: the order has live advances (WS-4 §5.9); correct the ZAL to zero or cancel it, refund in settlements. */
     public static final String SALES_ORDER_HAS_ADVANCES = "SALES_ORDER_HAS_ADVANCES";
+    /** 409: the delivery is on the road or done (WS-6 §5.11); cancel or switch to pickup only through a return. */
+    public static final String SALES_ORDER_DELIVERY_LOCKED = "SALES_ORDER_DELIVERY_LOCKED";
 
     private static final int MAX_TERM_DAYS = 3650;
     private static final LocalDate MIN_DATE = LocalDate.of(2000, 1, 1);
@@ -87,11 +93,14 @@ public class SalesOrderService {
     private final Availability availability;
     private final NamedParameterJdbcTemplate jdbc;
     private final Clock clock;
+    private final TradeEvents events;
+    private final EntitlementsProjection entitlements;
 
     public SalesOrderService(SalesOrderRepository orders, SalesOrderLineRepository lineRepository,
                              CounterpartyService counterparties, ProductService products, UnitService units,
                              TradePriceService prices, WarehouseRepository warehouses, DocumentNumbering numbering,
-                             Availability availability, NamedParameterJdbcTemplate jdbc, Clock clock) {
+                             Availability availability, NamedParameterJdbcTemplate jdbc, Clock clock,
+                             TradeEvents events, EntitlementsProjection entitlements) {
         this.orders = orders;
         this.lineRepository = lineRepository;
         this.counterparties = counterparties;
@@ -103,6 +112,8 @@ public class SalesOrderService {
         this.availability = availability;
         this.jdbc = jdbc;
         this.clock = clock;
+        this.events = events;
+        this.entitlements = entitlements;
     }
 
     // ------------------------------------------------------------------------------------------------ commands
@@ -160,6 +171,11 @@ public class SalesOrderService {
                                 SALES_ORDER_LINE_PRICE_MISSING, "A price is required to confirm the order")));
             }
         }
+        SalesOrderDelivery delivery = order.getDelivery();
+        if (delivery.ownFleet()) {
+            entitlements.forCompany(order.getCompanyId()).requireModule(PlanModule.TRANSPORT);
+            delivery.requireAddress();
+        }
         order.setNumber(numbering.next(order.getCompanyId(), "ZS"));
         order.setCpName(cp.getName());
         order.setCpNip(cp.getNip());
@@ -167,20 +183,95 @@ public class SalesOrderService {
         order.setStatus(SalesOrder.CONFIRMED);
         order.setConfirmedAt(clock.instant());
         touch(order);
+        if (delivery.ownFleet()) {
+            delivery.setStatus(SalesOrderDelivery.REQUESTED);
+            events.directDeliveryRequested(order, lines);
+        }
         orders.saveAndFlush(order);
         return view(order, lines);
+    }
+
+    /**
+     * Changes how the order is delivered. A draft takes any delivery (no event yet). After confirming, the only change
+     * is a switch to PICKUP (withdraws a delivery that is still with the planner: {@code DirectDeliveryCancelled}) or,
+     * from PICKUP, to OWN_FLEET (asks for it now: {@code DirectDeliveryRequested}, and {@code Ready} if the order is
+     * already fully issued). A delivery on the road or delivered is 409 {@code SALES_ORDER_DELIVERY_LOCKED}.
+     */
+    @Transactional
+    public SalesOrderView changeDelivery(UUID id, DeliveryInput in) {
+        SalesOrder order = lock(id);
+        SalesOrderDelivery delivery = order.getDelivery();
+        List<SalesOrderLine> lines = lineRepository.findByOrderIdOrderByLineNo(order.getId());
+        if (SalesOrder.DRAFT.equals(order.getStatus())) {
+            applyDraftDelivery(order, in);
+        } else {
+            requireStatus(order, "change the delivery of", SalesOrder.CONFIRMED, SalesOrder.PARTIALLY_ISSUED,
+                    SalesOrder.ISSUED);
+            if (delivery.ownFleet()) {
+                requireNotLocked(order);
+                SalesOrderDelivery wanted = new SalesOrderDelivery();
+                wanted.apply(in);
+                if (wanted.ownFleet()) {
+                    throw new ConflictException(SALES_ORDER_NOT_EDITABLE, "The delivery of a confirmed order can only be "
+                            + "switched to pickup");
+                }
+                withdraw(order, "MODE_CHANGED");
+                delivery.apply(in);
+            } else {
+                delivery.apply(in);
+                if (delivery.ownFleet()) {
+                    entitlements.forCompany(order.getCompanyId()).requireModule(PlanModule.TRANSPORT);
+                    delivery.requireAddress();
+                    delivery.setStatus(SalesOrderDelivery.REQUESTED);
+                    events.directDeliveryRequested(order, lines);
+                    if (SalesOrder.ISSUED.equals(order.getStatus())) {
+                        delivery.setStatus(SalesOrderDelivery.READY);
+                        events.directDeliveryReady(order);
+                    }
+                }
+            }
+        }
+        touch(order);
+        orders.saveAndFlush(order);
+        return view(order, lines);
+    }
+
+    private void applyDraftDelivery(SalesOrder order, DeliveryInput in) {
+        SalesOrderDelivery delivery = order.getDelivery();
+        delivery.apply(in);
+        if (delivery.ownFleet()) {
+            entitlements.forCompany(order.getCompanyId()).requireModule(PlanModule.TRANSPORT);
+        }
+    }
+
+    private static void requireNotLocked(SalesOrder order) {
+        if (order.getDelivery().ownFleet() && SalesOrderDelivery.LOCKED.contains(order.getDelivery().getStatus())) {
+            throw new ConflictException(SALES_ORDER_DELIVERY_LOCKED,
+                    "The delivery is already on the road or delivered; use a return instead");
+        }
+    }
+
+    /** Withdraws a delivery still with the planner: status CANCELLED and {@code DirectDeliveryCancelled}. */
+    private void withdraw(SalesOrder order, String reason) {
+        SalesOrderDelivery delivery = order.getDelivery();
+        if (delivery.ownFleet() && SalesOrderDelivery.WITHDRAWABLE.contains(delivery.getStatus())) {
+            delivery.setStatus(SalesOrderDelivery.CANCELLED);
+            events.directDeliveryCancelled(order, reason);
+        }
     }
 
     @Transactional
     public SalesOrderView cancel(UUID id) {
         SalesOrder order = lock(id);
         requireStatus(order, "cancel", SalesOrder.DRAFT, SalesOrder.CONFIRMED);
+        requireNotLocked(order);
         requireNoDraftDocument(order, "cancel");
         if (order.getAdvanceGross() != null && order.getAdvanceGross().signum() > 0) {
             throw new ConflictException(SALES_ORDER_HAS_ADVANCES,
                     "Skoryguj fakturę zaliczkową do zera lub ją anuluj; zwrot wpłaty — w rozrachunkach");
         }
         order.setStatus(SalesOrder.CANCELLED);
+        withdraw(order, "ORDER_CANCELLED");
         touch(order);
         orders.saveAndFlush(order);
         return view(order, lineRepository.findByOrderIdOrderByLineNo(order.getId()));
@@ -229,6 +320,13 @@ public class SalesOrderService {
     @Transactional(readOnly = true)
     public Page<SalesOrderSummary> list(String status, UUID counterpartyId, LocalDate from, LocalDate to,
                                         Pageable pageable) {
+        return list(status, counterpartyId, from, to, null, pageable);
+    }
+
+    /** {@code deliveryStatus}: a comma list of delivery statuses ("Do dostawy" = READY,PLANNED); blank = any. */
+    @Transactional(readOnly = true)
+    public Page<SalesOrderSummary> list(String status, UUID counterpartyId, LocalDate from, LocalDate to,
+                                        String deliveryStatus, Pageable pageable) {
         String wanted = status == null || status.isBlank() ? "" : status.trim().toUpperCase(Locale.ROOT);
         if (!wanted.isEmpty() && !STATUSES.contains(wanted)) {
             throw new BadRequestException("Unknown status " + status);
@@ -238,6 +336,7 @@ public class SalesOrderService {
                 throw new BadRequestException("from and to must be between 2000-01-01 and 2100-12-31");
             }
         }
+        List<String> deliveryStatuses = deliveryStatuses(deliveryStatus);
         MapSqlParameterSource p = new MapSqlParameterSource("company", Caller.companyId()).addValue("status", wanted)
                 .addValue("cp", counterpartyId).addValue("from", from).addValue("to", to)
                 .addValue("limit", pageable.getPageSize()).addValue("offset", pageable.getOffset());
@@ -246,20 +345,42 @@ public class SalesOrderService {
                   AND (CAST(:cp AS uuid) IS NULL OR o.counterparty_id = CAST(:cp AS uuid))
                   AND (CAST(:from AS date) IS NULL OR o.order_date >= CAST(:from AS date))
                   AND (CAST(:to AS date) IS NULL OR o.order_date <= CAST(:to AS date))
-                """;
+                """ + (deliveryStatuses.isEmpty() ? "" : " AND o.delivery_status IN (:deliveryStatuses)");
+        if (!deliveryStatuses.isEmpty()) {
+            p.addValue("deliveryStatuses", deliveryStatuses);
+        }
         Long total = jdbc.queryForObject("SELECT COUNT(*) FROM sales_orders o " + where, p, Long.class);
         List<SalesOrderSummary> rows = jdbc.query("""
                 SELECT o.id, o.number, o.status, o.counterparty_id, COALESCE(o.cp_name, c.name) AS cp_name,
                        o.warehouse_id, o.order_date, o.due_date, o.total_net, o.total_gross, o.invoice_status,
-                       (SELECT COUNT(*) FROM sales_order_lines l WHERE l.order_id = o.id) AS line_count
+                       (SELECT COUNT(*) FROM sales_order_lines l WHERE l.order_id = o.id) AS line_count,
+                       o.delivery_mode, o.delivery_status
                 FROM sales_orders o JOIN counterparties c ON c.id = o.counterparty_id
                 """ + where + " ORDER BY o.order_date DESC, o.created_at DESC, o.id LIMIT :limit OFFSET :offset", p,
                 (rs, i) -> new SalesOrderSummary(rs.getString("id"), rs.getString("number"), rs.getString("status"),
                         rs.getString("counterparty_id"), rs.getString("cp_name"), rs.getString("warehouse_id"),
                         rs.getObject("order_date", LocalDate.class), rs.getObject("due_date", LocalDate.class),
                         rs.getBigDecimal("total_net"), rs.getBigDecimal("total_gross"), rs.getString("invoice_status"),
-                        rs.getInt("line_count")));
+                        rs.getInt("line_count"), rs.getString("delivery_mode"), rs.getString("delivery_status")));
         return new PageImpl<>(rows, pageable, total == null ? 0 : total);
+    }
+
+    private static List<String> deliveryStatuses(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        for (String part : raw.split(",")) {
+            String s = part.trim().toUpperCase(Locale.ROOT);
+            if (s.isEmpty()) {
+                continue;
+            }
+            if (!SalesOrderDelivery.STATUSES.contains(s)) {
+                throw new BadRequestException("Unknown deliveryStatus " + part.trim());
+            }
+            out.add(s);
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------------------------------------ status function
@@ -320,6 +441,7 @@ public class SalesOrderService {
         order.setDueDate(in.dueDate()); // the expected issue date: null when not given
         order.setCustomerRef(text(in.customerRef(), 64, "customerRef"));
         order.setNote(text(in.note(), 2000, "note"));
+        applyDraftDelivery(order, in.delivery());
         touch(order);
 
         List<SalesOrderLine> lines = lines(order, in, cp);
@@ -529,6 +651,6 @@ public class SalesOrderService {
                 warehouse == null ? null : warehouse.getCode(), order.getOrderDate(), order.getDueDate(),
                 order.getPaymentTermDays(), order.getCustomerRef(), order.getNote(), order.getTotalNet(),
                 order.getTotalVat(), order.getTotalGross(), order.getInvoiceStatus(), order.getAdvanceGross(), views,
-                docs);
+                docs, order.getDelivery().view());
     }
 }

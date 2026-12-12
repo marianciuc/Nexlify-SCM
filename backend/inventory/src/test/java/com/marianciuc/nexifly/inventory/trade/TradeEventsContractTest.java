@@ -80,4 +80,33 @@ class TradeEventsContractTest {
         assertThat(purchase.orderDate()).isEqualTo(d);
         assertThat(purchase.sentAt()).isNull();
     }
+
+    @Test
+    void directDeliveryEventsValidate() throws Exception {
+        TradeEventSchema schema = TradeEventSchema.load();
+        String ids = "\"salesOrderId\":\"11111111-1111-1111-1111-111111111111\",\"number\":\"ZS/2026/12/0001\","
+                + "\"companyId\":\"33333333-3333-3333-3333-333333333333\"";
+        String requested = "{" + ids + ",\"warehouseId\":\"44444444-4444-4444-4444-444444444444\","
+                + "\"receiverName\":\"Klient\",\"street\":\"ul. Długa 5\",\"postalCode\":\"31-147\",\"city\":\"Kraków\","
+                + "\"lat\":50.06,\"lng\":19.94,\"date\":null,\"windowFrom\":\"08:00\",\"windowTo\":\"16:00\",\"note\":null,"
+                + "\"lines\":[{\"productId\":\"66666666-6666-6666-6666-666666666666\",\"quantity\":4}]}";
+        for (String type : new String[] {TradeEvents.DIRECT_DELIVERY_REQUESTED, TradeEvents.DIRECT_DELIVERY_READY,
+                TradeEvents.DIRECT_DELIVERY_CANCELLED}) {
+            assertThat(schema.declares(type)).as(type).isTrue();
+        }
+        assertThat(schema.validate(TradeEvents.DIRECT_DELIVERY_REQUESTED, json.readTree(requested))).isEmpty();
+        assertThat(schema.validate(TradeEvents.DIRECT_DELIVERY_REQUESTED,
+                json.readTree(requested.replace("\"lat\":50.06,", "")))).anyMatch(e -> e.contains("lat"));
+        assertThat(schema.validate(TradeEvents.DIRECT_DELIVERY_REQUESTED,
+                json.readTree(requested.replace("\"quantity\":4", "\"quantity\":\"4\"")))).isNotEmpty();
+        String ready = "{" + ids + ",\"warehouseId\":\"44444444-4444-4444-4444-444444444444\"}";
+        assertThat(schema.validate(TradeEvents.DIRECT_DELIVERY_READY, json.readTree(ready))).isEmpty();
+        assertThat(schema.validate(TradeEvents.DIRECT_DELIVERY_READY, json.readTree("{" + ids + "}")))
+                .anyMatch(e -> e.contains("warehouseId"));
+        assertThat(schema.validate(TradeEvents.DIRECT_DELIVERY_CANCELLED,
+                json.readTree("{" + ids + ",\"reason\":\"MODE_CHANGED\"}"))).isEmpty();
+        assertThat(schema.validate(TradeEvents.DIRECT_DELIVERY_CANCELLED, json.readTree("{" + ids + "}"))).isEmpty();
+        assertThat(schema.validate(TradeEvents.DIRECT_DELIVERY_CANCELLED,
+                json.readTree("{" + ids + ",\"reason\":\"BORED\"}"))).isNotEmpty();
+    }
 }

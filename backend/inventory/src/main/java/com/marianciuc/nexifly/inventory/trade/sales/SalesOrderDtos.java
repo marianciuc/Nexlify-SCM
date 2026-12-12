@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.inventory.trade.sales;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,7 +17,22 @@ public final class SalesOrderDtos {
      * {@code orderDate} null = today. The lines replace the stored ones.
      */
     public record SalesOrderInput(UUID counterpartyId, UUID warehouseId, LocalDate orderDate, LocalDate dueDate,
-                                  Integer paymentTermDays, String customerRef, String note, List<LineInput> lines) {
+                                  Integer paymentTermDays, String customerRef, String note, List<LineInput> lines,
+                                  DeliveryInput delivery) {
+    }
+
+    /**
+     * Delivery of the order (WS-6): {@code mode} PICKUP (absent) | OWN_FLEET. OWN_FLEET needs the company's TRANSPORT
+     * module; to confirm it needs street, postal code, city, lat and lng. The window defaults to 08:00-16:00.
+     */
+    public record DeliveryInput(String mode, String street, String postalCode, String city, Double lat, Double lng,
+                                LocalDate date, LocalTime windowFrom, LocalTime windowTo, String note) {
+    }
+
+    /** {@code status}: NONE | REQUESTED | READY | PLANNED | IN_TRANSIT | DELIVERED | FAILED | CANCELLED. */
+    public record DeliveryView(String mode, String street, String postalCode, String city, Double lat, Double lng,
+                               String date, String windowFrom, String windowTo, String note, String status,
+                               String shipmentNumber, String deliveredAt) {
     }
 
     /**
@@ -49,13 +65,14 @@ public final class SalesOrderDtos {
                                  LocalDate orderDate, LocalDate dueDate, int paymentTermDays, String customerRef,
                                  String note, BigDecimal totalNet, BigDecimal totalVat, BigDecimal totalGross,
                                  String invoiceStatus, BigDecimal advanceGross, List<LineView> lines,
-                                 List<DocRef> documents) {
+                                 List<DocRef> documents, DeliveryView delivery) {
     }
 
     /** A row of the order list. */
     public record SalesOrderSummary(String id, String number, String status, String counterpartyId,
                                     String counterpartyName, String warehouseId, LocalDate orderDate,
                                     LocalDate dueDate, BigDecimal totalNet, BigDecimal totalGross,
-                                    String invoiceStatus, int lineCount) {
+                                    String invoiceStatus, int lineCount, String deliveryMode,
+                                    String deliveryStatus) {
     }
 }

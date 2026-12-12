@@ -21,6 +21,7 @@ import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.web.PageResponse;
 import com.marianciuc.nexifly.inventory.common.Ids;
 import com.marianciuc.nexifly.inventory.common.Roles;
+import com.marianciuc.nexifly.inventory.trade.sales.SalesOrderDtos.DeliveryInput;
 import com.marianciuc.nexifly.inventory.trade.sales.SalesOrderDtos.SalesOrderInput;
 import com.marianciuc.nexifly.inventory.trade.sales.SalesOrderDtos.SalesOrderSummary;
 import com.marianciuc.nexifly.inventory.trade.sales.SalesOrderDtos.SalesOrderView;
@@ -46,9 +47,10 @@ public class SalesOrderController {
                                                 @RequestParam(required = false) UUID counterpartyId,
                                                 @RequestParam(required = false) LocalDate from,
                                                 @RequestParam(required = false) LocalDate to,
+                                                @RequestParam(required = false) String deliveryStatus,
                                                 @RequestParam(defaultValue = "0") int page,
                                                 @RequestParam(defaultValue = "20") int size) {
-        Page<SalesOrderSummary> found = service.list(status, counterpartyId, from, to,
+        Page<SalesOrderSummary> found = service.list(status, counterpartyId, from, to, deliveryStatus,
                 PageRequest.of(Math.max(0, page), Math.min(MAX_PAGE_SIZE, Math.max(1, size))));
         return new PageResponse<>(found.getContent(), found.getNumber(), found.getSize(), found.getTotalElements(),
                 found.getTotalPages());
@@ -71,6 +73,13 @@ public class SalesOrderController {
     @PreAuthorize(Roles.SALES_WRITE)
     public SalesOrderView update(@PathVariable String id, @RequestBody SalesOrderInput input) {
         return service.update(id(id), input);
+    }
+
+    /** Changes the delivery of the order (WS-6): a draft takes any; a confirmed one can be switched to pickup. */
+    @PutMapping("/{id}/delivery")
+    @PreAuthorize(Roles.SALES_WRITE)
+    public SalesOrderView changeDelivery(@PathVariable String id, @RequestBody DeliveryInput input) {
+        return service.changeDelivery(id(id), input);
     }
 
     @PostMapping("/{id}/confirm")

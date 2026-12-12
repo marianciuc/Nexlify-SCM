@@ -8,7 +8,7 @@ Consumers must dispatch on `eventType` and ignore unknown types/fields (fields a
 
 Also consumed by inventory (for reference): `inventory-commands` (see `inventory-commands.md`, group `inventory`),
 `order-events` (`OrderSubmitted`, `OrderCancelled`, `OrderStatusChanged` → picking queue metadata, group `inventory-fulfilment`),
-`logistics-events` (`ShipmentPlanned`/`ShipmentPickedUp` with `kind=TRANSFER`, `DockSlotsAssigned`, `DockSlotChanged`),
+`logistics-events` (`ShipmentPlanned`/`ShipmentPickedUp` with `kind=TRANSFER`; WS-6: `ShipmentPlanned`, `ShipmentPickedUp`, `ShipmentDelivered`, `ShipmentDeliveryFailed`, `ShipmentCancelled` with `kind=DIRECT`; `DockSlotsAssigned`, `DockSlotChanged`),
 `user-events` (`CompanyRegistered`, `CompanyVerified`, `CompanyBlocked`, `CompanyUnblocked` → seller/buyer directory, group `inventory-directory`;
 optional `name`, `city` are used when present).
 
@@ -69,3 +69,15 @@ with the saga replies is kept. Consumers dispatch on `eventType`, never on `aggr
 | `OfferMarginOverridden` | offerId | `offerId*`, `sellerCompanyId*`, `netPrice*`, `marginPct*`, `reason* (CLEARANCE\|EXPIRING_BATCH\|STRATEGIC)`, `validUntil*`, `approvedBy*` (audit of a price below the 5 % margin floor). |
 | `ProductLogisticsProfileChanged` | offerId | `productId*` (= offerId), `offerId*`, `masterProductId*`, `sellerCompanyId*`, `moq*`, `multiple*`, `packaging*[{level (CARTON\|PALLET; UNIT is never sent), unitsPerLevel, palletType, lengthMm, widthMm, heightMm, grossWeightKg, stackable, maxStackLayers, thisSideUp, fragile}]` (always one CARTON and one PALLET level). |
 | `PriceContractSaved` / `PriceContractEnded` | contractId | `contractId*`, `number*`, `sellerCompanyId*`, `buyerCompanyId` (nullable), `validFrom*: date`, `validTo*: date`, `ended*: bool` (`true` in `PriceContractEnded`), `lines*[{offerId*, netPrice*: decimal string, minQty*}]`. No buyer name and no `created` flag: read the buyer from the users directory. |
+
+## 5. Delivery of direct sales by the company's own fleet (WS-6 §5.11; aggregateType `SalesOrder`, key = `salesOrderId`, tenantId = the seller company)
+
+Written to the outbox by `SalesOrderService` (confirm, cancel, delivery change) and `SalesDocumentListener` (the order became `ISSUED`) through `TradeEvents`. Only for orders with `delivery.mode = OWN_FLEET`; the company needs the `TRANSPORT` module to choose it, but an order keeps its delivery when the module is switched off later. Version 1; the keys marked `*` are always present. `DirectSaleIssued` is unchanged and still ignored by `logistic`. Consumer: `logistic` (Task 10 of WS-6, creates and releases the `kind = DIRECT` shipment); other services ignore these events.
+
+| eventType | when | payload |
+|---|---|---|
+| `DirectDeliveryRequested` | the order with `OWN_FLEET` is confirmed (or switched from PICKUP to OWN_FLEET after confirming) → `delivery.status = REQUESTED` | `salesOrderId*`, `number*` (`ZS/…`), `companyId*` (the carrier and the seller), `warehouseId*` (pickup point), `receiverName` (the order's `cp_name`), `street*`, `postalCode*`, `city*`, `lat*: number`, `lng*: number`, `date`: date\|null (requested delivery day), `windowFrom*`, `windowTo*` (`HH:mm`, default `08:00`–`16:00`, warehouse local time), `note`: string\|null, `lines*[{productId*, quantity*: int (base units)}]`. |
+| `DirectDeliveryReady` | the order became `ISSUED` (every line issued; a partial WZ sends nothing) → `READY` | `salesOrderId*`, `number*`, `companyId*`, `warehouseId*`. |
+| `DirectDeliveryCancelled` | the order was cancelled, or switched to PICKUP, while the delivery is `REQUESTED`, `READY` or `PLANNED` → `CANCELLED` | `salesOrderId*`, `number*`, `companyId*`, `reason`: `ORDER_CANCELLED`\|`MODE_CHANGED`. With the delivery `IN_TRANSIT` or `DELIVERED` cancel and switch are refused (409 `SALES_ORDER_DELIVERY_LOCKED`). |
+
+**Status back** (inventory consumes `logistics-events`, group `inventory-transfers`, only `kind = DIRECT`, matched by `salesOrderId`, and when present `carrierCompanyId` must be the order's company): `ShipmentPlanned` → `PLANNED` (+ `shipmentNumber`), `ShipmentPickedUp` → `IN_TRANSIT`, `ShipmentDelivered` → `DELIVERED` (+ `deliveredAt`), `ShipmentDeliveryFailed` → `FAILED`, `ShipmentCancelled` → `CANCELLED`. Only forward: `PLANNED` applies from `REQUESTED`/`READY`; `IN_TRANSIT` from those and `PLANNED`; `FAILED` from `PLANNED`/`IN_TRANSIT`; `DELIVERED` from any live status; `CANCELLED` from `REQUESTED`/`READY`/`PLANNED`. `DELIVERED` and `CANCELLED` are final; a late or replayed event changes nothing.
