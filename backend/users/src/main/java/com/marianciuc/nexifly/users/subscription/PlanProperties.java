@@ -22,7 +22,7 @@ public record PlanProperties(Map<Plan, PlanDef> plans, Map<PlanModule, ModuleDef
                           @DefaultValue Set<PlanFeature> features) {
     }
 
-    /** @param pricing COMMISSION | PER_VEHICLE | PER_LABEL | PARTNER_FEE */
-    public record ModuleDef(@DefaultValue("false") boolean available, String pricing) {
+    /** @param pricing COMMISSION | PER_VEHICLE | PER_LABEL | PARTNER_FEE; @param pricePlnPerVehicle zl per vehicle and month (PER_VEHICLE), display only until WS-8 */
+    public record ModuleDef(@DefaultValue("false") boolean available, String pricing, Integer pricePlnPerVehicle) {
     }
 }

@@ -63,7 +63,8 @@ public class KeycloakSync {
     public String syncUser(AppUser user) {
         Company company = user.getCompanyId() == null ? null : companies.findById(user.getCompanyId()).orElse(null);
         boolean market = company != null && subscriptions.marketEnabled(company.getId());
-        Map<String, Object> rep = representation(user, company, market);
+        boolean transport = company != null && subscriptions.transportEnabled(company.getId());
+        Map<String, Object> rep = representation(user, company, market, transport);
         String id = admin.findUserIdByEmail(user.getEmail()).orElse(null);
         if (id == null) {
             id = admin.createUser(rep);
@@ -73,7 +74,7 @@ public class KeycloakSync {
         }
         admin.setRealmRoles(id, roles(user));
         log.debug("Keycloak sync: {} → roles {}, capabilities {}", user.getEmail(), roles(user),
-                CompanyCapabilities.effective(company, market));
+                CompanyCapabilities.effective(company, market, transport));
         return id;
     }
 
@@ -96,11 +97,12 @@ public class KeycloakSync {
         return roles;
     }
 
-    static Map<String, Object> representation(AppUser user, Company company, boolean marketEnabled) {
+    static Map<String, Object> representation(AppUser user, Company company, boolean marketEnabled,
+                                              boolean transportEnabled) {
         Map<String, Object> attributes = new LinkedHashMap<>();
         attributes.put("nexlify_user_id", List.of(user.getId().toString()));
         attributes.put("company_id", user.getCompanyId() == null ? List.of() : List.of(user.getCompanyId().toString()));
-        attributes.put("company_capabilities", CompanyCapabilities.effective(company, marketEnabled));
+        attributes.put("company_capabilities", CompanyCapabilities.effective(company, marketEnabled, transportEnabled));
         Map<String, Object> rep = new LinkedHashMap<>();
         rep.put("username", user.getEmail());
         rep.put("email", user.getEmail());

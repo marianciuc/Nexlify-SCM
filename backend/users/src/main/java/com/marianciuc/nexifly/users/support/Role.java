@@ -20,6 +20,8 @@ public enum Role {
     WAREHOUSE_OPERATOR("WOP", "WAREHOUSE_OPERATOR", false, List.of()),
     WAREHOUSE_SUPERVISOR("WSV", "WAREHOUSE_SUPERVISOR", false, List.of()),
     COMPANY_FINANCE("CFN", "FINANCE", false, List.of(Set.of("BUY"), Set.of("SELL"))),
+    FLEET_MANAGER("FLM", "FLEET_MANAGER", false, List.of(Set.of("CARRY"))),
+    FLEET_DRIVER("FDR", "FLEET_DRIVER", false, List.of(Set.of("CARRY"))),
     PLATFORM_ADMIN("ADM", null, true, List.of(Set.of("PLATFORM"))),
     VERIFICATION_OFFICER("VER", null, true, List.of(Set.of("PLATFORM"))),
     CATALOG_MODERATOR("CAT", null, true, List.of(Set.of("PLATFORM"))),

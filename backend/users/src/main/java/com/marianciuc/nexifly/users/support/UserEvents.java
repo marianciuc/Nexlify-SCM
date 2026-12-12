@@ -102,7 +102,13 @@ public class UserEvents {
         p.put("companyId", u.getCompanyId());
         p.put("email", u.getEmail());
         p.put("roles", List.copyOf(u.getRoles() == null ? Set.of() : u.getRoles()));
-        p.put("active", AppUser.ACTIVE.equals(u.getStatus()));
+        String status = u.getStatus();
+        p.put("active", AppUser.ACTIVE.equals(status));
+        // INVITED | ACTIVE | DEACTIVATED (additive, version 1): a deactivation is no longer an invitation
+        p.put("status", status);
+        com.marianciuc.nexifly.commons.context.TenantContext.current()
+                .map(com.marianciuc.nexifly.commons.context.CurrentUser::email)
+                .filter(e -> e != null && !e.isBlank()).ifPresent(e -> p.put("changedByEmail", e));
         outbox.write("User", u.getId(), TOPIC, type, p);
     }
 }

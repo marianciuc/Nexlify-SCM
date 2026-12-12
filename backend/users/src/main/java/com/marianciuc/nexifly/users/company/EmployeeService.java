@@ -30,6 +30,7 @@ import com.marianciuc.nexifly.users.domain.Repositories.AppUserRepository;
 import com.marianciuc.nexifly.users.domain.Repositories.CompanyRepository;
 import com.marianciuc.nexifly.users.support.AuditLog;
 import com.marianciuc.nexifly.users.support.Role;
+import com.marianciuc.nexifly.users.subscription.SubscriptionService;
 import com.marianciuc.nexifly.users.support.UserEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -111,7 +112,7 @@ public class EmployeeService {
     public Employee invite(UUID companyId, InviteEmployee req) {
         Company c = company(companyId);
         RoleSelection sel = companyRoles(c, req.roles());
-        subscriptions.requireUserSeat(companyId);
+        subscriptions.requireUserSeat(companyId, sel.roles());
         AppUser u = createInvited(c, req.email(), req.name(), sel.roles(), sel.owner(), req.warehouseId(), audit.actorName());
         audit.record("company.user.invite", u.getEmail());
         return toEmployee(u);
@@ -124,6 +125,11 @@ public class EmployeeService {
         RoleSelection sel = companyRoles(c, rawRoles);
         if (u.getRoles().contains(Role.COMPANY_ADMIN.name()) && !sel.roles().contains(Role.COMPANY_ADMIN.name())) {
             requireAnotherActiveAdmin(companyId, u.getId());
+        }
+        // a driver-only account holds no seat: adding another role takes one, so the limit is re-checked
+        if (!SubscriptionService.takesSeat(u.getRoles()) && SubscriptionService.takesSeat(sel.roles())
+                && !AppUser.DEACTIVATED.equals(u.getStatus())) {
+            subscriptions.requireUserSeat(companyId);
         }
         u.setRoles(sel.roles());
         u.setOwner(sel.owner());
@@ -138,7 +144,7 @@ public class EmployeeService {
         AppUser u = employee(companyId, employeeId);
         if (active) {
             if (AppUser.DEACTIVATED.equals(u.getStatus())) {
-                subscriptions.requireUserSeat(companyId);
+                subscriptions.requireUserSeat(companyId, u.getRoles());
                 u.setStatus(u.getPasswordHash() == null ? AppUser.INVITED : AppUser.ACTIVE);
             }
         } else {
@@ -213,6 +219,7 @@ public class EmployeeService {
         u.setUpdatedAt(clock.instant());
         // Keycloak verifies passwords (ADR-005): attributes, roles and the password are synced before commit.
         keycloakSync.activate(u, password);
+        events.userRolesChanged(u); // status ACTIVE: consumers (logistic driver profile) learn the account is live
     }
 
     /** Creates an INVITED user and logs the set-password link (mail delivery belongs to notification). */
@@ -254,6 +261,9 @@ public class EmployeeService {
     RoleSelection companyRoles(Company c, Set<String> raw) {
         Set<String> caps = new LinkedHashSet<>(c.getCapabilities());
         caps.addAll(c.getRequestedCapabilities());
+        if (subscriptions.transportEnabled(c.getId())) {
+            caps.add("CARRY"); // derived from the TRANSPORT module, never stored on the company row
+        }
         Set<String> roles = new LinkedHashSet<>();
         boolean owner = false;
         for (String r : raw) {

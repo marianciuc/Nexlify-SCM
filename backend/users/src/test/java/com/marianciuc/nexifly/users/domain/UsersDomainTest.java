@@ -112,8 +112,8 @@ class UsersDomainTest {
         c.setStatus(KybStatus.VERIFIED);
         c.setCapabilities(new LinkedHashSet<>(List.of("BUY", "SELL", "PLATFORM", "CARRY")));
 
-        assertThat(CompanyCapabilities.effective(c, false)).containsExactly("PLATFORM", "CARRY");
-        assertThat(CompanyCapabilities.effective(c, true)).containsExactly("BUY", "SELL", "PLATFORM", "CARRY");
+        assertThat(CompanyCapabilities.effective(c, false, false)).containsExactly("PLATFORM", "CARRY");
+        assertThat(CompanyCapabilities.effective(c, true, false)).containsExactly("BUY", "SELL", "PLATFORM", "CARRY");
     }
 
     @Test

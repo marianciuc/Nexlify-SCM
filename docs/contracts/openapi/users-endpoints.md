@@ -114,7 +114,7 @@ Record components as declared (Bean Validation annotations omitted; see source f
 | `CompanyStatus` | `companyId: UUID`, `name: String`, `status: String`, `reverificationDueAt: Instant` |
 | `CompanyProfile` | `id: UUID`, `name: String`, `nip: String`, `regon: String`, `krs: String`, `legalForm: String`, `address: String`, `invoiceEmail: String`, `paymentTermDays: int`, `ksef: boolean`, `capabilities: List<String>`, `bank: BankAccount` |
 | `CompanyAddress` | `id: UUID`, `name: String`, `street: String`, `postalCode: String`, `city: String`, `contact: String`, `window: String`, `kind: String`, `liftRequired: boolean`, `geo: Geo`, `address: String`, `hasGeo: boolean` |
-| `SubscriptionView` | `plan: Plan`, `modules: List<PlanModule>`, `features: List<PlanFeature>`, `maxWarehouses: Integer`, `maxUsers: Integer`, `maxDocumentsPerMonth: Integer`, `usedUsers: long`, `changedAt: Instant` |
+| `SubscriptionView` | `plan: Plan`, `modules: List<PlanModule>`, `features: List<PlanFeature>`, `maxWarehouses: Integer`, `maxUsers: Integer`, `maxDocumentsPerMonth: Integer`, `usedUsers: long`, `changedAt: Instant`, `transport: TransportView` |
 | `Employee` | `id: UUID`, `name: String`, `email: String`, `roles: List<String>`, `status: String`, `form: String`, `inviteExpiresInHours: Long`, `warehouseId: String`, `activeSessions: int`, `openCarts: int` |
 | `DirectoryEntry` | `id: UUID`, `name: String` |
 | `CompanyVerification` | `status: String`, `submittedAt: Instant`, `validUntil: LocalDate`, `reverificationDueAt: Instant`, `rejectionReason: String`, `infoRequest: CompanyInfoRequest`, `registries: List<CompanyRegistryResult>`, `documents: List<CompanyDocumentDto>`, `requestedCapabilities: List<String>` |

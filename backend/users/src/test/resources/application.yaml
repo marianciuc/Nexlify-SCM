@@ -74,8 +74,9 @@ nexlify:
         available: true
         pricing: COMMISSION
       TRANSPORT:
-        available: false
+        available: true
         pricing: PER_VEHICLE
+        price-pln-per-vehicle: ${TRANSPORT_PRICE_PLN_PER_VEHICLE:39}
       COURIERS:
         available: false
         pricing: PER_LABEL

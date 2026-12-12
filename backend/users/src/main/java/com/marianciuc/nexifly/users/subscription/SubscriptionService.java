@@ -25,6 +25,7 @@ import com.marianciuc.nexifly.users.subscription.SubscriptionDtos.SubscriptionVi
 import com.marianciuc.nexifly.users.subscription.PlanProperties.ModuleDef;
 import com.marianciuc.nexifly.users.subscription.PlanProperties.PlanDef;
 import com.marianciuc.nexifly.users.support.AuditLog;
+import com.marianciuc.nexifly.users.support.Role;
 import com.marianciuc.nexifly.users.support.UserEvents;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -53,6 +54,7 @@ public class SubscriptionService {
     private final Clock clock;
     private AppUserRepository users;
     private InventoryUsageClient inventory;
+    private TransportUsageClient transport;
     private TransactionTemplate tx;
     @PersistenceContext
     private EntityManager em;
@@ -83,6 +85,11 @@ public class SubscriptionService {
         this.inventory = inventory;
     }
 
+    @Autowired
+    void setTransport(TransportUsageClient transport) {
+        this.transport = transport;
+    }
+
     /** Entitlements of the company; no subscription row → {@link Entitlements#startDefaults()}. */
     @Transactional(readOnly = true)
     public Entitlements entitlements(UUID companyId) {
@@ -92,6 +99,12 @@ public class SubscriptionService {
     @Transactional(readOnly = true)
     public boolean marketEnabled(UUID companyId) {
         return entitlements(companyId).has(PlanModule.MARKET);
+    }
+
+    /** TRANSPORT module on: CARRY is derived from it (never stored on the company row). */
+    @Transactional(readOnly = true)
+    public boolean transportEnabled(UUID companyId) {
+        return entitlements(companyId).has(PlanModule.TRANSPORT);
     }
 
     /** Called from {@code CompanyService.register} in its transaction: START plan, writes the row and the event. */
@@ -132,19 +145,27 @@ public class SubscriptionService {
             warehouses = inventory.warehouses(companyId);
         }
         Integer knownWarehouses = warehouses;
-        return tx.execute(status -> doChange(companyId, plan, modules, platformOverride, knownWarehouses));
+        // switching TRANSPORT off: the open work is read from logistic BEFORE the lock too; logistic down -> 503
+        TransportUsageClient.TransportUsage usage = null;
+        if (!platformOverride && modules != null && !modules.contains(PlanModule.TRANSPORT)
+                && currentLimits(companyId).has(PlanModule.TRANSPORT)) {
+            usage = transport.usage(companyId);
+        }
+        TransportUsageClient.TransportUsage knownUsage = usage;
+        return tx.execute(status -> doChange(companyId, plan, modules, platformOverride, knownWarehouses, knownUsage));
     }
 
     private CompanySubscription doChange(UUID companyId, Plan plan, Set<PlanModule> modules, boolean platformOverride,
-                                         Integer warehouses) {
+                                         Integer warehouses, TransportUsageClient.TransportUsage transportUsage) {
         CompanySubscription s = lock(companyId);
         Set<PlanModule> target = modules != null ? modules : s == null ? Set.of() : modulesOf(s);
         if (s != null && s.getPlan() == plan && s.getModules().equals(codes(target))) {
             return s;
         }
         if (!platformOverride) {
-            requireDowngradeAllowed(companyId, plan, s == null ? Entitlements.startDefaults() : entitlements(s),
-                    warehouses);
+            Entitlements current = s == null ? Entitlements.startDefaults() : entitlements(s);
+            requireDowngradeAllowed(companyId, plan, current, warehouses);
+            requireTransportSwitchOffAllowed(companyId, current, target, transportUsage);
         }
         CompanySubscriptionHistory h = new CompanySubscriptionHistory();
         h.setId(UUID.randomUUID());
@@ -175,13 +196,20 @@ public class SubscriptionService {
         return view(companyId);
     }
 
-    @Transactional(readOnly = true)
+    /** No surrounding transaction: the transport usage is an HTTP call to logistic. */
     public SubscriptionView view(UUID companyId) {
         CompanySubscription s = subscriptions.findById(companyId).orElse(null);
         Entitlements e = s == null ? Entitlements.startDefaults() : entitlements(s);
+        SubscriptionDtos.TransportView transportView = null;
+        if (e.has(PlanModule.TRANSPORT)) {
+            ModuleDef def = plans.modules().get(PlanModule.TRANSPORT);
+            long price = def == null || def.pricePlnPerVehicle() == null ? 0 : def.pricePlnPerVehicle();
+            long vehicles = transport.usage(companyId).activeVehicles();
+            transportView = new SubscriptionDtos.TransportView(vehicles, vehicles * price);
+        }
         return new SubscriptionView(e.plan(), e.modules().stream().sorted().toList(),
                 e.features().stream().sorted().toList(), e.maxWarehouses(), e.maxUsers(), e.maxDocumentsPerMonth(),
-                usedUsers(companyId), s == null ? null : s.getChangedAt());
+                usedUsers(companyId), s == null ? null : s.getChangedAt(), transportView);
     }
 
     /** The plan catalogue as served by {@code GET /api/v1/plans}. */
@@ -192,7 +220,8 @@ public class SubscriptionService {
                     d.features().stream().sorted().toList());
         }).toList();
         List<ModuleItem> moduleItems = Arrays.stream(PlanModule.values()).filter(m -> plans.modules().containsKey(m))
-                .map(m -> new ModuleItem(m, plans.modules().get(m).available(), plans.modules().get(m).pricing()))
+                .map(m -> new ModuleItem(m, plans.modules().get(m).available(), plans.modules().get(m).pricing(),
+                        plans.modules().get(m).pricePlnPerVehicle()))
                 .toList();
         return new Catalog(planItems, moduleItems);
     }
@@ -208,9 +237,30 @@ public class SubscriptionService {
         e.requireRoom(PlanLimit.USERS, usedUsers(companyId));
     }
 
-    /** Seats taken: users that are ACTIVE or INVITED. */
+    /** Roles that take no seat: a user whose only role is FLEET_DRIVER is paid for through the vehicles. */
+    private static final String DRIVER_ONLY_ROLES = Role.FLEET_DRIVER.name();
+
+    /** Whether a user with these roles takes a seat: everyone except a user whose only role is FLEET_DRIVER. */
+    public static boolean takesSeat(java.util.Collection<String> roles) {
+        return !(roles != null && roles.size() == 1 && roles.contains(DRIVER_ONLY_ROLES));
+    }
+
+    /** {@link #requireUserSeat} unless the roles take no seat (a FLEET_DRIVER only). */
+    @Transactional
+    public void requireUserSeat(UUID companyId, java.util.Collection<String> roles) {
+        if (takesSeat(roles)) {
+            requireUserSeat(companyId);
+        }
+    }
+
+    /** Seats taken: users that are ACTIVE or INVITED, except users whose only role is FLEET_DRIVER. */
     long usedUsers(UUID companyId) {
-        return users.countByCompanyIdAndStatusIn(companyId, List.of(AppUser.ACTIVE, AppUser.INVITED));
+        List<String> statuses = List.of(AppUser.ACTIVE, AppUser.INVITED);
+        long seats = users.countByCompanyIdAndStatusIn(companyId, statuses);
+        // drivers hold no seat; the member list of one company is small, so this is counted in memory
+        long drivers = users.findAllByCompanyIdOrderByCreatedAtAsc(companyId).stream()
+                .filter(u -> statuses.contains(u.getStatus()) && !takesSeat(u.getRoles())).count();
+        return seats - drivers;
     }
 
     /**
@@ -264,6 +314,27 @@ public class SubscriptionService {
                         .withProperty("max", def.maxWarehouses())
                         .withProperty("current", count);
             }
+        }
+    }
+
+    /**
+     * TRANSPORT going from on to off while the company has open trips (APPROVED, IN_PROGRESS) or planned shipments →
+     * 409 PLAN_DOWNGRADE_BLOCKED (module TRANSPORT, openTrips, openShipments). {@code usage} was read before the lock
+     * (null = not read: a concurrent change made the switch-off appear only now).
+     */
+    private void requireTransportSwitchOffAllowed(UUID companyId, Entitlements current, Set<PlanModule> target,
+                                                  TransportUsageClient.TransportUsage usage) {
+        if (!current.has(PlanModule.TRANSPORT) || target.contains(PlanModule.TRANSPORT)) {
+            return;
+        }
+        TransportUsageClient.TransportUsage u = usage != null ? usage : transport.usage(companyId);
+        if (u.openTrips() + u.openShipments() > 0) {
+            throw new ConflictException(PlanErrors.PLAN_DOWNGRADE_BLOCKED,
+                    "TRANSPORT cannot be switched off: " + u.openTrips() + " open trips and " + u.openShipments()
+                            + " planned shipments")
+                    .withProperty("module", PlanModule.TRANSPORT.name())
+                    .withProperty("openTrips", u.openTrips())
+                    .withProperty("openShipments", u.openShipments());
         }
     }
 
