@@ -74,6 +74,7 @@ public class ShipmentService {
     private final Json json;
     private final Clock clock;
     private DeliveryQuoteRepository quotes;
+    private com.marianciuc.nexifly.logistic.carrier.LogisticEntitlements entitlements;
 
     public ShipmentService(ShipmentRepository shipments, HandlingUnitRepository units,
                            PickupPointRepository pickupPoints, VehicleTypeRepository vehicleTypes,
@@ -102,6 +103,11 @@ public class ShipmentService {
     @Autowired
     void setQuotes(DeliveryQuoteRepository quotes) {
         this.quotes = quotes;
+    }
+
+    @Autowired
+    void setEntitlements(com.marianciuc.nexifly.logistic.carrier.LogisticEntitlements entitlements) {
+        this.entitlements = entitlements;
     }
 
     /** {@code CreateShipments} (docs/contracts/events/logistics-commands.md). Replies {@code ShipmentsCreated}. */
@@ -208,7 +214,12 @@ public class ShipmentService {
         UUID carrier = platform;
         if (quote != null && quote.getDeliveryMode() == DeliveryMode.SELLER && quote.getCarrierCompanyId() != null) {
             if (sellerCompanyId != null && sellerCompanyId.equals(quote.getCarrierCompanyId())) {
-                carrier = quote.getCarrierCompanyId();
+                if (entitlements == null || entitlements.transportEnabled(sellerCompanyId)) {
+                    carrier = quote.getCarrierCompanyId();
+                } else {
+                    log.warn("Quote {} of order {} names seller {} but its TRANSPORT module is off; platform fleet used",
+                            quoteId, orderId, sellerCompanyId);
+                }
             } else {
                 log.warn("Quote {} of order {} names carrier {} that is not the seller {}; platform fleet used", quoteId,
                         orderId, quote.getCarrierCompanyId(), sellerCompanyId);

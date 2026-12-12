@@ -276,6 +276,18 @@ class SellerCarriedShipmentIT extends LogisticIntegrationTestBase {
     }
 
     @Test
+    void sellerModuleOffAtOrderFallsBackToPlatform() {
+        Seller s = seller(true);
+        UUID quote = quote(s, true);
+        entitlements.apply(new EntitlementsPayload(s.company(), 2, "MAGAZYN", List.of(), List.of(), 3, 3, null));
+
+        ShipmentEn sh = create(s, quote, "SELLER");
+
+        assertThat(sh.getCarrierCompanyId()).isEqualTo(CARRIER);
+        assertThat(sh.getNumber()).startsWith("DST/");
+    }
+
+    @Test
     void foreignSellersQuoteIsNotHonoured() {
         Seller a = seller(true);
         Seller b = seller(true);

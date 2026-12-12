@@ -68,7 +68,24 @@ public class ShipmentController {
         Map<Object, Object> visible = new LinkedHashMap<>(breakdown);
         visible.keySet().removeAll(INTERNAL_COST);
         open.put("breakdown", visible);
+        hideSellerInternals(open, visible);
         return open;
+    }
+
+    /** A seller's own-delivery quote shows another company the offer, not the seller's depot, matrix or route time. */
+    private static void hideSellerInternals(Map<String, Object> open, Map<Object, Object> breakdown) {
+        if (!(open.get("carrier") instanceof Map<?, ?> carrier) || !"SELLER".equals(carrier.get("mode"))
+                || String.valueOf(carrier.get("companyId")).equals(String.valueOf(TenantContext.require().companyId()))) {
+            return;
+        }
+        open.keySet().removeAll(Set.of("depot", "matrixSource", "quoteSource", "transitMinutes"));
+        if (open.get("km") instanceof Number km) {
+            open.put("km", (double) Math.round(km.doubleValue()));
+        }
+        breakdown.remove("totalMin");
+        if (breakdown.get("distanceKm") instanceof Number km) {
+            breakdown.put("distanceKm", (double) Math.round(km.doubleValue()));
+        }
     }
 
     /** Shipments of an order for its parties (status projection). */

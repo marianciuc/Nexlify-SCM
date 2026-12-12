@@ -298,4 +298,40 @@ class SelfDeliveryIT extends LogisticIntegrationTestBase {
         assertThat(json.tree((String) rows.get(1).get("before")).path("radiusKm").asInt()).isEqualTo(50);
         assertThat(second.size()).as("only the changed field").isEqualTo(1);
     }
+
+    @Test
+    void sellerQuoteHidesDepotFromOtherCompanies() throws Exception {
+        Partner p = partner(true, true, true);
+        assertThat(call("PUT", p.token(), ENABLE).status()).isEqualTo(200);
+        String body = "{\"sellerCompanyId\":\"" + p.company() + "\",\"buyerCompanyId\":\"" + UUID.randomUUID()
+                + "\",\"pickupWarehouseId\":\"" + p.warehouse() + "\",\"dropOff\":{\"lat\":50.07,\"lon\":19.96},"
+                + "\"totalWeightKg\":400,\"allowSellerCarrier\":true}";
+        String buyer = TestJwts.bearer(UUID.randomUUID().toString(), UUID.randomUUID().toString(), "PURCHASER", "BUY");
+        String planner = TestJwts.bearer(UUID.randomUUID().toString(), CARRIER.toString(), "LOGISTICS_PLANNER", "CARRY,PLATFORM");
+        JsonNode other = post("/api/v1/logistics/quotes", buyer, body);
+        JsonNode own = post("/api/v1/logistics/quotes", p.token(), body);
+        JsonNode staff = post("/api/v1/logistics/quotes", planner, body);
+
+        assertThat(other.path("carrier").path("mode").asString()).isEqualTo("SELLER");
+        for (String k : List.of("depot", "matrixSource", "quoteSource", "transitMinutes")) {
+            assertThat(other.has(k)).as(k).isFalse();
+            assertThat(own.has(k)).as("seller " + k).isTrue();
+            assertThat(staff.has(k)).as("staff " + k).isTrue();
+        }
+        assertThat(other.path("breakdown").has("totalMin")).isFalse();
+        assertThat(other.path("km").asDouble()).isEqualTo(Math.rint(other.path("km").asDouble()));
+        assertThat(other.path("breakdown").path("distanceKm").asDouble())
+                .isEqualTo(Math.rint(other.path("breakdown").path("distanceKm").asDouble()));
+        assertThat(other.has("quoteId") && other.has("priceNet") && other.has("soloCostNet")
+                && other.has("earliestDeliveryDate") && other.has("validUntil")).isTrue();
+        assertThat(other.path("carrier").path("companyId").asString()).isEqualTo(p.company().toString());
+        assertThat(own.path("breakdown").has("totalMin")).isTrue();
+    }
+
+    JsonNode post(String url, String token, String body) throws Exception {
+        MockHttpServletResponse r = mvc.perform(MockMvcRequestBuilders.post(url).header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse();
+        assertThat(r.getStatus()).as(r.getContentAsString(UTF_8)).isEqualTo(200);
+        return json.tree(r.getContentAsString(UTF_8));
+    }
 }
