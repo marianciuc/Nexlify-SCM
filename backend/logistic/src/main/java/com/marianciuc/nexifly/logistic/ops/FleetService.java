@@ -275,10 +275,56 @@ public class FleetService {
             String next = active.stream().filter(t -> d.getId().equals(t.getDriverId()) && !t.getTripDate().isBefore(today)
                             && t.getStatus() != TripStatus.DRAFT)
                     .min(Comparator.comparing(TripEn::getTripDate)).map(TripEn::getNumber).orElse(null);
-            String status = d.getStatus() == DriverStatus.INVITED ? "INVITED" : onRoute ? "ON_ROUTE" : "ACTIVE";
+            String status = d.getStatus() == DriverStatus.INVITED ? "INVITED" : d.getStatus() == DriverStatus.INACTIVE
+                    ? "INACTIVE" : onRoute ? "ON_ROUTE" : "ACTIVE";
             return new OpsDtos.FleetDriver(d.getSlug(), d.getName(), d.getPhone(), d.getEmail(), d.getDepotCode(),
-                    status, next);
+                    status, next, categories(d));
         }).toList();
+    }
+
+    private static final java.util.Set<String> LICENCE_CATEGORIES = java.util.Set.of("AM", "A1", "A2", "A", "B1", "B",
+            "BE", "C1", "C", "C1E", "CE", "D1", "D", "D1E", "DE", "T");
+
+    private static List<String> categories(DriverEn d) {
+        return d.getCategories() == null || d.getCategories().isBlank() ? List.of()
+                : List.of(d.getCategories().split(","));
+    }
+
+    /**
+     * Driver card (WS-6 §5.7): the manager keeps the depot and the licence categories; name, e-mail and status come from
+     * the account (users). 404 for a driver of another carrier, 422 {@code DEPOT_UNKNOWN} / {@code DRIVER_CATEGORY_UNKNOWN}.
+     */
+    @Transactional
+    public OpsDtos.FleetDriver updateDriverCard(CarrierScope scope, String slug, OpsDtos.DriverCardInput input) {
+        DriverEn d = drivers.findByCarrierCompanyIdAndSlug(scope.carrierId(), slug)
+                .filter(x -> scope.owns(x.getCarrierCompanyId())).orElseThrow(() -> LogisticsErrors.notFound("Driver"));
+        String depot = input.depot() == null || input.depot().isBlank() ? null : input.depot().trim();
+        if (depot != null) {
+            depots.findByCarrierCompanyIdAndCode(scope.carrierId(), depot)
+                    .orElseThrow(() -> LogisticsErrors.unprocessable("DEPOT_UNKNOWN", depot));
+        }
+        List<String> cats = (input.categories() == null ? List.<String>of() : input.categories()).stream()
+                .map(c -> c.trim().toUpperCase()).filter(c -> !c.isEmpty()).distinct().sorted().toList();
+        for (String c : cats) {
+            if (!LICENCE_CATEGORIES.contains(c)) {
+                throw LogisticsErrors.unprocessable("DRIVER_CATEGORY_UNKNOWN", c);
+            }
+        }
+        Map<String, Object> before = new java.util.LinkedHashMap<>();
+        before.put("depot", d.getDepotCode());
+        before.put("categories", String.join(",", categories(d)));
+        d.setDepotCode(depot);
+        d.setCategories(String.join(",", cats));
+        d.setUpdatedAt(java.time.Instant.now(clock));
+        Map<String, Object> after = new java.util.LinkedHashMap<>();
+        after.put("depot", d.getDepotCode());
+        after.put("categories", d.getCategories());
+        audit.recordChanges(scope, "DRIVER_UPDATED", "DRIVER", d.getId().toString(), d.getName(), before, after);
+        boolean onRoute = trips.findByCarrierCompanyIdAndStatusIn(scope.carrierId(), UPCOMING).stream()
+                .anyMatch(t -> d.getId().equals(t.getDriverId()) && t.getStatus() == TripStatus.IN_PROGRESS);
+        return new OpsDtos.FleetDriver(d.getSlug(), d.getName(), d.getPhone(), d.getEmail(), d.getDepotCode(),
+                d.getStatus() == DriverStatus.INVITED ? "INVITED" : d.getStatus() == DriverStatus.INACTIVE ? "INACTIVE"
+                        : onRoute ? "ON_ROUTE" : "ACTIVE", null, categories(d));
     }
 
     /**

@@ -115,6 +115,12 @@ public class OperationsController {
         return fleet.drivers(resolver.current());
     }
 
+    @PutMapping("/drivers/{slug}")
+    public OpsDtos.FleetDriver updateDriver(@PathVariable String slug, @RequestBody OpsDtos.DriverCardInput body) {
+        return fleet.updateDriverCard(resolver.current(), slug, body);
+    }
+
+    /** Platform fleet only: a partner's drivers come from user accounts (users invitation with FLEET_DRIVER). */
     @PostMapping("/drivers/invitations")
     public OpsDtos.FleetDriver invite(@Valid @RequestBody OpsDtos.DriverInviteInput body) {
         return fleet.inviteDriver(platform(), body);

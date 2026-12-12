@@ -121,6 +121,7 @@ final class IsolationCases {
         platform("PUT /vehicle-types/{code}", "/vehicle-types/VAN_3_5T", "{\"code\":\"VAN_3_5T\",\"label\":\"Van\","
                 + "\"payloadKg\":1000,\"pallets\":8,\"ldm\":4.2,\"profile\":\"car\",\"ratePerKm\":2,\"ratePerHour\":50,"
                 + "\"co2PerKm\":0.2,\"sealRequired\":false}");
+        object("PUT /drivers/{slug}", "/drivers/{driver}", "{\"depot\":\"{ownDepot}\",\"categories\":[\"B\",\"C\"]}");
         platform("POST /drivers/invitations", "/drivers/invitations",
                 "{\"name\":\"Anna\",\"phone\":\"600\",\"email\":\"anna@partner.test\"}");
         platform("GET /dock-board", "/dock-board", null);

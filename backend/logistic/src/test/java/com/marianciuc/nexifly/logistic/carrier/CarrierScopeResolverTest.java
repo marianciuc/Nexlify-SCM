@@ -33,7 +33,8 @@ class CarrierScopeResolverTest {
 
     final LogisticsProperties props = new LogisticsProperties(PLATFORM, null, null, null, null, null);
     final LogisticEntitlements entitlements = mock(LogisticEntitlements.class);
-    final CarrierScopeResolver resolver = new CarrierScopeResolver(props, entitlements);
+    final DriverAccounts accounts = mock(DriverAccounts.class);
+    final CarrierScopeResolver resolver = new CarrierScopeResolver(props, entitlements, accounts);
 
     @AfterEach
     void clear() {
@@ -171,6 +172,7 @@ class CarrierScopeResolverTest {
         assertThat(resolver.forCaller().kind()).isEqualTo(CarrierKind.PLATFORM);
 
         withTransport(true);
+        when(accounts.profileOf(USER)).thenReturn(java.util.Optional.of(new DriverAccounts.Profile(PARTNER, "ACTIVE")));
         caller(PARTNER, "FLEET_DRIVER", "CARRY");
         assertThat(resolver.forDriver().carrierId()).isEqualTo(PARTNER);
         assertThat(resolver.forCaller().kind()).isEqualTo(CarrierKind.PARTNER);

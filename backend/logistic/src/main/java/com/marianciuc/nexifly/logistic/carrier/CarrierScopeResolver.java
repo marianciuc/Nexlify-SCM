@@ -9,6 +9,7 @@ import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.plan.PlanErrors;
 import com.marianciuc.nexifly.commons.plan.PlanModule;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 /**
@@ -26,10 +27,12 @@ public class CarrierScopeResolver {
 
     private final LogisticsProperties props;
     private final LogisticEntitlements entitlements;
+    private final DriverAccounts accounts;
 
-    public CarrierScopeResolver(LogisticsProperties props, LogisticEntitlements entitlements) {
+    public CarrierScopeResolver(LogisticsProperties props, LogisticEntitlements entitlements, DriverAccounts accounts) {
         this.props = props;
         this.entitlements = entitlements;
+        this.accounts = accounts;
     }
 
     /** Scope of a fleet-workspace caller; first matching row of the §5.2 table. */
@@ -56,8 +59,11 @@ public class CarrierScopeResolver {
     }
 
     /**
-     * Scope of a driver-app caller: the caller's own company (the platform carrier or a partner whose TRANSPORT module
-     * is on). The profile lookup that ties a driver to exactly one carrier is added with the driver slice.
+     * Scope of a driver-app caller (WS-6 §5.7). A {@code DRIVER} of the platform company works on the platform path (the
+     * profile is resolved by {@code DriverBinding}). Everyone else - {@code FLEET_DRIVER} of a partner - needs a profile
+     * bound to the caller's own {@code user_id} that belongs to the token's company and is not {@code INACTIVE}; the
+     * e-mail never binds a partner driver. No profile, a foreign one or an inactive one: 404 {@code DRIVER_NOT_FOUND};
+     * then the carrier's TRANSPORT module is checked (402).
      */
     public CarrierScope forDriver() {
         CurrentUser user = TenantContext.require();
@@ -65,7 +71,16 @@ public class CarrierScopeResolver {
         if (company == null) {
             throw denied();
         }
-        return company.equals(props.platformCarrierId()) ? platform(user) : partner(user, company);
+        boolean platformCompany = company.equals(props.platformCarrierId());
+        if (platformCompany && user.hasRole("DRIVER")) {
+            return platform(user);
+        }
+        boolean own = !platformCompany && user.userId() != null && accounts.profileOf(user.userId())
+                .filter(p -> company.equals(p.carrierId()) && !"INACTIVE".equals(p.status())).isPresent();
+        if (!own) {
+            throw new DomainException("DRIVER_NOT_FOUND", HttpStatus.NOT_FOUND, "No driver profile for this account");
+        }
+        return partner(user, company);
     }
 
     /** {@link #current()} for fleet roles, {@link #forDriver()} for a caller that only has driver roles. */

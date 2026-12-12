@@ -23,6 +23,7 @@ import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.DepotEn;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
+import com.marianciuc.nexifly.logistic.domain.Enums.DriverStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.RunStatus;
@@ -219,6 +220,7 @@ public class PlanningRunService {
                         .map(TripEn::getNumber).findFirst().orElse(null)))
                 .toList();
         List<PlanningDtos.DriverOption> d = drivers.findByCarrierCompanyIdOrderByName(scope.carrierId()).stream()
+                .filter(x -> x.getStatus() != DriverStatus.INACTIVE)
                 .map(x -> new PlanningDtos.DriverOption(x.getSlug(), x.getName(), dayTrips.stream()
                         .filter(t -> x.getId().equals(t.getDriverId())).map(TripEn::getNumber).findFirst().orElse(null)))
                 .toList();
@@ -583,6 +585,10 @@ public class PlanningRunService {
             DriverEn driver = drivers.findByCarrierCompanyIdOrderByName(scope.carrierId()).stream()
                     .filter(d -> d.getName().equalsIgnoreCase(input.driver().trim()) || d.getSlug().equals(input.driver()))
                     .findFirst().orElseThrow(() -> LogisticsErrors.notFound("Driver"));
+            if (driver.getStatus() == DriverStatus.INACTIVE) {
+                // The account is deactivated or lost the driver role (users): not assignable until it is active again.
+                throw LogisticsErrors.conflict("TRIP_NOT_ASSIGNABLE", "DRIVER_INACTIVE");
+            }
             trip.setDriverId(driver.getId());
             trip.setDriverName(driver.getName());
         }

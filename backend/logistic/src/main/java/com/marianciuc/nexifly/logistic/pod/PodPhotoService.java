@@ -16,11 +16,13 @@ import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.error.ForbiddenException;
+import com.marianciuc.nexifly.logistic.access.DriverBinding;
 import com.marianciuc.nexifly.logistic.access.ShipmentAccess;
 import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
+import com.marianciuc.nexifly.logistic.domain.Enums.DriverStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.StopKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.StopStatus;
@@ -74,6 +76,7 @@ public class PodPhotoService {
     private final TripRepository trips;
     private final ShipmentRepository shipments;
     private final DriverRepository drivers;
+    private final DriverBinding binding;
     private final Json json;
     private final Clock clock;
 
@@ -86,6 +89,7 @@ public class PodPhotoService {
         this.trips = trips;
         this.shipments = shipments;
         this.drivers = drivers;
+        this.binding = new DriverBinding(drivers);
         this.json = json;
         this.clock = clock;
     }
@@ -262,21 +266,15 @@ public class PodPhotoService {
 
     /** The caller is the driver of this trip: a profile of the trip's own carrier bound to the caller's account. */
     private boolean ownTrip(CurrentUser user, TripEn trip) {
-        return trip != null && trip.getDriverId() != null && user.hasRole("DRIVER")
+        return trip != null && trip.getDriverId() != null && (user.hasRole("DRIVER") || user.hasRole("FLEET_DRIVER"))
                 && drivers.findByUserId(user.userId())
-                .map(d -> d.getId().equals(trip.getDriverId())
+                .map(d -> d.getId().equals(trip.getDriverId()) && d.getStatus() != DriverStatus.INACTIVE
                         && Objects.equals(d.getCarrierCompanyId(), trip.getCarrierCompanyId())).orElse(false);
     }
 
-    /** The DRIVER profile of the caller: by user id, else (first use) by the verified e-mail. */
+    /** The driver profile of the caller, exactly as the driver app resolves it ({@link DriverBinding}). */
     private DriverEn driver(CarrierScope scope, String email) {
-        UUID userId = TenantContext.require().userId();
-        return drivers.findByUserId(userId).filter(d -> scope.owns(d.getCarrierCompanyId()))
-                .or(() -> email == null || email.isBlank() ? java.util.Optional.empty()
-                        : drivers.findByCarrierCompanyIdAndEmailIgnoreCase(scope.carrierId(), email.trim())
-                                .filter(d -> d.getUserId() == null || userId.equals(d.getUserId())))
-                .orElseThrow(() -> new DomainException("DRIVER_NOT_FOUND", HttpStatus.NOT_FOUND,
-                        "No driver profile for this account"));
+        return binding.resolve(scope, TenantContext.require().userId(), email);
     }
 
     private PodPhoto view(PodPhotoStore.PhotoMeta m) {

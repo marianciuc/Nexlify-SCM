@@ -18,6 +18,7 @@ import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.context.TenantContext;
 import com.marianciuc.nexifly.commons.error.DomainException;
+import com.marianciuc.nexifly.logistic.access.DriverBinding;
 import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
@@ -78,6 +79,7 @@ public class DriverService {
     };
 
     private final DriverRepository drivers;
+    private final DriverBinding binding;
     private final TripRepository trips;
     private final TripStopRepository stops;
     private final ShipmentRepository shipments;
@@ -99,6 +101,7 @@ public class DriverService {
                          DriverActionRepository actions, DocumentService documents, LogisticsEventPublisher events,
                          PlanningViews views, LogisticsProperties props, Json json, Clock clock) {
         this.drivers = drivers;
+        this.binding = new DriverBinding(drivers);
         this.trips = trips;
         this.stops = stops;
         this.shipments = shipments;
@@ -128,25 +131,13 @@ public class DriverService {
 
     // ------------------------------------------------------------------------------------------- identity
 
-    /** The DRIVER profile of the caller: by user id, else bound on first use by the gateway e-mail within the caller's carrier. */
+    /**
+     * The profile of the caller: by user id within the caller's carrier and not INACTIVE; first-use e-mail binding only on
+     * the platform path ({@link DriverBinding}). Anything else is 404 DRIVER_NOT_FOUND.
+     */
     @Transactional
     public DriverEn currentDriver(CarrierScope scope, String email) {
-        UUID userId = TenantContext.require().userId();
-        Optional<DriverEn> byUser = drivers.findByUserId(userId);
-        if (byUser.isPresent() && scope.owns(byUser.get().getCarrierCompanyId())) {
-            return byUser.get();
-        }
-        if (byUser.isEmpty() && email != null && !email.isBlank()) {
-            Optional<DriverEn> byEmail = drivers.findByCarrierCompanyIdAndEmailIgnoreCase(
-                    scope.carrierId(), email.trim());
-            if (byEmail.isPresent() && byEmail.get().getUserId() == null) {
-                DriverEn d = byEmail.get();
-                d.setUserId(userId);
-                d.setStatus(DriverStatus.ACTIVE);
-                return d;
-            }
-        }
-        throw new DomainException("DRIVER_NOT_FOUND", HttpStatus.NOT_FOUND, "No driver profile for this account");
+        return binding.resolve(scope, TenantContext.require().userId(), email);
     }
 
     private Optional<TripEn> tripOfDay(DriverEn driver) {

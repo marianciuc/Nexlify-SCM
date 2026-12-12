@@ -205,7 +205,7 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
     @Test
     @DisplayName("foreignAndRandomKeysGiveIdenticalBodies")
     void foreignAndRandomKeysGiveIdenticalBodies() throws Exception {
-        Map<String, String> missing = new HashMap<>(Map.of("vehicle", "zz-none", "spareVehicle", "zz-none", "depot", "NONE", "trip", "TR-NONE",
+        Map<String, String> missing = new HashMap<>(Map.of("vehicle", "zz-none", "spareVehicle", "zz-none", "driver", "zz-none", "depot", "NONE", "trip", "TR-NONE",
                 "draft", "TR-NONE", "run", "99999999", "shipment", UUID.randomUUID().toString(),
                 "order", UUID.randomUUID().toString()));
         SoftAssertions soft = new SoftAssertions();
@@ -457,7 +457,7 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
     @DisplayName("driverSeesOnlyTheOwnCarriersTrips")
     void driverSeesOnlyTheOwnCarriersTrips() throws Exception {
         for (Side[] pair : bothWays()) {
-            Side driver = new Side(pair[0].company(), "", token(pair[0].driverUser(), pair[0].company(), "DRIVER", "CARRY"),
+            Side driver = new Side(pair[0].company(), "", token(pair[0].driverUser(), pair[0].company(), driverRole(pair[0]), "CARRY"),
                     Map.of(), null, null, List.of());
             String event = "{\"id\":\"%s\",\"type\":\"TRIP_STARTED\",\"payload\":{}}";
             for (String ref : List.of(pair[1].keys().get("tripId"), pair[1].keys().get("live"), "TR-NONE")) {
@@ -479,6 +479,17 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
         Side stray = new Side(partner.company(), "", token(platform.driverUser(), partner.company(), "DRIVER", "CARRY"),
                 Map.of(), null, null, List.of());
         assertThat(call(stray, HttpMethod.GET, "/api/v1/logistics/driver/trip/today", null).status()).isEqualTo(404);
+        // The accounts of one side presented with any role in the company of the other side reach nothing (§5.7).
+        for (String role : List.of("DRIVER", "FLEET_DRIVER")) {
+            Side partnerAccountOnPlatform = new Side(platform.company(), "",
+                    token(partner.driverUser(), platform.company(), role, "CARRY"), Map.of(), null, null, List.of());
+            assertThat(call(partnerAccountOnPlatform, HttpMethod.GET, "/api/v1/logistics/driver/trip/today", null).status())
+                    .as("partner driver account as %s of the platform", role).isEqualTo(404);
+            Side platformAccountOnPartner = new Side(partner.company(), "",
+                    token(platform.driverUser(), partner.company(), role, "CARRY"), Map.of(), null, null, List.of());
+            assertThat(call(platformAccountOnPartner, HttpMethod.GET, "/api/v1/logistics/driver/trip/today", null).status())
+                    .as("platform driver account as %s of the partner", role).isEqualTo(404);
+        }
     }
 
     @Test
@@ -490,7 +501,7 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
         }
         Map<String, Row> driverRows = rows(Case.DRIVER_OWN);
         for (Side[] pair : bothWays()) {
-            Side driver = new Side(pair[0].company(), pair[0].tag(), token(pair[0].driverUser(), pair[0].company(), "DRIVER",
+            Side driver = new Side(pair[0].company(), pair[0].tag(), token(pair[0].driverUser(), pair[0].company(), driverRole(pair[0]),
                     "CARRY"), pair[0].keys(), null, null, List.of());
             for (String mapping : List.of("POST /api/v1/logistics/driver/trips/{tripId}/events",
                     "POST /api/v1/logistics/driver/events")) {
@@ -530,7 +541,7 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
     }
 
     private String scan(Side s, String sscc) throws Exception {
-        Side driver = new Side(s.company(), "", token(s.driverUser(), s.company(), "DRIVER", "CARRY"), Map.of(), null, null,
+        Side driver = new Side(s.company(), "", token(s.driverUser(), s.company(), driverRole(s), "CARRY"), Map.of(), null, null,
                 List.of());
         Answer a = call(driver, HttpMethod.POST, "/api/v1/logistics/driver/trips/" + s.keys().get("live") + "/events",
                 "{\"id\":\"%s\",\"type\":\"HU_SCANNED\",\"payload\":{\"stopId\":\"%s\",\"sscc\":\"%s\"}}".formatted(
@@ -827,6 +838,11 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
                 s.driverUser(), s.buyer(), s.vehicleIds());
     }
 
+    /** The platform's driver holds DRIVER, a partner's holds FLEET_DRIVER (WS-6 §5.7). */
+    private static String driverRole(Side s) {
+        return CARRIER.equals(s.company()) ? "DRIVER" : "FLEET_DRIVER";
+    }
+
     private static String token(UUID user, UUID company, String roles, String caps) {
         return TestJwts.bearer(user.toString(), company.toString(), roles, caps);
     }
@@ -934,6 +950,7 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
             d.setStatus(DriverStatus.ACTIVE);
             drivers.save(d);
             k.put("driverId", d.getId().toString());
+            k.put("driver", d.getSlug());
 
             Long run = jdbc.queryForObject("SELECT nextval('planning_run_seq')", Long.class);
             jdbc.update("INSERT INTO planning_runs (id, carrier_company_id, delivery_date, status, trigger_kind, params) "

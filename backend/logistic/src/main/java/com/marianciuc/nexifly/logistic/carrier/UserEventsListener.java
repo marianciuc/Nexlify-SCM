@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.logistic.carrier;
 
+import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -15,9 +16,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * {@code user-events} (producer: users) in consumer group {@code logistic-user-events}: today only
- * {@code CompanyEntitlementsChanged} feeds {@link LogisticEntitlements}; user events for driver profiles are added with
- * the driver slice. Exactly-once effect per eventId through {@link IdempotentConsumer}.
+ * {@code user-events} (producer: users) in consumer group {@code logistic-user-events}: {@code CompanyEntitlementsChanged}
+ * feeds {@link LogisticEntitlements}; {@code UserInvited} / {@code UserRolesChanged} feed the driver profiles of partner
+ * fleets ({@link DriverAccounts}). Exactly-once effect per eventId through {@link IdempotentConsumer}.
  */
 @Component
 public class UserEventsListener {
@@ -26,13 +27,16 @@ public class UserEventsListener {
 
     private final IdempotentConsumer idempotent;
     private final LogisticEntitlements entitlements;
+    private final DriverAccounts accounts;
     private final ObjectMapper mapper;
     private final String group;
 
-    public UserEventsListener(IdempotentConsumer idempotent, LogisticEntitlements entitlements, ObjectMapper mapper,
+    public UserEventsListener(IdempotentConsumer idempotent, LogisticEntitlements entitlements, DriverAccounts accounts,
+                              ObjectMapper mapper,
                               @Value("${logistics.user-events.consumer-group:logistic-user-events}") String group) {
         this.idempotent = idempotent;
         this.entitlements = entitlements;
+        this.accounts = accounts;
         this.mapper = mapper;
         this.group = group;
     }
@@ -58,7 +62,30 @@ public class UserEventsListener {
         if (EntitlementsPayload.EVENT_TYPE.equals(eventType)) {
             return companyEntitlementsChanged(eventId, envelope.path("payload"));
         }
+        if ("UserInvited".equals(eventType) || "UserRolesChanged".equals(eventType)) {
+            return userChanged(eventId, occurredAt(envelope), envelope.path("payload"));
+        }
         return false;
+    }
+
+    private boolean userChanged(UUID eventId, Instant occurredAt, JsonNode payload) {
+        AtomicBoolean applied = new AtomicBoolean();
+        idempotent.runOnce(eventId, group, () -> applied.set(accounts.apply(payload, occurredAt)));
+        return applied.get();
+    }
+
+    private static Instant occurredAt(JsonNode envelope) {
+        try {
+            JsonNode node = envelope.path("occurredAt");
+            if (node.isNumber()) {
+                double seconds = node.asDouble();
+                return Instant.ofEpochSecond((long) seconds, (long) ((seconds % 1) * 1_000_000_000L));
+            }
+            String value = node.asString("");
+            return value.isEmpty() ? null : Instant.parse(value);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private boolean companyEntitlementsChanged(UUID eventId, JsonNode payloadNode) {

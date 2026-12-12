@@ -11,6 +11,7 @@ import com.marianciuc.nexifly.commons.error.ForbiddenException;
 import com.marianciuc.nexifly.commons.test.TestJwtDecoderAutoConfiguration;
 import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
+import com.marianciuc.nexifly.logistic.carrier.DriverAccounts;
 import com.marianciuc.nexifly.logistic.carrier.LogisticEntitlements;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.config.SecurityConfig;
@@ -50,6 +51,8 @@ class PodPhotoControllerTest {
     MockMvc mvc;
     @MockitoBean
     LogisticEntitlements entitlements;
+    @MockitoBean
+    DriverAccounts driverAccounts;
     @MockitoBean
     PodPhotoService photos;
 

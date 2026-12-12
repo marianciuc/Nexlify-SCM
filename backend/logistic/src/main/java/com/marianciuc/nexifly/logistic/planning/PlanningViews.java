@@ -22,6 +22,8 @@ import com.marianciuc.nexifly.logistic.domain.TripStopEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleTypeEn;
 import com.marianciuc.nexifly.logistic.domain.repo.ShipmentRepository;
+import com.marianciuc.nexifly.logistic.domain.repo.DriverRepository;
+import com.marianciuc.nexifly.logistic.domain.Enums.DriverStatus;
 import com.marianciuc.nexifly.logistic.domain.repo.TripRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.TripStopRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.VehicleRepository;
@@ -29,6 +31,7 @@ import com.marianciuc.nexifly.logistic.domain.repo.VehicleTypeRepository;
 import com.marianciuc.nexifly.logistic.web.dto.PlanningDtos;
 import com.marianciuc.nexifly.logistic.web.dto.PlanningDtos.PlanPallet;
 import com.marianciuc.nexifly.logistic.web.dto.PlanningDtos.StopShipment;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 
@@ -171,7 +174,25 @@ public class PlanningViews {
                 t.getRunId() == null ? null : String.valueOf(t.getRunId()), round1(t.getPlannedKm()),
                 t.getActualKm() == null ? null : round1(t.getActualKm()), t.getPlannedDurationMin(),
                 t.getActualDurationMin(), view, position, t.getCrewMode().name(), t.getRestMinutes(),
-                money(t.getCrewExtraCost()));
+                money(t.getCrewExtraCost()), driverInactive(t));
+    }
+
+    private DriverRepository driverRepo;
+
+    /** Setter-injected so that the constructor signature recorded in the freeze store stays unchanged. */
+    @Autowired
+    void setDriverRepo(DriverRepository driverRepo) {
+        this.driverRepo = driverRepo;
+    }
+
+    /** WS-6 §5.7: an upcoming trip whose driver was deactivated stays assigned but is flagged for reassignment. */
+    private Boolean driverInactive(TripEn t) {
+        if (driverRepo == null || t.getDriverId() == null || !(t.getStatus() == TripStatus.DRAFT
+                || t.getStatus() == TripStatus.APPROVED || t.getStatus() == TripStatus.IN_PROGRESS)) {
+            return null;
+        }
+        return driverRepo.findById(t.getDriverId()).filter(d -> d.getStatus() == DriverStatus.INACTIVE)
+                .map(d -> Boolean.TRUE).orElse(null);
     }
 
     private PlanningDtos.TripProofOfDelivery pod(TripStopEn s, String seal, boolean sealOk) {

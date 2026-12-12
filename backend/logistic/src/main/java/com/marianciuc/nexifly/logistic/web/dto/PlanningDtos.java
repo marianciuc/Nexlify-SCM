@@ -92,7 +92,16 @@ public final class PlanningDtos {
                        @JsonInclude(JsonInclude.Include.ALWAYS) String runId, double plannedKm,
                        @JsonInclude(JsonInclude.Include.ALWAYS) Double actualKm, int plannedDurationMin,
                        @JsonInclude(JsonInclude.Include.ALWAYS) Integer actualDurationMin, List<TripStop> stops,
-                       Position position, String crewMode, int restMinutes, double crewExtraCost) {
+                       Position position, String crewMode, int restMinutes, double crewExtraCost,
+                       Boolean driverInactive) {
+        /** A trip whose driver is in good standing (the flag is then omitted from the JSON). */
+        public Trip(String id, String date, String plate, String vehicleType, String vehicleDescription, String driver,
+                    String depot, String status, String runId, double plannedKm, Double actualKm, int plannedDurationMin,
+                    Integer actualDurationMin, List<TripStop> stops, Position position, String crewMode, int restMinutes,
+                    double crewExtraCost) {
+            this(id, date, plate, vehicleType, vehicleDescription, driver, depot, status, runId, plannedKm, actualKm,
+                    plannedDurationMin, actualDurationMin, stops, position, crewMode, restMinutes, crewExtraCost, null);
+        }
     }
 
     /** 422 CONSTRAINT_VIOLATION body (DLG-404). */

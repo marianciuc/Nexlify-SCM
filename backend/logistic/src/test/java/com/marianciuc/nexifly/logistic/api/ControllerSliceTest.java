@@ -6,6 +6,7 @@ import com.marianciuc.nexifly.commons.autoconfigure.NexlifyJwtAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifySecurityAutoConfiguration;
 import com.marianciuc.nexifly.commons.autoconfigure.NexlifyWebAutoConfiguration;
 import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
+import com.marianciuc.nexifly.logistic.carrier.DriverAccounts;
 import com.marianciuc.nexifly.logistic.carrier.LogisticEntitlements;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
@@ -56,6 +57,8 @@ class ControllerSliceTest {
     MockMvc mvc;
     @MockitoBean
     LogisticEntitlements entitlements;
+    @MockitoBean
+    DriverAccounts driverAccounts;
     @MockitoBean
     OperationsService ops;
     @MockitoBean

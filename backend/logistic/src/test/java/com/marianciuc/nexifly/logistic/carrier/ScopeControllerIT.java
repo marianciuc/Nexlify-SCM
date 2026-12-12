@@ -87,6 +87,11 @@ class ScopeControllerIT extends LogisticIntegrationTestBase {
     void driverRoleGetsScope() throws Exception {
         UUID partner = partnerWithTransport();
         vehicle(partner, "AVAILABLE");
+        // a partner driver needs the profile bound to its user id (§5.7)
+        jdbc.update("DELETE FROM drivers WHERE user_id = ?", USER);
+        jdbc.update("INSERT INTO drivers (id, slug, carrier_company_id, user_id, name, phone, email, status, source) VALUES "
+                + "(?, ?, ?, ?, 'Kierowca', '600', 'scope@mega.test', 'ACTIVE', 'ACCOUNT')", UUID.randomUUID(),
+                "drv-" + suffix().toLowerCase(), partner, USER);
         mvc.perform(as(partner, "FLEET_DRIVER", "CARRY"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.kind").value("PARTNER"))

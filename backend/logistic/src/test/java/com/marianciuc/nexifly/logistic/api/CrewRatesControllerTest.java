@@ -14,6 +14,7 @@ import com.marianciuc.nexifly.commons.test.TestJwtDecoderAutoConfiguration;
 import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.logistic.TestTypes;
 import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
+import com.marianciuc.nexifly.logistic.carrier.DriverAccounts;
 import com.marianciuc.nexifly.logistic.carrier.LogisticEntitlements;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
@@ -75,6 +76,8 @@ class CrewRatesControllerTest {
     MockMvc mvc;
     @MockitoBean
     LogisticEntitlements entitlements;
+    @MockitoBean
+    DriverAccounts driverAccounts;
     @MockitoBean
     CrewRatesService crewRates;
 

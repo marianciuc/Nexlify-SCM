@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 403 distinct codes, 915 throw sites, 12 generic (platform-commons) codes, 40 field-level `errors[].code` values.
+**Totals:** 404 distinct codes, 924 throw sites, 12 generic (platform-commons) codes, 40 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -76,7 +76,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `COMPANY_NOT_BLOCKABLE` | 422 | `AdminCompanyService.block` — ValidationException | “The platform operator cannot be blocked” |
 | `COMPANY_NOT_BLOCKED` | 409 | `AdminCompanyService.unblock` — ConflictException | “The company is not blocked” |
 | `COMPANY_NOT_FOUND` | 404 | `AdminCompanyService.company`, `CompanyService.byNip`, `CompanyService.company`, `CreditLimitService.requireReadable`, `EmployeeService.company`, `InternalCompanyController.billingProfile` (+4) — NotFoundException | “Company not found” |
-| `DEPENDENCY_UNAVAILABLE` | 503 | `InventoryUsageClient.warehouses` — DomainException | “inventory returned an empty plan usage”; “inventory is unavailable” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `InventoryUsageClient.warehouses`, `TransportUsageClient.usage` — DomainException | “inventory returned an empty plan usage”; “inventory is unavailable”; “logistic returned an empty transport usage”; “logistic is unavailable” |
 | `DOCUMENT_ACCEPTED` | 409 | `KybDocumentService.delete` — ConflictException | “An accepted document cannot be withdrawn” |
 | `DOCUMENT_CONTENT_MISSING` | 404 | `KybDocumentService.file` — NotFoundException | “The file of this document was not stored (uploaded before file storage); upload it again” |
 | `DOCUMENT_FILE_REQUIRED` | 422 | `KybDocumentService.upload` — ValidationException | “A non-empty file (part 'file') is required” |
@@ -104,7 +104,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `MODULE_NOT_AVAILABLE` | 409 | `SubscriptionService.change` — ConflictException | “Module {m} is not available yet” |
 | `NIP_INVALID` | 422 | `CompanyService.requireValidNip` — ValidationException | “NIP checksum is invalid” |
 | `NOT_FOUND` | 404 | `AuthService.me` — NotFoundException | “User not found” |
-| `PLAN_DOWNGRADE_BLOCKED` | 409 | `SubscriptionService.requireDowngradeAllowed` — ConflictException | “Plan {target} allows {def.maxUsers()} users, the company has {used}”; “Plan {target} allows {def.maxWarehouses()} warehouses, the company has {count}” |
+| `PLAN_DOWNGRADE_BLOCKED` | 409 | `SubscriptionService.requireDowngradeAllowed`, `SubscriptionService.requireTransportSwitchOffAllowed` — ConflictException | “Plan {target} allows {def.maxUsers()} users, the company has {used}”; “Plan {target} allows {def.maxWarehouses()} warehouses, the company has {count}”; “TRANSPORT cannot be switched off: {u.openTrips()} open trips and {u.openShipments()} planned shipments” |
 | `PLAN_NOT_AVAILABLE` | 409 | `SubscriptionService.change` — ConflictException | “Plan {plan} is not offered” |
 | `POSTAL_CODE_INVALID` | 422 | `LocationService.validate` — ValidationException | “Postal code must be NN-NNN” |
 | `REGISTRY_UNAVAILABLE` | 503 | `CompanyService.lookupTaxId` — DomainException | “Registries are temporarily unavailable, please try again” |
@@ -301,7 +301,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 
-## 7. logistic (48 codes)
+## 7. logistic (50 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -310,11 +310,12 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `CONSTRAINT_VIOLATION` | 422 | `LogisticsProblemAdvice.constraint` — ProblemDetail | “{json.write(ex.getViolation())}” |
 | `CREW_RATES_INVALID` | 422 | `CrewRatesService.update` — ValidationException via LogisticsErrors.unprocessable | “{e.getMessage()}” |
 | `DEPOT_CODE_TAKEN` | 409 | `FleetService.saveDepot` — ConflictException via LogisticsErrors.conflict | “{code}” |
-| `DEPOT_UNKNOWN` | 422 | `FleetService.save`, `PlanningRunService.partnerDefaults` — ValidationException via LogisticsErrors.unprocessable | “{input.depot()}”; “Add a depot first” |
+| `DEPOT_UNKNOWN` | 422 | `FleetService.save`, `FleetService.updateDriverCard`, `PlanningRunService.partnerDefaults` — ValidationException via LogisticsErrors.unprocessable | “{input.depot()}”; “{depot}”; “Add a depot first” |
 | `DOCK_SLOT_INFEASIBLE` | 422 | `DockService.changeRequest` — ValidationException via LogisticsErrors.unprocessable | “Window not feasible for the trip; proposal {TimeSupport.hhmm(proposal)}–{TimeSupport.hhmm(proposal.plus(length))}” |
 | `DOCK_SLOT_LOCKED` | 409 | `DockService.changeRequest`, `DockService.confirm` — ConflictException via LogisticsErrors.conflict | “The plan for {slot.getSlotDate()} has been approved”; “Slot already in progress” |
+| `DRIVER_CATEGORY_UNKNOWN` | 422 | `FleetService.updateDriverCard` — ValidationException via LogisticsErrors.unprocessable | “{c}” |
 | `DRIVER_EVENT_UNKNOWN` | 422 | `DriverService.handle` — ValidationException via LogisticsErrors.unprocessable | “{event.type()}” |
-| `DRIVER_NOT_FOUND` | 404 | `DriverService.currentDriver`, `PodPhotoService.driver` — DomainException | “No driver profile for this account” |
+| `DRIVER_NOT_FOUND` | 404 | `CarrierScopeResolver.forDriver`, `DriverBinding.notFound` — DomainException | “No driver profile for this account” |
 | `EMAIL_TAKEN` | 409 | `FleetService.inviteDriver` — ConflictException via LogisticsErrors.conflict | “{email}” |
 | `FLEET_ACCESS_DENIED` | 403 | `CarrierErrors.fleetAccessDenied` — ForbiddenException | “{detail}” |
 | `HOURS_OF_SERVICE_INFEASIBLE` | 422 | `SoloCostEstimator.withCrew` — ValidationException | “No EU 561 crew plan (solo, overnight rest, double crew) for {Math.round(drive)} min of driving” |
@@ -347,9 +348,10 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `STOPS_OPEN` | 422 | `DriverService.finishTrip` — ValidationException via LogisticsErrors.unprocessable | “{json.write(Map.of(}stops{, open))}” |
 | `TOO_MANY_REQUESTS` | 429 | `DriverService.position` — DomainException | “Position rate limit” |
 | `TRIP_INVALID_TRANSITION` | 409 | `TripEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
-| `TRIP_NOT_ASSIGNABLE` | 409 | `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{trip.getStatus().name()}” |
+| `TRIP_NOT_ASSIGNABLE` | 409 | `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{trip.getStatus().name()}”; “DRIVER_INACTIVE” |
 | `TRIP_NOT_CANCELLABLE` | 409 | `TripEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
 | `TRIP_NOT_STARTED` | 409 | `DriverService.requireStarted`, `PodPhotoService.upload` — ConflictException via LogisticsErrors.conflict | “{trip.getStatus().name()}”; “{trip.getNumber()}” |
+| `VALIDATION_FAILED` | 400 | `FleetAudit.date`, `FleetAudit.limit`, `FleetAudit.list` — BadRequestException | “Unknown entityType”; “Parameter '{name}' must be an ISO date (yyyy-MM-dd)”; “Parameter 'limit' must be an integer” |
 | `VEHICLE_ALREADY_ASSIGNED` | 409 | `FleetService.retire`, `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{json.write(Map.of(}plate{, v.getPlate(),}date{, TimeSupport.dayMonth(t.getTripDate()),}trip{, t.getNumber()))}”; “{json.write(Map.of(}plate{, plate,}date{, TimeSupport.dayMonth(trip.getTripDate()),}trip{, clash.getNumber()))}” |
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.partnerDefaults`, `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Add a vehicle first”; “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.save` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |

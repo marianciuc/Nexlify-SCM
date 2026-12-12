@@ -15,9 +15,12 @@ public final class Roles {
      */
     public static final String FLEET =
             "hasAnyRole('LOGISTICS_PLANNER','LOGISTICS_OPERATOR','HUB_OPERATOR','PLATFORM_ADMIN','FLEET_MANAGER','COMPANY_ADMIN')";
-    // Task 8 adds FLEET_DRIVER together with user_id binding (DriverService.currentDriver binds by e-mail until then).
-    public static final String DRIVER = "hasRole('DRIVER')";
-    /** Driver roles that may only read {@code GET /scope}. */
+    /**
+     * Driver app: the platform {@code DRIVER} and the partner {@code FLEET_DRIVER}; the profile is bound by user id
+     * ({@code DriverBinding}, {@code CarrierScopeResolver#forDriver}), never by the role alone.
+     */
+    public static final String DRIVER = "hasAnyRole('DRIVER','FLEET_DRIVER')";
+    /** Driver roles that may read {@code GET /scope} (the same set as {@link #DRIVER}). */
     public static final String SCOPE_DRIVER = "hasAnyRole('DRIVER','FLEET_DRIVER')";
     /** Seller warehouse staff (dock slots, readiness). */
     public static final String WAREHOUSE =
