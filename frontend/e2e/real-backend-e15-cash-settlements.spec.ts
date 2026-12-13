@@ -71,7 +71,8 @@ function nipFor(seed: string): string {
     const base = String(100_000_000 + hash).slice(0, 9);
     const check = [...base].reduce((sum, d, i) => sum + Number(d) * (NIP_WEIGHTS[i] ?? 0), 0) % 11;
     const nip = `${base}${check}`;
-    if (check !== 10 && !/(13|99|77|66|68)$/.test(nip)) return nip;
+    // TNrNIP of FA(3) (billing InvoiceParties): digits 2-3 are never 00
+    if (check !== 10 && !/(13|99|77|66|68)$/.test(nip) && /^[1-9]((\d[1-9])|([1-9]\d))\d{7}$/.test(nip)) return nip;
     hash = (hash + 1) % 900_000_000;
   }
 }
