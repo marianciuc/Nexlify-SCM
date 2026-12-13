@@ -310,6 +310,7 @@
           "to": "2026-11-26T09:30:00Z"
         },
         "quoteId": "quoteId",
+        "deliveryMode": "PLATFORM",
         "deliveryPriceNet": {
           "amount": "1234.50",
           "currency": "PLN"

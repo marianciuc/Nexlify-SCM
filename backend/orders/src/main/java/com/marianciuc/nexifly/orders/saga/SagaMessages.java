@@ -16,7 +16,9 @@ import org.springframework.stereotype.Component;
 import com.marianciuc.nexifly.commons.messaging.OutboxWriter;
 import com.marianciuc.nexifly.commons.money.Money;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
+import com.marianciuc.nexifly.orders.pricing.PricingService;
 import com.marianciuc.nexifly.orders.support.Topics;
+import com.marianciuc.nexifly.orders.domain.entity.DeliveryModes;
 import com.marianciuc.nexifly.orders.domain.entity.DisputeEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderAllocationEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
@@ -206,13 +208,19 @@ public class SagaMessages {
         p.put("orderNumber", o.getOrderNumber());
         p.put("seller", Map.of("companyId", o.getSellerCompanyId()));
         p.put("buyer", Map.of("companyId", o.getBuyerCompanyId()));
-        p.put("lines", o.getLines().stream().map(l -> {
+        List<Map<String, Object>> lines = new ArrayList<>(o.getLines().stream().map(l -> {
             Map<String, Object> m = line(l);
             m.put("unit", l.getUnit());
             m.put("lineVat", money(l.getLineVat()));
             return m;
         }).toList());
-        p.put("delivery", Map.of("priceNet", money(o.getDeliveryPriceNet()), "vatRate", 23));
+        boolean sellerDelivery = DeliveryModes.isSeller(o.getDeliveryMode());
+        if (sellerDelivery) {
+            // WS-6 §5.13 / §19.1: the seller invoices its own delivery as a line of the goods invoice, no commission
+            lines.add(sellerDeliveryLine(o));
+        }
+        p.put("lines", lines);
+        p.put("delivery", Map.of("priceNet", money(sellerDelivery ? ZERO : o.getDeliveryPriceNet()), "vatRate", 23));
         p.put("goodsNet", money(o.getGoodsNet()));
         p.put("vat", money(o.getVatAmount()));
         p.put("totalGross", money(o.getTotalGross()));
@@ -288,6 +296,7 @@ public class SagaMessages {
         p.put("dropOff", dropOff);
         p.put("window", window(o));
         p.put("quoteId", o.getDeliveryQuoteId());
+        p.put("deliveryMode", deliveryMode(o));
         p.put("deliveryPriceNet", money(o.getDeliveryPriceNet()));
         command(o, Topics.LOGISTICS_COMMANDS, "CreateShipments", p);
     }
@@ -312,7 +321,36 @@ public class SagaMessages {
         p.put("orderNumber", o.getOrderNumber());
         p.put("buyerCompanyId", o.getBuyerCompanyId());
         p.put("sellerCompanyId", o.getSellerCompanyId());
+        // WS-6 §5.13, additive: who carries the order (PLATFORM | SELLER)
+        p.put("deliveryMode", deliveryMode(o));
         return p;
+    }
+
+    static final String SELLER_DELIVERY_OFFER = "DELIVERY";
+    private static final BigDecimal ZERO = new BigDecimal("0.00");
+
+    private static String deliveryMode(OrderEn o) {
+        return DeliveryModes.isSeller(o.getDeliveryMode()) ? DeliveryModes.SELLER : DeliveryModes.PLATFORM;
+    }
+
+    /** The seller's delivery as a goods-invoice line: 1 usł. at the quoted price, VAT 23 %, commission 0 %. */
+    private static Map<String, Object> sellerDeliveryLine(OrderEn o) {
+        BigDecimal net = o.getDeliveryPriceNet().setScale(2, java.math.RoundingMode.HALF_UP);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("offerId", SELLER_DELIVERY_OFFER);
+        m.put("productId", null);
+        m.put("sku", null);
+        m.put("name", "Dostawa transportem sprzedawcy — zamówienie " + o.getOrderNumber());
+        m.put("qty", 1);
+        m.put("unitPriceNet", money(net));
+        m.put("vatRate", PricingService.VAT_23);
+        m.put("lineNet", money(net));
+        m.put("priceSource", null);
+        m.put("unit", "usł.");
+        m.put("commissionRatePct", BigDecimal.ZERO);
+        m.put("commissionNet", money(ZERO));
+        m.put("lineVat", money(PricingService.vat(net, PricingService.VAT_23)));
+        return m;
     }
 
     private static Map<String, Object> orderReason(OrderEn o, String reason) {

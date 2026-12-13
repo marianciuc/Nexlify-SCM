@@ -70,6 +70,8 @@ public class OrderEn {
     private Instant deliveryWindowTo;
     private String deliveryQuoteId;
     private String quoteSource;
+    /** WS-6 §5.13: copied from the checkout quote; {@code SELLER} = the seller's own fleet carries the order. */
+    private String deliveryMode = DeliveryModes.PLATFORM;
 
     private String sellerName;
     private String sellerCity;

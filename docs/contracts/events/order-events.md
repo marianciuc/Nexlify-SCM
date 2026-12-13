@@ -46,8 +46,8 @@ Late events (order already CANCELLED): `StockReserved` → orders sends `Release
 
 ## 2. Events on `order-events` (producer: orders, key = orderId)
 
-Every payload starts with `orderId*`, `orderNumber*`, `buyerCompanyId*`, `sellerCompanyId*` (`SagaMessages.base`),
-also where a row below does not repeat them. Enumerations of free-text `reason` fields are informative: the code
+Every payload starts with `orderId*`, `orderNumber*`, `buyerCompanyId*`, `sellerCompanyId*` and `deliveryMode`
+(`SagaMessages.base`), also where a row below does not repeat them. Enumerations of free-text `reason` fields are informative: the code
 writes the reason as a string and may add values, consumers must treat unknown values as "other".
 
 | eventType | When | payload |
@@ -69,3 +69,9 @@ the master product at T1, null when inventory did not send it), `unit`, `commiss
 `commissionNet` (line commission snapshot; Σ lines = root `commissionNet`) and `unitCostEstimateNet` (seller's unit
 cost estimate at T1, **cost data** — analytics profit marts only; never show it to buyers, note 35 §12). The same line
 shape is used for every source (CHECKOUT, IMPORT, RFQ; RFQ lines take category/cost from the catalog when known).
+
+**Additive delivery mode (WS-6 §5.13, `eventVersion` stays 1, not required):** every `order-events` payload carries
+`deliveryMode` (`PLATFORM\|SELLER`). `SELLER` = "Dostawa własna": the seller's own fleet carries the order (the cart
+quote named the seller as carrier); `deliveryPriceNet` is still the delivery price the buyer pays, but it is the
+**seller's** revenue, invoiced on the seller's goods invoice without commission — no platform `TRANSPORT` invoice and no
+platform delivery revenue (analytics `platform_revenue_facts.delivery_price_net = 0`). Missing = `PLATFORM`.

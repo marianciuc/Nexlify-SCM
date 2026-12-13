@@ -66,7 +66,8 @@ public final class Views {
             @JsonInclude(JsonInclude.Include.NON_NULL) String cancelReason,
             @JsonInclude(JsonInclude.Include.NON_NULL) String paymentFailure,
             /** ERP-import review flags of a DRAFT ({@code PRICE_MISMATCH}, {@code REVIEW}); absent otherwise. */
-            @JsonInclude(JsonInclude.Include.NON_NULL) List<String> importFlags) {
+            @JsonInclude(JsonInclude.Include.NON_NULL) List<String> importFlags,
+            Delivery delivery) {
     }
 
     public record PlaceOrdersResult(String checkoutGroupId, List<PurchaseOrder> orders) {
@@ -87,7 +88,18 @@ public final class Views {
                                       int linesCount, String vehicle, String earliestDate,
                                       List<DeliveryWindow> windows, String defaultWindowId, String price,
                                       boolean fallback, Instant validUntil, QuoteDetails details,
-                                      List<SourcingOption> sourcingOptions) {
+                                      List<SourcingOption> sourcingOptions, Delivery delivery) {
+    }
+
+    /**
+     * Who carries the order (WS-6 §5.13, §7.3): {@code mode} {@code PLATFORM} (Transport Nexlify) or {@code SELLER}
+     * ("Dostawa własna"); {@code carrierName} = the seller's name for {@code SELLER}, null for the platform fleet.
+     */
+    public record Delivery(String mode, String carrierName) {
+        public static Delivery of(String mode, String sellerName) {
+            boolean seller = "SELLER".equals(mode);
+            return new Delivery(seller ? "SELLER" : "PLATFORM", seller ? sellerName : null);
+        }
     }
 
     // BL-57 (vault 39 §2.1): API extension of SellerDeliveryQuote, not yet in orders/purchase-types.ts.
@@ -149,7 +161,7 @@ public final class Views {
             @JsonInclude(JsonInclude.Include.NON_NULL) String paymentFailure,
             SalesBuyer buyer, String stage, Instant readyBy, String pickupTrip, GoodsIssue goodsIssue,
             double commissionPct, Object costAdjustment, DisputeClaim disputeClaim,
-            SellerDisputeResponse sellerResponse, SellerCancel sellerCancel) {
+            SellerDisputeResponse sellerResponse, SellerCancel sellerCancel, Delivery delivery) {
     }
 
     // ---------------------------------------------------------------- disputes/types.ts (admin)

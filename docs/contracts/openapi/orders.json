@@ -60,6 +60,17 @@
         },
         "type": "object"
       },
+      "Delivery": {
+        "properties": {
+          "carrierName": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DeliveryLocation": {
         "properties": {
           "address": {
@@ -670,6 +681,9 @@
           "checkoutGroupId": {
             "type": "string"
           },
+          "delivery": {
+            "$ref": "#/components/schemas/Delivery"
+          },
           "deliveryNet": {
             "type": "string"
           },
@@ -1106,6 +1120,9 @@
         "properties": {
           "defaultWindowId": {
             "type": "string"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/Delivery"
           },
           "details": {
             "$ref": "#/components/schemas/QuoteDetails"

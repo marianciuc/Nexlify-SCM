@@ -81,7 +81,8 @@ def example(spec, key=""):
 
 
 # ------------------------------------------------------------------------------ catalogue
-ORDER_BASE = {"orderId*": "uuid", "orderNumber*": "str", "buyerCompanyId*": "uuid", "sellerCompanyId*": "uuid"}
+ORDER_BASE = {"orderId*": "uuid", "orderNumber*": "str", "buyerCompanyId*": "uuid", "sellerCompanyId*": "uuid",
+              "deliveryMode": "enum:PLATFORM|SELLER"}
 ORDER_LINE = {"offerId*": "id", "productId": "id?", "sku": "str?", "name": "str?", "qty*": "int",
               "unitPriceNet*": "money", "vatRate*": "num", "lineNet*": "money", "priceSource": "str?",
               "masterProductId": "id?", "categoryId": "id?", "unit": "str?", "commissionRatePct": "num?",
@@ -162,7 +163,8 @@ TOPICS = {
             "pickups*": [{"warehouseId*": "id", "lines*": [{"offerId*": "id", "productId": "id?", "sku": "str?",
                                                            "name": "str?", "qty*": "dec"}]}],
             "dropOff*": {"locationId*": "id?", "lat": "num?", "lon": "num?", "address": "str"},
-            "window*": WINDOW, "quoteId": "str?", "deliveryPriceNet*": "money"}),
+            "window*": WINDOW, "quoteId": "str?", "deliveryMode": "enum:PLATFORM|SELLER?",
+            "deliveryPriceNet*": "money"}),
         "CancelShipments": (["Order"], 1, "SagaMessages.cancelShipments", {"orderId*": "uuid", "reason*": "str"}),
     }),
     "inventory-events": ("inventory-service", "inventory-events.md", {

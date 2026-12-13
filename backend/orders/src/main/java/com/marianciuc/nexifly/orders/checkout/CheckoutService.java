@@ -169,8 +169,9 @@ public class CheckoutService {
         for (Map.Entry<UUID, List<PricedLine>> e : bySeller.entrySet()) {
             List<PricedLine> lines = e.getValue();
             OfferInfo any = lines.getFirst().offer();
-            DeliveryQuoteEn q = sourcing.quote(buyer, e.getKey(), req.locationId(), location, lines,
-                    options.get(e.getKey()), requiredBy);
+            // WS-6 §5.12: a cart group may be carried by the seller's own fleet
+            DeliveryQuoteEn q = DeliveryQuoteService.cartGroup(() -> sourcing.quote(buyer, e.getKey(),
+                    req.locationId(), location, lines, options.get(e.getKey()), requiredBy));
             quotes.add(delivery.view(q, any.sellerName(), any.sellerCity(), lines.size()));
             Totals t = totals(lines, q.getPriceNet());
             goodsNet = goodsNet.add(t.goodsNet);
@@ -238,8 +239,9 @@ public class CheckoutService {
                 continue;
             }
             if (options == null) options = sourcing.options(priced, location);
-            DeliveryQuoteEn fresh = sourcing.quote(buyer, e.getKey(), req.locationId(), location, e.getValue(),
-                    options.get(e.getKey()), requiredBy);
+            List<SourcingCatalog.Candidate> candidates = options.get(e.getKey());
+            DeliveryQuoteEn fresh = DeliveryQuoteService.cartGroup(() -> sourcing.quote(buyer, e.getKey(),
+                    req.locationId(), location, e.getValue(), candidates, requiredBy));
             chosen.put(e.getKey(), fresh);
             if (old != null && !accept && changedBeyondTolerance(old.getPriceNet(), fresh.getPriceNet())) {
                 changes.add(new DeliveryQuoteChangedException.Change(e.getKey().toString(),
@@ -367,6 +369,7 @@ public class CheckoutService {
         order.setDeliveryWindowTo(window[1]);
         order.setDeliveryQuoteId(quote.getId().toString());
         order.setQuoteSource(quote.isFallback() ? "FALLBACK" : "GRAPHHOPPER");
+        order.setDeliveryMode(quote.getDeliveryMode());
         order.setSellerName(sellerOffer.sellerName());
         order.setSellerCity(sellerOffer.sellerCity());
         order.setSellerNip(sellerOffer.sellerNip());
@@ -536,11 +539,11 @@ public class CheckoutService {
                 orders.findByCheckoutGroupIdOrderByOrderNumberAsc(groupId).stream().map(views::purchase).toList());
     }
 
-    private record Totals(BigDecimal goodsNet, BigDecimal vat, BigDecimal totalGross) {
+    public record Totals(BigDecimal goodsNet, BigDecimal vat, BigDecimal totalGross) {
     }
 
     /** I3: totalGross = Σ(lineNet + lineVat) + delivery × 1.23, rounded per line HALF_UP. */
-    static Totals totals(List<PricedLine> lines, BigDecimal deliveryNet) {
+    public static Totals totals(List<PricedLine> lines, BigDecimal deliveryNet) {
         BigDecimal goodsNet = lines.stream().map(PricedLine::lineNet).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal goodsVat = lines.stream().map(PricedLine::lineVat).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal deliveryVat = PricingService.vat(deliveryNet, PricingService.VAT_23);
