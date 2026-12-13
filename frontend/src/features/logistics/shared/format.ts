@@ -1,8 +1,7 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { PlanStop, PlanTrip } from '@/api/logistics';
-import type { MapRoute } from '@/components/domain/logistics';
+import type { PlanStop } from '@/api/logistics';
 import {
   formatDate,
   formatDayMonth,
@@ -72,18 +71,4 @@ export function useLogisticsFormat() {
   );
 }
 
-/** Plan trips → MapPanel routes (route colour = trip slot). */
-export function tripsToMapRoutes(trips: PlanTrip[]): MapRoute[] {
-  return trips.map(trip => ({
-    id: trip.id,
-    number: trip.route,
-    name: `${trip.id} · ${trip.plate}`,
-    stops: trip.stops.map(s => ({
-      id: `${trip.id}-${s.seq}`,
-      name: s.company,
-      lat: s.lat,
-      lng: s.lng,
-      eta: s.eta,
-    })),
-  }));
-}
+export { tripsToMapRoutes } from './map-route';

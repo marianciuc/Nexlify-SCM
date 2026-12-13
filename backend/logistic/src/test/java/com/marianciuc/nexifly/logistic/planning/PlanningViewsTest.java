@@ -15,12 +15,14 @@ import com.marianciuc.nexifly.logistic.domain.Enums.RunStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.StopKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.StopStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.TripStatus;
+import com.marianciuc.nexifly.logistic.domain.DepotEn;
 import com.marianciuc.nexifly.logistic.domain.PlanningRunEn;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
 import com.marianciuc.nexifly.logistic.domain.TripEn;
 import com.marianciuc.nexifly.logistic.domain.TripStopEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleTypeEn;
+import com.marianciuc.nexifly.logistic.domain.repo.DepotRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.ShipmentRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.TripRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.TripStopRepository;
@@ -48,8 +50,9 @@ class PlanningViewsTest {
     private final ShipmentRepository shipments = mock(ShipmentRepository.class);
     private final VehicleTypeRepository types = mock(VehicleTypeRepository.class);
     private final VehicleRepository vehicles = mock(VehicleRepository.class);
+    private final DepotRepository depots = mock(DepotRepository.class);
     private final Json json = new Json(JsonMapper.builder().build());
-    private final PlanningViews views = new PlanningViews(trips, stops, shipments, types, vehicles, json);
+    private final PlanningViews views = new PlanningViews(trips, stops, shipments, types, vehicles, depots, json);
     private final VehicleTypeEn van = TestTypes.van();
 
     @BeforeEach
@@ -167,6 +170,29 @@ class PlanningViewsTest {
         assertThat(view.stops().get(1).eta()).isEqualTo("09:30");
         assertThat(view.slots()).hasSize(8);
         assertThat(view.costShares()).singleElement().satisfies(c -> assertThat(c.share()).isEqualTo(1.0));
+        assertThat(view.depot()).isNull();
+    }
+
+    @Test
+    @DisplayName("plan trip carries the depot coordinates planned km already includes")
+    void planTripDepot() {
+        TripEn t = trip("TR-0421", TripStatus.DRAFT);
+        UUID carrier = UUID.randomUUID();
+        t.setCarrierCompanyId(carrier);
+        DepotEn depot = new DepotEn();
+        depot.setCode("SZC1");
+        depot.setName("SZC1 · Szczecin");
+        depot.setLat(53.4129);
+        depot.setLng(14.5869);
+        when(depots.findByCarrierCompanyIdAndCode(carrier, "SZC1")).thenReturn(Optional.of(depot));
+
+        PlanningDtos.PlanTrip view = views.planTrip(t, List.of(), Map.of());
+
+        assertThat(view.depot()).isNotNull();
+        assertThat(view.depot().code()).isEqualTo("SZC1");
+        assertThat(view.depot().name()).isEqualTo("SZC1 · Szczecin");
+        assertThat(view.depot().lat()).isEqualTo(53.4129);
+        assertThat(view.depot().lng()).isEqualTo(14.5869);
     }
 
     @Test

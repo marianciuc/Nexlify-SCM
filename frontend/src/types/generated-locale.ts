@@ -8693,6 +8693,7 @@ export interface TranslationKeys_Logistics_Run_Kpi {
   cost: string;
   vsSolo: string;
   km: string;
+  kmScope: string;
   vsNaive: string;
   co2: string;
   estimate: string;
@@ -9656,6 +9657,14 @@ export interface TranslationKeys_Ops_Map {
   mapLabel: string;
   tableLabel: string;
   depot: string;
+  depotMarker: string;
+  depotOut: string;
+  depotBack: string;
+  depotLeg: string;
+  straightLeg: string;
+  pickup: string;
+  delivery: string;
+  legendLabel: string;
   stopMarker: string;
   vehicleMarker: string;
   destination: string;
@@ -23156,6 +23165,7 @@ export type TranslationPath =
   | 'logistics.run.kpi.cost'
   | 'logistics.run.kpi.vsSolo'
   | 'logistics.run.kpi.km'
+  | 'logistics.run.kpi.kmScope'
   | 'logistics.run.kpi.vsNaive'
   | 'logistics.run.kpi.co2'
   | 'logistics.run.kpi.estimate'
@@ -23792,6 +23802,14 @@ export type TranslationPath =
   | 'ops.map.mapLabel'
   | 'ops.map.tableLabel'
   | 'ops.map.depot'
+  | 'ops.map.depotMarker'
+  | 'ops.map.depotOut'
+  | 'ops.map.depotBack'
+  | 'ops.map.depotLeg'
+  | 'ops.map.straightLeg'
+  | 'ops.map.pickup'
+  | 'ops.map.delivery'
+  | 'ops.map.legendLabel'
   | 'ops.map.stopMarker'
   | 'ops.map.vehicleMarker'
   | 'ops.map.destination'

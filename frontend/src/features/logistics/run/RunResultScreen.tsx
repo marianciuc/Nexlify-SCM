@@ -12,7 +12,7 @@ import {
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isRunInProgress, usePlanningRunQuery } from '@/api/logistics';
+import { isRunInProgress, usePlanningRunQuery, useRunGeometryQuery } from '@/api/logistics';
 import { KpiCard } from '@/components/data/KpiCard';
 import { KpiGrid } from '@/components/data/KpiGrid';
 import { MapPanel } from '@/components/domain/logistics';
@@ -25,7 +25,8 @@ import { DetailPage, StateFrame } from '@/patterns';
 
 import { useStartRun } from '../planner/useStartRun';
 import { useLogisticsPath } from '../shared/base';
-import { tripsToMapRoutes, useLogisticsFormat } from '../shared/format';
+import { useLogisticsFormat } from '../shared/format';
+import { applyTripGeometry, straightFallbackRoads, tripsToMapRoutes } from '../shared/map-route';
 
 import { ApprovePlanDialog } from './ApprovePlanDialog';
 import { RejectPlanDialog } from './RejectPlanDialog';
@@ -60,12 +61,24 @@ export function RunResultScreen({
   const fmt = useLogisticsFormat();
   const navigate = useNavigate();
   const query = usePlanningRunQuery(runId);
+  const runForGeometry = query.data;
+  const geometry = useRunGeometryQuery(
+    runId,
+    !!runForGeometry && !isRunInProgress(runForGeometry.status) && runForGeometry.status !== 'FAILED'
+  );
   const approve = useUrlDialog('DLG-403');
   const reject = useUrlDialog('DLG-402');
   const { start, pending } = useStartRun();
   const [focusedTrip, setFocusedTrip] = React.useState<string | null>(null);
   const run = query.data;
-  const routes = React.useMemo(() => tripsToMapRoutes(run?.trips ?? []), [run?.trips]);
+  const routes = React.useMemo(() => {
+    const base = tripsToMapRoutes(run?.trips ?? []).map(route => ({
+      ...route,
+      detail: route.km === undefined ? undefined : fmt.km(route.km),
+    }));
+    if (geometry.isError) return base.map(straightFallbackRoads);
+    return applyTripGeometry(base, geometry.data);
+  }, [run?.trips, fmt, geometry.data, geometry.isError]);
 
   const backLink = <BackLink to={lp('/planner')}>{t('logistics.run.back')}</BackLink>;
 
@@ -169,7 +182,14 @@ export function RunResultScreen({
             comparison={t('logistics.run.kpi.vsSolo', { amount: fmt.money(run.soloCost) })}
           />
           <KpiCard
-            label={t('logistics.run.kpi.km')}
+            label={
+              <span className='flex flex-col gap-0.5'>
+                <span>{t('logistics.run.kpi.km')}</span>
+                <span className='type-caption font-sans font-normal normal-case tracking-normal text-muted-foreground'>
+                  {t('logistics.run.kpi.kmScope')}
+                </span>
+              </span>
+            }
             icon={RouteIcon}
             value={fmt.km(km)}
             delta={{ value: pct(km, run.naiveKm), direction: 'down', positive: true }}
@@ -204,6 +224,7 @@ export function RunResultScreen({
             <RunTripsSection
               trips={run.trips}
               focusedId={focusedTrip}
+              selectedId={tripId}
               onFocus={setFocusedTrip}
               onOpen={onTripChange}
               view={view}
@@ -217,7 +238,9 @@ export function RunResultScreen({
           <MapPanel
             mode='routes'
             routes={routes}
-            highlightedRouteId={focusedTrip}
+            highlightedRouteId={focusedTrip ?? tripId}
+            onHighlightRoute={setFocusedTrip}
+            selectedRouteId={tripId}
             view={view}
             onViewChange={onViewChange}
             height={420}

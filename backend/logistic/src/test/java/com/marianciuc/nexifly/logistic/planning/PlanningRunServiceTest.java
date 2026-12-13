@@ -116,7 +116,7 @@ class PlanningRunServiceTest {
         LogisticsProperties props = new LogisticsProperties(CARRIER, null,
                 new LogisticsProperties.Planning("15:30", null, 45, 0, 0, null, 0, 0, schedulerEnabled), null, null,
                 null);
-        PlanningViews views = new PlanningViews(trips, stops, shipments, types, vehicles, json);
+        PlanningViews views = new PlanningViews(trips, stops, shipments, types, vehicles, depots, json);
         PlanningRunService created = new PlanningRunService(runs, paramsRepo, shipments, trips, stops, vehicles, types,
                 drivers, worker, views, editing, docks, documents, events, props, executor, jdbc, json, clock);
         created.setAudit(mock(FleetAudit.class));

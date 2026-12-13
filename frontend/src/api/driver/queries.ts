@@ -19,6 +19,7 @@ import type {
   DriverDamage,
   DriverFailureReason,
   DriverPartialReason,
+  DriverLegGeometry,
   DriverScanResult,
   DriverStop,
   DriverTrip,
@@ -66,6 +67,18 @@ export function useDriverTripQuery() {
       return fixtureResponse(() => driverTripFixtures.all()[0] ?? null);
     },
     staleTime: 30 * 1000,
+  });
+}
+
+/** Road geometry of the current leg. Fixture mode and a failed call leave the straight chord in place. */
+export function useDriverLegGeometryQuery(enabled: boolean) {
+  const tenant = useTenantId();
+  return useQuery<DriverLegGeometry>({
+    queryKey: [...driverKeys.trip(tenant), 'leg'],
+    enabled: enabled && !fixturesEnabled(),
+    queryFn: () => http<DriverLegGeometry>('/api/v1/logistics/driver/trip/leg'),
+    staleTime: 60 * 1000,
+    retry: false,
   });
 }
 

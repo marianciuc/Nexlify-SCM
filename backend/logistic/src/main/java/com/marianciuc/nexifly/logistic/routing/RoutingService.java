@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import org.slf4j.Logger;
@@ -21,7 +22,7 @@ import org.springframework.web.client.HttpClientErrorException;
  * without waiting for timeouts. A 4xx answer (points outside the imported extract) falls back for that matrix only.
  */
 @Service
-public class RoutingService {
+public class RoutingService implements RoadGeometry {
 
     private static final Logger log = LoggerFactory.getLogger(RoutingService.class);
 
@@ -71,6 +72,19 @@ public class RoutingService {
             }
         }
         return fallback.matrix(profile, points);
+    }
+
+    /**
+     * Display polyline of one leg. Does not go through {@link #matrix}: a geometry failure does not open the circuit
+     * and does not change planned kilometres. Empty when GraphHopper is off, the circuit is already open, or the leg
+     * has no path.
+     */
+    @Override
+    public Optional<List<GeoPoint>> road(String profile, GeoPoint from, GeoPoint to) {
+        if (!(graphHopper instanceof GraphHopperMatrixProvider gh) || clock.instant().isBefore(openUntil)) {
+            return Optional.empty();
+        }
+        return gh.geometry(profile, from, to);
     }
 
     /** Single leg (km, minutes). */

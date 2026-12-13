@@ -11,6 +11,7 @@ import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.domain.Enums.CrewMode;
 import com.marianciuc.nexifly.logistic.domain.TripEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleTypeEn;
+import com.marianciuc.nexifly.logistic.domain.repo.DepotRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.ShipmentRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.TripRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.TripStopRepository;
@@ -27,7 +28,8 @@ class PlanningViewsCrewCostTest {
 
     VehicleTypeRepository types = mock(VehicleTypeRepository.class);
     PlanningViews views = new PlanningViews(mock(TripRepository.class), mock(TripStopRepository.class),
-            mock(ShipmentRepository.class), types, mock(VehicleRepository.class), mock(Json.class));
+            mock(ShipmentRepository.class), types, mock(VehicleRepository.class), mock(DepotRepository.class),
+            mock(Json.class));
 
     TripEn trip(BigDecimal crewExtra) {
         VehicleTypeEn type = new VehicleTypeEn();

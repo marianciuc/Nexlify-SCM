@@ -33,6 +33,7 @@ import type {
   PlanStop,
   PlanTrip,
   PoolShipment,
+  RunGeometry,
   Trip,
 } from './planning-types';
 
@@ -234,6 +235,21 @@ export function usePlanningRunQuery(runId: string) {
         return runsFixtures.find(r => r.id === runId) ?? null;
       }),
     refetchInterval: q => (q.state.data && isRunInProgress(q.state.data.status) ? 700 : false),
+  });
+}
+
+/**
+ * Road geometry for the result map. Fixture mode skips the call (the map keeps straight chords). A failure is not
+ * retried — the map draws the straight fallback instead of breaking.
+ */
+export function useRunGeometryQuery(runId: string, enabled: boolean) {
+  const tenant = useTenantId();
+  return useQuery<RunGeometry>({
+    queryKey: [...planningKeys.run(tenant, runId), 'geometry'],
+    enabled: enabled && !fixturesEnabled(),
+    queryFn: () => http<RunGeometry>(`${LOGISTICS}/planning/runs/${enc(runId)}/geometry`),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 }
 
