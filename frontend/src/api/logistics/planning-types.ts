@@ -47,6 +47,8 @@ export interface PoolShipment {
   status: 'READY_FOR_PLANNING' | 'PLANNED';
   /** Fixture mode: purchase order shipped by this shipment (ShipmentReady from the warehouse, DLG-314). */
   orderNumber?: string;
+  /** Shipment kind: ORDER (marketplace), TRANSFER or DIRECT (the carrier's own sale). */
+  kind?: 'ORDER' | 'TRANSFER' | 'DIRECT';
 }
 
 /** A purchase order picked up / delivered at a stop, with its shipment (`DST/…`). */

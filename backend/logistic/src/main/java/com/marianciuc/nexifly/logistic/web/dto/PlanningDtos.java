@@ -17,7 +17,7 @@ public final class PlanningDtos {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record PoolShipment(String id, String number, String sender, String receiver, String lane, String poolDate,
                                String date, String windowFrom, String windowTo, int hu, double weightKg, double ldm,
-                               String status, String orderNumber) {
+                               String status, String orderNumber, String kind) {
     }
 
     public record StopShipment(String orderNumber, String shipmentNumber) {

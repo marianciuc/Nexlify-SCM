@@ -75,7 +75,7 @@ public final class OpsDtos {
 
     public record PoolListShipment(String id, String number, String sender, String receiver, String poolDate,
                                    String windowFrom, String windowTo, int hu, double weightKg, String status,
-                                   String risk, List<PoolHandlingUnit> units) {
+                                   String risk, List<PoolHandlingUnit> units, String orderNumber, String kind) {
     }
 
     public record ReportRun(String id, int number, String date, int trips, int shipments, double cost,

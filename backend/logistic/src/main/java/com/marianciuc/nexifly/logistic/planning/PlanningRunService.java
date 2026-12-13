@@ -180,7 +180,8 @@ public class PlanningRunService {
                         s.getWindowFrom().atZone(TimeSupport.ZONE).toLocalDate().toString(),
                         s.getWindowFrom().toString(), s.getWindowTo().toString(), s.getHuCount(), s.getWeightKg(),
                         s.getLdm(), s.getStatus().name(),
-                        s.getOrderNumber() != null ? s.getOrderNumber() : s.getSalesOrderNumber()))
+                        s.getOrderNumber() != null ? s.getOrderNumber() : s.getSalesOrderNumber(),
+                        s.getKind().name()))
                 .toList();
     }
 

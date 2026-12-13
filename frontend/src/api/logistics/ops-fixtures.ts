@@ -123,6 +123,7 @@ export const AWAITING_POOL: PoolListShipment[] = [
     status: 'AWAITING_READINESS',
     risk: 'HIGH',
     units: [],
+    kind: 'ORDER',
   },
   {
     id: 'dst-0098',
@@ -136,6 +137,7 @@ export const AWAITING_POOL: PoolListShipment[] = [
     status: 'AWAITING_READINESS',
     risk: 'LOW',
     units: [],
+    kind: 'ORDER',
   },
 ];
 

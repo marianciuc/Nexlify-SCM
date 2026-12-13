@@ -210,7 +210,7 @@ export const INITIAL_POOL: PoolShipment[] = [
   // 25 seeded + DST/2026/11/0087 after DLG-314 = the 26 shipments of the Figma pool.
   ...pool(PLANNING_DEFAULT_DATE, 25, 101),
   ...pool('2026-11-21', 9, 140),
-];
+].map(s => ({ ...s, kind: 'ORDER' as const }));
 
 // ------------------------------------------------------------------------------------------- trips
 
@@ -948,6 +948,7 @@ onFixtureEvents({
         ldm: hu * 0.4,
         status: 'READY_FOR_PLANNING',
         orderNumber: e.orderNumber,
+        kind: 'ORDER',
       },
       ...poolFixtures.all(),
     ]);

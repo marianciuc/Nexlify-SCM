@@ -110,7 +110,9 @@ public class OperationsService {
                         s.getRisk().name(),
                         units.findByShipmentIdOrderBySeq(s.getId()).stream()
                                 .map(h -> new OpsDtos.PoolHandlingUnit(h.getSscc(), h.kindLabel(), h.getWeightKg()))
-                                .toList()))
+                                .toList(),
+                        s.getOrderNumber() != null ? s.getOrderNumber() : s.getSalesOrderNumber(),
+                        s.getKind().name()))
                 .toList();
     }
 

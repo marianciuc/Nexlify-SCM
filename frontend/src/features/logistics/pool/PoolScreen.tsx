@@ -124,7 +124,10 @@ export function PoolScreen() {
                 const source = shipmentSource(c.row.original);
                 return (
                   <TextCell>
-                    {t(`transport.source.${source.kind}`, { number: source.reference ?? '' }).trim()}
+                    {(source.kind === 'TRANSFER'
+                      ? t('logistics.transfers.col.transfer')
+                      : t(`transport.source.${source.kind}`, { number: source.reference ?? '' })
+                    ).trim()}
                   </TextCell>
                 );
               },

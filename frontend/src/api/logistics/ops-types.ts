@@ -157,6 +157,10 @@ export interface PoolListShipment {
   status: PoolShipmentStatus;
   risk: DeliveryRisk;
   units: PoolHandlingUnit[];
+  /** Order number (`ZAM/…`, or `ZS/…` of a direct sale). */
+  orderNumber?: string | null;
+  /** Shipment kind: ORDER (marketplace), TRANSFER or DIRECT (the carrier's own sale). */
+  kind?: 'ORDER' | 'TRANSFER' | 'DIRECT';
 }
 
 // ------------------------------------------------------------------------------------------- reports (SCR-401)
