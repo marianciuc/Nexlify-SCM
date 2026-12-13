@@ -658,6 +658,20 @@
         ],
         "type": "object"
       },
+      "DriverLegGeometry": {
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            "type": "array"
+          },
+          "road": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "DriverOption": {
         "properties": {
           "busyTripId": {
@@ -1029,6 +1043,19 @@
         },
         "type": "object"
       },
+      "GeoPoint": {
+        "properties": {
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "GeocodeResult": {
         "properties": {
           "lat": {
@@ -1151,6 +1178,23 @@
           "lng": {
             "format": "double",
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "LegGeometry": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            "type": "array"
+          },
+          "road": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -1378,6 +1422,25 @@
         },
         "type": "object"
       },
+      "PlanDepot": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PlanPallet": {
         "properties": {
           "stop": {
@@ -1435,15 +1498,6 @@
           "windowTo": {
             "type": "string"
           }
-        },
-        "type": "object"
-      },
-      "PlanDepot": {
-        "properties": {
-          "code": { "type": "string" },
-          "lat": { "format": "double", "type": "number" },
-          "lng": { "format": "double", "type": "number" },
-          "name": { "type": "string" }
         },
         "type": "object"
       },
@@ -1990,6 +2044,17 @@
         },
         "type": "object"
       },
+      "RunGeometry": {
+        "properties": {
+          "trips": {
+            "items": {
+              "$ref": "#/components/schemas/TripGeometry"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ScanInput": {
         "properties": {
           "code": {
@@ -2402,6 +2467,23 @@
           "share": {
             "format": "double",
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "TripGeometry": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/LegGeometry"
+            },
+            "type": "array"
+          },
+          "profile": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -3340,6 +3422,26 @@
         ]
       }
     },
+    "/api/v1/logistics/driver/trip/leg": {
+      "get": {
+        "operationId": "driverLeg",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverLegGeometry"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trip-geometry-controller"
+        ]
+      }
+    },
     "/api/v1/logistics/driver/trip/today": {
       "get": {
         "operationId": "today",
@@ -3792,6 +3894,36 @@
         },
         "tags": [
           "planning-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/planning/runs/{runId}/geometry": {
+      "get": {
+        "operationId": "run_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunGeometry"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trip-geometry-controller"
         ]
       }
     },
