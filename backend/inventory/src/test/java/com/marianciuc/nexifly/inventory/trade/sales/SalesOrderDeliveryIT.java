@@ -10,8 +10,10 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import com.marianciuc.nexifly.inventory.trade.TradeEventSchema;
+import com.marianciuc.nexifly.inventory.transfer.LogisticsTransferListener;
 
 import tools.jackson.databind.JsonNode;
 
@@ -207,6 +209,55 @@ class SalesOrderDeliveryIT extends SalesIssueItBase {
         mvc.perform(as(put(SO + "/" + order + "/delivery"), company, SALES, "").content("{\"mode\":\"PICKUP\"}"))
                 .andExpect(status().isOk());
         assertThat(deliveryEvents(order)).hasSize(2);
+    }
+
+    @Autowired
+    LogisticsTransferListener logisticsEvents;
+
+    /** A logistics event of the order's DIRECT shipment, as logistic publishes it. */
+    void shipmentEvent(String order, String type, String reason) throws Exception {
+        java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("kind", "DIRECT");
+        payload.put("salesOrderId", order);
+        payload.put("carrierCompanyId", company.toString());
+        payload.put("shipmentNumber", "DW/2026/0042");
+        if (reason != null) {
+            payload.put("reason", reason);
+        }
+        logisticsEvents.onMessage(json.writeValueAsString(java.util.Map.of("eventId", UUID.randomUUID().toString(),
+                "eventType", type, "payload", payload)));
+    }
+
+    @Test
+    void lateShipmentCancelledDoesNotOverrideAReRequestedDelivery() throws Exception {
+        String p = product();
+        String order = ownDraft(p);
+        verb(order, "confirm").andExpect(status().isOk());
+        // 1. withdraw (PICKUP), 2. ask again (OWN_FLEET) before logistic's answer to the withdrawal arrives
+        mvc.perform(as(put(SO + "/" + order + "/delivery"), company, SALES, "").content("{\"mode\":\"PICKUP\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(as(put(SO + "/" + order + "/delivery"), company, SALES, "").content(OWN)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.delivery.status").value("REQUESTED"));
+        assertThat(deliveryEvents(order)).containsExactly("DirectDeliveryRequested", "DirectDeliveryCancelled",
+                "DirectDeliveryRequested");
+        // 3. logistic cancelled and re-opened the shipment; its ShipmentCancelled for the withdrawal arrives last
+        shipmentEvent(order, "ShipmentCancelled", "MODE_CHANGED");
+        assertThat(deliveryStatus(order)).isEqualTo("REQUESTED");
+        // 4. the live shipment still moves the order
+        shipmentEvent(order, "ShipmentPlanned", null);
+        shipmentEvent(order, "ShipmentPickedUp", null);
+        shipmentEvent(order, "ShipmentDelivered", null);
+        assertThat(deliveryStatus(order)).isEqualTo("DELIVERED");
+    }
+
+    @Test
+    void lateShipmentCancelledOfAnOrderCancelDoesNotReviveIt() throws Exception {
+        String p = product();
+        String order = ownDraft(p);
+        verb(order, "confirm").andExpect(status().isOk());
+        verb(order, "cancel").andExpect(status().isOk());
+        shipmentEvent(order, "ShipmentCancelled", "ORDER_CANCELLED");
+        assertThat(deliveryStatus(order)).isEqualTo("CANCELLED");
     }
 
     @Test

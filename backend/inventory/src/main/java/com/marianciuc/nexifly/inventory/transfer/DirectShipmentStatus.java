@@ -35,6 +35,18 @@ class DirectShipmentStatus {
         };
     }
 
+    /** Reasons of {@code DirectDeliveryCancelled} (SalesOrderService.withdraw), echoed by logistic. */
+    private static final java.util.Set<String> OWN_WITHDRAWALS = java.util.Set.of("MODE_CHANGED", "ORDER_CANCELLED");
+
+    /**
+     * True for the {@code ShipmentCancelled} that answers a withdrawal inventory initiated itself (the seller switched to
+     * pickup, or cancelled the order): the order is already CANCELLED locally, so the answer carries nothing new, and
+     * applied after a re-request it would wrongly cancel the live delivery.
+     */
+    static boolean isOwnWithdrawal(String eventType, String reason) {
+        return "ShipmentCancelled".equals(eventType) && reason != null && OWN_WITHDRAWALS.contains(reason);
+    }
+
     private static List<String> before(String status) {
         return switch (status) {
             case "PLANNED" -> List.of("REQUESTED", "READY");

@@ -74,6 +74,12 @@ public class LogisticsTransferListener {
         if (salesOrderId == null || eventId == null || DirectShipmentStatus.statusAfter(type) == null) {
             return;
         }
+        if (DirectShipmentStatus.isOwnWithdrawal(type, text(payload, "reason"))) {
+            // Inventory withdrew the delivery itself and already set CANCELLED; arriving late (two outboxes and Kafka),
+            // this answer would cancel a delivery the seller has asked for again in the meantime.
+            log.debug("{} ({}) for sales order {} already applied locally", type, text(payload, "reason"), salesOrderId);
+            return;
+        }
         UUID carrier = uuid(text(payload, "carrierCompanyId"));
         idempotent.runOnce(eventId, GROUP, () -> {
             if (!directShipments.apply(salesOrderId, carrier, type, text(payload, "shipmentNumber"),
