@@ -195,10 +195,11 @@ INSERT INTO dock_slots (id, carrier_company_id, slot_date, warehouse_id, warehou
   (CURRENT_DATE + time '09:10') AT TIME ZONE 'Europe/Warsaw', (CURRENT_DATE + time '09:45') AT TIME ZONE 'Europe/Warsaw', '56000000-0000-0000-0000-000000000412', '57000000-0000-0000-0000-000000041202', 'DST/0089', 'CONFIRMED')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO transport_documents (id, number, kind, trip_id, stop_seq, stop_name, status, created_at) VALUES
- ('5a000000-0000-0000-0000-000000000001', 'CMR/2026/11/0412', 'CMR', '56000000-0000-0000-0000-000000000412', NULL, NULL, 'ISSUED', (CURRENT_DATE - 1 + time '18:05') AT TIME ZONE 'Europe/Warsaw'),
- ('5a000000-0000-0000-0000-000000000002', 'PLZ/2026/11/0412', 'LOAD_PLAN', '56000000-0000-0000-0000-000000000412', 1, 'Agro-Pol', 'ISSUED', (CURRENT_DATE - 1 + time '18:05') AT TIME ZONE 'Europe/Warsaw'),
- ('5a000000-0000-0000-0000-000000000003', 'CMR/2026/11/0408', 'CMR', '56000000-0000-0000-0000-000000000408', NULL, NULL, 'SIGNED', (CURRENT_DATE - 7 + time '16:15') AT TIME ZONE 'Europe/Warsaw')
+-- V9 made carrier_company_id NOT NULL: the platform documents carry the platform carrier.
+INSERT INTO transport_documents (id, number, kind, trip_id, stop_seq, stop_name, status, created_at, carrier_company_id) VALUES
+ ('5a000000-0000-0000-0000-000000000001', 'CMR/2026/11/0412', 'CMR', '56000000-0000-0000-0000-000000000412', NULL, NULL, 'ISSUED', (CURRENT_DATE - 1 + time '18:05') AT TIME ZONE 'Europe/Warsaw', '00000000-0000-0000-0000-000000000001'),
+ ('5a000000-0000-0000-0000-000000000002', 'PLZ/2026/11/0412', 'LOAD_PLAN', '56000000-0000-0000-0000-000000000412', 1, 'Agro-Pol', 'ISSUED', (CURRENT_DATE - 1 + time '18:05') AT TIME ZONE 'Europe/Warsaw', '00000000-0000-0000-0000-000000000001'),
+ ('5a000000-0000-0000-0000-000000000003', 'CMR/2026/11/0408', 'CMR', '56000000-0000-0000-0000-000000000408', NULL, NULL, 'SIGNED', (CURRENT_DATE - 7 + time '16:15') AT TIME ZONE 'Europe/Warsaw', '00000000-0000-0000-0000-000000000001')
 ON CONFLICT (id) DO NOTHING;
 
 -- Warehouses used by the orders/inventory seed (inventory V905: STG1 Agro-Pol, GDY1 Mega-Trade) as pickup points, and
@@ -263,3 +264,111 @@ FROM (SELECT number FROM shipments WHERE id::text LIKE '54000000-%'
       SELECT number FROM transport_documents WHERE id::text LIKE '5a000000-%') seeded
 GROUP BY 1
 ON CONFLICT (seq_key) DO UPDATE SET value = GREATEST(number_sequences.value, EXCLUDED.value);
+
+-- =====================================================================================================================
+-- WS-6 partner fleet: Mega-Trade (…0030) keeps its own vans in Kraków (TRANSPORT module). Every row of this block has
+-- an id starting with `e6` and carries the carrier …0030 (directly or through its trip / shipment); the platform rows
+-- above are not touched. Additive and idempotent (ON CONFLICT … DO NOTHING / GREATEST). Dates are fixed: the inventory
+-- seed V918 refers to the same delivered direct sale (ZS/2026/12/0001 -> DW/2026/12/0001, 2026-12-09).
+-- =====================================================================================================================
+INSERT INTO company_entitlements (company_id, plan, modules, features, version, updated_at) VALUES
+ ('00000000-0000-0000-0000-000000000030', 'MAGAZYN_PRO', 'MARKET,TRANSPORT', '', 0, '2026-12-01 08:00+01')
+ON CONFLICT DO NOTHING;
+-- an already projected row (Mega-Trade seeded before WS-6) learns the module; a later CompanyEntitlementsChanged
+-- (version > 0) overrides it as usual
+UPDATE company_entitlements SET modules = 'MARKET,TRANSPORT', updated_at = now()
+WHERE company_id = '00000000-0000-0000-0000-000000000030' AND version = 0 AND modules NOT LIKE '%TRANSPORT%';
+
+INSERT INTO depots (id, carrier_company_id, code, name, address, lat, lng) VALUES
+ ('e6100000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000030', 'KRK', 'KRK · Kraków', 'ul. Półłanki 18, 30-740 Kraków', 50.0275, 20.0167)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO vehicles (id, slug, carrier_company_id, plate, type_code, description, depot_code, status, service_until, odometer_km) VALUES
+ ('e6200000-0000-0000-0000-000000000001', 'kr-7m201', '00000000-0000-0000-0000-000000000030', 'KR 7M201', 'VAN_3_5T', 'furgon 3,5 t', 'KRK', 'AVAILABLE', NULL, 48200),
+ ('e6200000-0000-0000-0000-000000000002', 'kr-5t118', '00000000-0000-0000-0000-000000000030', 'KR 5T118', 'TRUCK_12T', 'skrzyniowy 12 t', 'KRK', 'AVAILABLE', NULL, 112600)
+ON CONFLICT DO NOTHING;
+
+-- account drivers: bound to the users seed ids …0036 / …0037 (kierowca1@ / kierowca2@megatrade.pl)
+INSERT INTO drivers (id, slug, carrier_company_id, user_id, name, phone, email, depot_code, status, source, categories, created_at, updated_at) VALUES
+ ('e6300000-0000-0000-0000-000000000001', 'drv-kierowca1', '00000000-0000-0000-0000-000000000030', '10000000-0000-0000-0000-000000000036', 'Andrzej Furman', '+48 600 100 036', 'kierowca1@megatrade.pl', 'KRK', 'ACTIVE', 'ACCOUNT', 'B,C', '2026-12-01 09:00+01', '2026-12-01 09:00+01'),
+ ('e6300000-0000-0000-0000-000000000002', 'drv-kierowca2', '00000000-0000-0000-0000-000000000030', '10000000-0000-0000-0000-000000000037', 'Bartosz Szlak', '+48 600 100 037', 'kierowca2@megatrade.pl', 'KRK', 'ACTIVE', 'ACCOUNT', 'B', '2026-12-01 09:00+01', '2026-12-01 09:00+01')
+ON CONFLICT DO NOTHING;
+UPDATE drivers SET account_event_at = '2026-12-01 09:00+01'
+WHERE id IN ('e6300000-0000-0000-0000-000000000001', 'e6300000-0000-0000-0000-000000000002') AND account_event_at IS NULL;
+
+INSERT INTO planning_params (carrier_company_id, time_limit_s, depot, vehicle_types, include_backhauls) VALUES
+ ('00000000-0000-0000-0000-000000000030', 10, 'KRK', 'TRUCK,VAN', false)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO self_delivery_settings (carrier_company_id, enabled, depot_code, radius_km, base_price_net, price_per_km_net,
+                                    lead_days, updated_at, updated_by) VALUES
+ ('00000000-0000-0000-0000-000000000030', true, 'KRK', 50, 60.00, 2.20, 1, '2026-12-01 10:00+01', 'transport@megatrade.pl')
+ON CONFLICT DO NOTHING;
+
+-- history: the direct sale ZS/2026/12/0001 delivered on 2026-12-09 by trip TW-0001 (KR 7M201, Andrzej Furman)
+INSERT INTO trips (id, number, carrier_company_id, run_id, trip_date, route_slot, status, vehicle_id, plate, vehicle_type_code, vehicle_description,
+                   driver_id, driver_name, depot_code, planned_km, actual_km, planned_duration_min, actual_duration_min, planned_cost, actual_cost,
+                   peak_weight_kg, peak_ldm, start_time, start_odometer, end_odometer, started_at, finished_at, created_at)
+VALUES ('e6500000-0000-0000-0000-000000000001', 'TW-0001', '00000000-0000-0000-0000-000000000030', NULL, DATE '2026-12-09', 1, 'COMPLETED',
+        'e6200000-0000-0000-0000-000000000001', 'KR 7M201', 'VAN_3_5T', 'furgon 3,5 t',
+        'e6300000-0000-0000-0000-000000000001', 'Andrzej Furman', 'KRK', 12.0, 12.4, 45, 52, 0, NULL,
+        26, 0.2, '08:30', 48188, 48200, '2026-12-09 08:32+01', '2026-12-09 09:24+01', '2026-12-08 15:00+01')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO shipments (id, number, kind, order_id, order_number, sales_order_id, sales_order_number, seller_company_id, buyer_company_id,
+                       carrier_company_id, warehouse_id, sender_name, receiver_name, pickup_address, pickup_lat, pickup_lng,
+                       dropoff_address, dropoff_city, dropoff_lat, dropoff_lng, window_from, window_to, pool_date, weight_kg, volume_m3,
+                       floor_units, ldm, hu_count, max_hu_length_mm, max_hu_height_mm, status, risk, trip_id, pickup_eta, delivery_eta,
+                       picked_up_at, delivered_at, created_at, updated_at)
+VALUES ('e6400000-0000-0000-0000-000000000001', 'DW/2026/12/0001', 'DIRECT', NULL, NULL,
+        '91800000-0000-0000-0000-000000000030', 'ZS/2026/12/0001', '00000000-0000-0000-0000-000000000030', NULL,
+        '00000000-0000-0000-0000-000000000030', '10000000-0000-0000-0000-000000000005', 'Mega-Trade', 'Sklep Krakowski Hurt',
+        'ul. Półłanki 18, 30-740 Kraków', 50.0275, 20.0167, 'ul. Floriańska 18, 31-019 Kraków', 'Kraków', 50.0647, 19.9450,
+        '2026-12-09 08:00+01', '2026-12-09 16:00+01', DATE '2026-12-09', 26, 0.1, 0, 0.2, 1, 600, 600, 'DELIVERED', 'LOW',
+        'e6500000-0000-0000-0000-000000000001', '2026-12-09 08:45+01', '2026-12-09 09:15+01', '2026-12-09 08:50+01',
+        '2026-12-09 09:20+01', '2026-12-08 15:00+01', '2026-12-09 09:20+01')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO shipment_handling_units (id, shipment_id, seq, sscc, kind, length_mm, width_mm, height_mm, weight_kg, stackable, locked)
+VALUES (md5('hu-e6400000-0000-0000-0000-000000000001-1')::uuid, 'e6400000-0000-0000-0000-000000000001', 1,
+        pg_temp.seed_sscc('DW/2026/12/0001', 1), 'PARCELS', 600, 400, 600, 26, false, false)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO trip_stops (id, trip_id, seq, kind, company, place, address, warehouse_id, window_from, window_to, eta, pallets, weight_kg, lat, lng,
+                        leg_km, leg_minutes, shipment_ids, status, actual, arrived_at, completed_at, contact_name, contact_phone) VALUES
+ ('e6600000-0000-0000-0000-000000000001', 'e6500000-0000-0000-0000-000000000001', 1, 'PICKUP', 'Mega-Trade', 'KRK1', 'ul. Półłanki 18, 30-740 Kraków',
+  '10000000-0000-0000-0000-000000000005', '07:00', '18:00', '08:45', 1, 26, 50.0275, 20.0167, 0, 0,
+  '["e6400000-0000-0000-0000-000000000001"]', 'PICKED_UP', '08:50', '2026-12-09 08:45+01', '2026-12-09 08:50+01', 'Łukasz Skład', NULL),
+ ('e6600000-0000-0000-0000-000000000002', 'e6500000-0000-0000-0000-000000000001', 2, 'DELIVERY', 'Sklep Krakowski Hurt', 'Kraków', 'ul. Floriańska 18, 31-019 Kraków',
+  NULL, '08:00', '16:00', '09:15', 1, 26, 50.0647, 19.9450, 12.0, 25,
+  '["e6400000-0000-0000-0000-000000000001"]', 'DELIVERED', '09:20', '2026-12-09 09:15+01', '2026-12-09 09:20+01', 'Anna Lis', '+48 12 555 04 04')
+ON CONFLICT (id) DO NOTHING;
+
+-- number counters of the partner (key format {carrierId}:{key}, floor 0): the next trip is TW-0002, the next December
+-- shipment DW/2026/12/0002. GREATEST keeps a counter that already moved on (idempotent).
+INSERT INTO number_sequences (seq_key, value) VALUES
+ ('00000000-0000-0000-0000-000000000030:TW', 1),
+ ('00000000-0000-0000-0000-000000000030:DW/2026/12', 1)
+ON CONFLICT (seq_key) DO UPDATE SET value = GREATEST(number_sequences.value, EXCLUDED.value);
+
+-- change history (WS-6 §5.16): setup of the fleet by the fleet manager, driver links by the system
+INSERT INTO fleet_audit (id, carrier_company_id, at, actor_id, actor_email, action, entity_type, entity_id, entity_label, before, after) VALUES
+ ('e6700000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000030', '2026-12-01 08:10+01', '10000000-0000-0000-0000-000000000035', 'transport@megatrade.pl',
+  'DEPOT_SAVED', 'DEPOT', 'e6100000-0000-0000-0000-000000000001', 'KRK · Kraków', NULL,
+  '{"code":"KRK","name":"KRK · Kraków","address":"ul. Półłanki 18, 30-740 Kraków","lat":50.0275,"lng":20.0167}'),
+ ('e6700000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000030', '2026-12-01 08:20+01', '10000000-0000-0000-0000-000000000035', 'transport@megatrade.pl',
+  'VEHICLE_CREATED', 'VEHICLE', 'e6200000-0000-0000-0000-000000000001', 'KR 7M201', NULL,
+  '{"plate":"KR 7M201","typeCode":"VAN_3_5T","depot":"KRK","status":"AVAILABLE"}'),
+ ('e6700000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000030', '2026-12-01 08:25+01', '10000000-0000-0000-0000-000000000035', 'transport@megatrade.pl',
+  'VEHICLE_CREATED', 'VEHICLE', 'e6200000-0000-0000-0000-000000000002', 'KR 5T118', NULL,
+  '{"plate":"KR 5T118","typeCode":"TRUCK_12T","depot":"KRK","status":"AVAILABLE"}'),
+ ('e6700000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000030', '2026-12-01 09:00+01', NULL, 'system',
+  'DRIVER_LINKED', 'DRIVER', 'e6300000-0000-0000-0000-000000000001', 'Andrzej Furman', NULL,
+  '{"email":"kierowca1@megatrade.pl","status":"ACTIVE","changedBy":"transport@megatrade.pl"}'),
+ ('e6700000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000030', '2026-12-01 09:00+01', NULL, 'system',
+  'DRIVER_LINKED', 'DRIVER', 'e6300000-0000-0000-0000-000000000002', 'Bartosz Szlak', NULL,
+  '{"email":"kierowca2@megatrade.pl","status":"ACTIVE","changedBy":"transport@megatrade.pl"}'),
+ ('e6700000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000030', '2026-12-01 10:00+01', '10000000-0000-0000-0000-000000000035', 'transport@megatrade.pl',
+  'SELF_DELIVERY_UPDATED', 'SELF_DELIVERY', '00000000-0000-0000-0000-000000000030', 'Dostawa własna', NULL,
+  '{"enabled":true,"depotCode":"KRK","radiusKm":50,"basePriceNet":"60.00","pricePerKmNet":"2.20","leadDays":1}')
+ON CONFLICT DO NOTHING;

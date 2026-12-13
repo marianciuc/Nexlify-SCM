@@ -44,13 +44,20 @@ ON CONFLICT DO NOTHING;
 -- WS-0: every demo company on MAGAZYN_PRO + MARKET (as V13 does for existing companies; on a fresh database V13 runs
 -- before this seed). Unpublished: EntitlementsPublisher sends the first CompanyEntitlementsChanged.
 INSERT INTO company_subscriptions (company_id, plan, modules, changed_at, changed_by, published_version, version)
-SELECT id, 'MAGAZYN_PRO', 'MARKET', now(), 'seed', 0, 1
+SELECT id, 'MAGAZYN_PRO', CASE WHEN id = '00000000-0000-0000-0000-000000000030' THEN 'MARKET,TRANSPORT' ELSE 'MARKET' END,
+       now(), 'seed', 0, 1
 FROM companies
 WHERE id IN ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000010',
              '00000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000030',
              '00000000-0000-0000-0000-000000000040', '00000000-0000-0000-0000-000000000050',
              '00000000-0000-0000-0000-000000000060')
 ON CONFLICT (company_id) DO NOTHING;
+
+-- WS-6: Mega-Trade runs its own fleet in Kraków, so it holds the TRANSPORT module (CARRY is derived from it). On a
+-- database seeded earlier the row exists: bump the version so EntitlementsPublisher sends the change (idempotent).
+UPDATE company_subscriptions SET modules = 'MARKET,TRANSPORT', changed_at = now(), changed_by = 'seed',
+                                 version = version + 1
+WHERE company_id = '00000000-0000-0000-0000-000000000030' AND modules NOT LIKE '%TRANSPORT%';
 
 -- CANONICAL DEMO IDENTITY (F-41). This seed is the single source of truth for company / user identity; every other
 -- service seed copies these values (table in backend/README.md "Canonical demo identity"). Re-applied on databases
@@ -106,6 +113,10 @@ VALUES
     ('10000000-0000-0000-0000-000000000032', '00000000-0000-0000-0000-000000000030', 'purchaser@megatrade.pl', 'Katarzyna', 'Duda', NULL, 'ACTIVE', 'PURCHASER', false, 'f', '$2a$10$Hsbl7xX85tEQDTfVRUcWhOXHH2jvMsRCFe2nE.r2BoIi1mpTI65Q.', true, true, now() - interval '69 days'),
     ('10000000-0000-0000-0000-000000000033', '00000000-0000-0000-0000-000000000030', 'sales@megatrade.pl', 'Robert', 'Handel', NULL, 'ACTIVE', 'SALES_MANAGER', false, 'm', '$2a$10$Hsbl7xX85tEQDTfVRUcWhOXHH2jvMsRCFe2nE.r2BoIi1mpTI65Q.', true, true, now() - interval '68 days'),
     ('10000000-0000-0000-0000-000000000034', '00000000-0000-0000-0000-000000000030', 'warehouse@megatrade.pl', 'Łukasz', 'Skład', NULL, 'ACTIVE', 'WAREHOUSE_OPERATOR', false, 'm', '$2a$10$Hsbl7xX85tEQDTfVRUcWhOXHH2jvMsRCFe2nE.r2BoIi1mpTI65Q.', true, true, now() - interval '67 days'),
+    -- Mega-Trade fleet in Kraków (WS-6, TRANSPORT module): fleet manager and two account drivers
+    ('10000000-0000-0000-0000-000000000035', '00000000-0000-0000-0000-000000000030', 'transport@megatrade.pl', 'Ireneusz', 'Flota', '+48 600 100 035', 'ACTIVE', 'FLEET_MANAGER', false, 'm', '$2a$10$Hsbl7xX85tEQDTfVRUcWhOXHH2jvMsRCFe2nE.r2BoIi1mpTI65Q.', true, true, now() - interval '30 days'),
+    ('10000000-0000-0000-0000-000000000036', '00000000-0000-0000-0000-000000000030', 'kierowca1@megatrade.pl', 'Andrzej', 'Furman', '+48 600 100 036', 'ACTIVE', 'FLEET_DRIVER', false, 'm', '$2a$10$Hsbl7xX85tEQDTfVRUcWhOXHH2jvMsRCFe2nE.r2BoIi1mpTI65Q.', true, true, now() - interval '29 days'),
+    ('10000000-0000-0000-0000-000000000037', '00000000-0000-0000-0000-000000000030', 'kierowca2@megatrade.pl', 'Bartosz', 'Szlak', '+48 600 100 037', 'ACTIVE', 'FLEET_DRIVER', false, 'm', '$2a$10$Hsbl7xX85tEQDTfVRUcWhOXHH2jvMsRCFe2nE.r2BoIi1mpTI65Q.', true, true, now() - interval '29 days'),
     -- Companies waiting for KYB (company admins can log in and see the banner)
     ('10000000-0000-0000-0000-000000000041', '00000000-0000-0000-0000-000000000040', 'admin@braci-nowak.pl', 'Jan', 'Nowak', NULL, 'ACTIVE', 'COMPANY_ADMIN', true, 'm', '$2a$10$Hsbl7xX85tEQDTfVRUcWhOXHH2jvMsRCFe2nE.r2BoIi1mpTI65Q.', true, true, now() - interval '2 days'),
     ('10000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000050', 'admin@pomorzebud.pl', 'Karol', 'Pomorski', NULL, 'ACTIVE', 'COMPANY_ADMIN', true, 'm', '$2a$10$Hsbl7xX85tEQDTfVRUcWhOXHH2jvMsRCFe2nE.r2BoIi1mpTI65Q.', true, true, now() - interval '1 day'),
@@ -173,7 +184,11 @@ VALUES
      now() - interval '60 days'),
     ('20000000-0000-0000-0000-000000001008', '00000000-0000-0000-0000-000000000010', 'Oddział Katowice', 'WAREHOUSE',
      'ul. Słowackiego 5', '40-094', 'Katowice', 'PL', 'Joanna Wiśniewska, +48 600 100 012', 'morning', false, false,
-     50.2649, 19.0238, now() - interval '60 days')
+     50.2649, 19.0238, now() - interval '60 days'),
+    -- WS-6: a Bałtyk store in Kraków, inside the 50 km delivery zone of the Mega-Trade fleet (depot KRK, Półłanki 18)
+    ('20000000-0000-0000-0000-000000000014', '00000000-0000-0000-0000-000000000010', 'Sklep Kraków', 'STORE',
+     'ul. Mogilska 40', '31-546', 'Kraków', 'PL', 'Ewa Morska', 'allDay', false, false, 50.0700, 19.9600,
+     now() - interval '10 days')
 ON CONFLICT DO NOTHING;
 
 -- ----------------------------------------------------------------------- KYB cases (registry JSON filled at startup)

@@ -66,13 +66,14 @@ class ProductMigrationTest {
     static void applySeeds(DataSource ds, boolean includingResync) throws IOException, SQLException {
         Resource[] seeds = new PathMatchingResourcePatternResolver().getResources("classpath:db/seed/V9*.sql");
         Arrays.sort(seeds, Comparator.comparing(Resource::getFilename));
-        assertThat(seeds).hasSize(18);
+        assertThat(seeds).hasSize(19);
         try (Connection c = ds.getConnection()) {
             c.setAutoCommit(false);
             for (Resource seed : seeds) {
                 if ((seed.getFilename().startsWith("V914") || seed.getFilename().startsWith("V915")
                         || seed.getFilename().startsWith("V916")
-                        || seed.getFilename().startsWith("V917"))) {
+                        || seed.getFilename().startsWith("V917")
+                        || seed.getFilename().startsWith("V918"))) {
                     continue; // direct sales demo data: needs the V24..V29 tables, irrelevant to the V13 scenario
                 }
                 if (!includingResync && (seed.getFilename().startsWith("V912") || seed.getFilename().startsWith("V913"))) {

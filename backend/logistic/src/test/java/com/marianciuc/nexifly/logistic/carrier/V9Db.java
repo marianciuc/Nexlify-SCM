@@ -44,6 +44,16 @@ public final class V9Db {
         return new JdbcTemplate(ds);
     }
 
+    /** All migrations plus the demo seed ({@code db/seed}, as under profile {@code local}); the Flyway handle allows a re-run. */
+    public static Flyway seeded() {
+        String db = "ws6_" + DBS.incrementAndGet();
+        new JdbcTemplate(ds("postgres")).execute("CREATE DATABASE " + db);
+        Flyway flyway = Flyway.configure().dataSource(ds(db)).schemas("logistic").defaultSchema("logistic")
+                .locations("classpath:db/migration", "classpath:db/seed").load();
+        flyway.migrate();
+        return flyway;
+    }
+
     private static DataSource ds(String db) {
         return new DriverManagerDataSource("jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432)
                 + "/" + db + "?currentSchema=logistic", "it", "it");
