@@ -641,6 +641,27 @@ PATCH /routes/{id}/dispatch, PATCH /routes/{id}/stops/{stopId}/deliver, GET /rep
 
 ---
 
+### 6.1 WS-6 partner fleet (screens SCR-TR01 … SCR-TR12 under `/transport/**`, sales-order delivery block of `features/trade/sales`; hooks `api/logistics/scope.ts`, `self-delivery.ts`, `audit.ts`, `ops-queries.ts`)
+
+The carrier is always taken from the JWT (`CarrierScope`): a partner sees and changes only rows of its own company, a foreign
+row answers **404**, platform-only endpoints answer **403 FLEET_ACCESS_DENIED** to a partner. Every write to the fleet lands in `fleet_audit`.
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/logistics/scope | – | – | `logistics/scope.ts:ScopeView` | `logistics/scope.ts#useCarrierScope` | **E** platform or partner, carrier company and name; drives `CarrierBanner` |
+| GET | /api/v1/logistics/audit | `entityType, entityId, actor, from, to, limit` | – | `logistics/audit.ts:FleetAuditView[]` | `logistics/audit.ts#useFleetAudit` | **E** change history "who, when, what" (before/after JSON) of the caller's fleet |
+| GET | /api/v1/logistics/self-delivery | – | – | `logistics/self-delivery.ts:SelfDeliveryView` | `logistics/self-delivery.ts#useSelfDeliveryQuery` | **E** partner only; "Dostawa własna na rynku" (zone radius, price) |
+| PUT | /api/v1/logistics/self-delivery | – | `logistics/self-delivery.ts:SelfDeliveryInput` | `SelfDeliveryView` | `logistics/self-delivery.ts#useSaveSelfDeliveryMutation` | **E** IK; 422 SELF_DELIVERY_NOT_READY without a depot or vehicle |
+| POST | /api/v1/logistics/vehicles/{slug}/retire | – | – | `logistics/ops-types.ts:FleetVehicle` | `logistics/ops-queries.ts#useRetireVehicleMutation` | **E** IK; the plate stays reserved by the retired vehicle |
+| PUT | /api/v1/logistics/drivers/{slug} | – | driver card | `FleetDriver` | `logistics/ops-queries.ts#useUpdateDriverCardMutation` | **E** IK; no edit dialog yet (backlog) |
+| PUT | /api/v1/inventory/sales-orders/{id}/delivery | – | `trade/types.ts:SalesOrderDeliveryInput` | `SalesOrder` | `trade/salesOrders.ts#useChangeSalesOrderDelivery` | **E** IK; mode PICKUP / OWN_FLEET; 409 SALES_ORDER_DELIVERY_LOCKED once in transit |
+| GET | /api/v1/internal/logistics/companies/{companyId}/transport-usage | – | – | vehicles in use | – (billing, service-to-service) | **E** internal; plan downgrade guard of the Transport module |
+
+Pool rows (`GET /logistics/pool`, `GET /logistics/planning/pool`) now carry `kind` (`ORDER` / `TRANSFER` / `DIRECT`) and `orderNumber`
+(`ZAM/…` or the `ZS/…` of a direct sale); the "Źródło" column reads `kind`. Marketplace quotes may carry
+`carrier {mode: SELLER, companyId, name}` when the seller delivers with its own fleet; for any caller other than the seller
+or the platform, the shipment view hides the depot, matrix and quote sources and rounds the distance.
+
 ## 7. notification (8086) — `com.marianciuc.nexifly.notification`
 
 | METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |

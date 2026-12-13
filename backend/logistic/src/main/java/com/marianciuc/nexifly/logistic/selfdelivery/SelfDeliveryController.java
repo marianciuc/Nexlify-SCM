@@ -29,12 +29,12 @@ public class SelfDeliveryController {
     }
 
     @GetMapping
-    public SelfDeliveryView get() {
+    public SelfDeliveryView selfDelivery() {
         return service.view(partner());
     }
 
     @PutMapping
-    public SelfDeliveryView save(@Valid @RequestBody SelfDeliveryInput body) {
+    public SelfDeliveryView saveSelfDelivery(@Valid @RequestBody SelfDeliveryInput body) {
         return service.update(partner(), body);
     }
 

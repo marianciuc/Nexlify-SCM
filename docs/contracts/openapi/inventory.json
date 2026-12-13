@@ -1196,6 +1196,90 @@
         },
         "type": "object"
       },
+      "DeliveryInput": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "windowFrom": {
+            "type": "string"
+          },
+          "windowTo": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeliveryView": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "deliveredAt": {
+            "type": "string"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lng": {
+            "format": "double",
+            "type": "number"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "shipmentNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "windowFrom": {
+            "type": "string"
+          },
+          "windowTo": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DispatchTransferInput": {
         "properties": {
           "driverName": {
@@ -4355,6 +4439,9 @@
           "customerRef": {
             "type": "string"
           },
+          "delivery": {
+            "$ref": "#/components/schemas/DeliveryInput"
+          },
           "dueDate": {
             "format": "date",
             "type": "string"
@@ -4389,6 +4476,12 @@
             "type": "string"
           },
           "counterpartyName": {
+            "type": "string"
+          },
+          "deliveryMode": {
+            "type": "string"
+          },
+          "deliveryStatus": {
             "type": "string"
           },
           "dueDate": {
@@ -4440,6 +4533,9 @@
           },
           "customerRef": {
             "type": "string"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/DeliveryView"
           },
           "documents": {
             "items": {
@@ -9935,6 +10031,14 @@
           },
           {
             "in": "query",
+            "name": "deliveryStatus",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "page",
             "required": false,
             "schema": {
@@ -10140,6 +10244,46 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sales-order-controller"
+        ]
+      }
+    },
+    "/api/v1/inventory/sales-orders/{id}/delivery": {
+      "put": {
+        "operationId": "changeDelivery",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryInput"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

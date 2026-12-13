@@ -510,6 +510,20 @@
         },
         "type": "object"
       },
+      "DriverCardInput": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "depot": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DriverDamage": {
         "properties": {
           "id": {
@@ -888,8 +902,48 @@
         },
         "type": "object"
       },
+      "FleetAuditView": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actorEmail": {
+            "type": "string"
+          },
+          "after": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "at": {
+            "type": "string"
+          },
+          "before": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "entityLabel": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FleetDriver": {
         "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "depot": {
             "type": "string"
           },
@@ -1287,6 +1341,14 @@
         },
         "type": "object"
       },
+      "ModuleView": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "NextRun": {
         "properties": {
           "number": {
@@ -1514,6 +1576,9 @@
           "date": {
             "type": "string"
           },
+          "decidedByEmail": {
+            "type": "string"
+          },
           "error": {
             "type": "string"
           },
@@ -1546,6 +1611,9 @@
             "type": "string"
           },
           "rejectReason": {
+            "type": "string"
+          },
+          "requestedByEmail": {
             "type": "string"
           },
           "shipmentsCount": {
@@ -1659,7 +1727,13 @@
           "id": {
             "type": "string"
           },
+          "kind": {
+            "type": "string"
+          },
           "number": {
+            "type": "string"
+          },
+          "orderNumber": {
             "type": "string"
           },
           "poolDate": {
@@ -1706,6 +1780,9 @@
             "type": "integer"
           },
           "id": {
+            "type": "string"
+          },
+          "kind": {
             "type": "string"
           },
           "lane": {
@@ -1908,6 +1985,102 @@
           },
           "slotId": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ScopeView": {
+        "properties": {
+          "activeVehicles": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "carrierId": {
+            "type": "string"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "module": {
+            "$ref": "#/components/schemas/ModuleView"
+          },
+          "pricePerVehicle": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SelfDeliveryInput": {
+        "properties": {
+          "basePriceNet": {
+            "pattern": "\\d{1,10}(\\.\\d{1,2})?",
+            "type": "string"
+          },
+          "depotCode": {
+            "maxLength": 16,
+            "minLength": 0,
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "leadDays": {
+            "format": "int32",
+            "maximum": 14,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pricePerKmNet": {
+            "pattern": "\\d{1,6}(\\.\\d{1,2})?",
+            "type": "string"
+          },
+          "radiusKm": {
+            "format": "int32",
+            "maximum": 300,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SelfDeliveryView": {
+        "properties": {
+          "basePriceNet": {
+            "type": "string"
+          },
+          "depotCode": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "leadDays": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pricePerKmNet": {
+            "type": "string"
+          },
+          "radiusKm": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -2121,6 +2294,23 @@
         },
         "type": "object"
       },
+      "TransportUsage": {
+        "properties": {
+          "activeVehicles": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "openShipments": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "openTrips": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Trip": {
         "properties": {
           "actualDurationMin": {
@@ -2146,6 +2336,9 @@
           },
           "driver": {
             "type": "string"
+          },
+          "driverInactive": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
@@ -2740,6 +2933,110 @@
         ]
       }
     },
+    "/api/v1/internal/logistics/companies/{companyId}/transport-usage": {
+      "get": {
+        "operationId": "usage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportUsage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "transport-usage-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/audit": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "entityType",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entityId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FleetAuditView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "fleet-audit-controller"
+        ]
+      }
+    },
     "/api/v1/logistics/depots": {
       "get": {
         "operationId": "depots",
@@ -3122,6 +3419,46 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DriverInviteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetDriver"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/drivers/{slug}": {
+      "put": {
+        "operationId": "updateDriver",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverCardInput"
               }
             }
           },
@@ -3738,6 +4075,74 @@
         ]
       }
     },
+    "/api/v1/logistics/scope": {
+      "get": {
+        "operationId": "get_1",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopeView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "scope-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/self-delivery": {
+      "get": {
+        "operationId": "selfDelivery",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfDeliveryView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "self-delivery-controller"
+        ]
+      },
+      "put": {
+        "operationId": "saveSelfDelivery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelfDeliveryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfDeliveryView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "self-delivery-controller"
+        ]
+      }
+    },
     "/api/v1/logistics/shipments": {
       "get": {
         "operationId": "byOrder",
@@ -4277,6 +4682,36 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetVehicle"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "operations-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/vehicles/{slug}/retire": {
+      "post": {
+        "operationId": "retireVehicle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
