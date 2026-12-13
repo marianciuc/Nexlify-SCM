@@ -261,6 +261,17 @@ class SalesOrderDeliveryIT extends SalesIssueItBase {
     }
 
     @Test
+    void pickupAfterAFailedDeliveryWithdrawsTheShipment() throws Exception {
+        String p = product();
+        String order = ownDraft(p);
+        verb(order, "confirm").andExpect(status().isOk());
+        jdbc.update("UPDATE sales_orders SET delivery_status = 'FAILED' WHERE id = ?::uuid", order);
+        mvc.perform(as(put(SO + "/" + order + "/delivery"), company, SALES, "").content("{\"mode\":\"PICKUP\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.delivery.status").value("CANCELLED"));
+        assertThat(deliveryEvents(order)).containsExactly("DirectDeliveryRequested", "DirectDeliveryCancelled");
+    }
+
+    @Test
     void confirmedPickupOrderCanSwitchToOwnFleetAndIsReadyWhenAlreadyIssued() throws Exception {
         String p = product();
         String order = confirmed(line(p, 10));

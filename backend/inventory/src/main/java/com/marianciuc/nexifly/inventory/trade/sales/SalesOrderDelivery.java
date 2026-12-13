@@ -42,8 +42,8 @@ public class SalesOrderDelivery {
 
     public static final Set<String> STATUSES =
             Set.of(NONE, REQUESTED, READY, PLANNED, IN_TRANSIT, DELIVERED, FAILED, CANCELLED);
-    /** The shipment is still with the planner: the delivery can be withdrawn. */
-    public static final Set<String> WITHDRAWABLE = Set.of(REQUESTED, READY, PLANNED);
+    /** The shipment is still with the planner (FAILED: back in the pool for a retry): the delivery can be withdrawn. */
+    public static final Set<String> WITHDRAWABLE = Set.of(REQUESTED, READY, PLANNED, FAILED);
     /** The shipment is on the road or done: the order can no longer be cancelled or switched to pickup. */
     public static final Set<String> LOCKED = Set.of(IN_TRANSIT, DELIVERED);
 
