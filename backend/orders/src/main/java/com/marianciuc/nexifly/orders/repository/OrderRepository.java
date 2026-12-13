@@ -51,6 +51,9 @@ public interface OrderRepository extends JpaRepository<OrderEn, UUID> {
 
     long countByBuyerCompanyIdAndStatusIn(UUID buyerCompanyId, Collection<OrderStatus> statuses);
 
+    long countBySellerCompanyIdAndDeliveryModeAndStatusIn(UUID sellerCompanyId, String deliveryMode,
+                                                          Collection<OrderStatus> statuses);
+
     @Query(value = "SELECT nextval('orders.order_number_seq')", nativeQuery = true)
     long nextOrderNumber();
 
