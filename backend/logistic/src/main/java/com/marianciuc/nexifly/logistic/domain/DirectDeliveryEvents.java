@@ -16,4 +16,10 @@ public interface DirectDeliveryEvents {
 
     /** {@code DirectDeliveryCancelled}. */
     void cancelDirect(UUID salesOrderId, String reason);
+
+    /**
+     * A cancelled trip put the DIRECT shipment back to READY_FOR_PLANNING: tells inventory ({@code ShipmentUnplanned}),
+     * so that the sales order leaves PLANNED and drops the old trip.
+     */
+    void returnedToPool(ShipmentEn shipment, UUID removedFromTripId);
 }

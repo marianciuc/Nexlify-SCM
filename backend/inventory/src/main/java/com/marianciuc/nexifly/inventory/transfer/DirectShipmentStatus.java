@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
  * {@code kind = DIRECT} shipment (WS-6 §5.11). Plain SQL on {@code sales_orders}: {@code trade} is a leaf package, nothing
  * outside it may depend on its classes. A transition applies only forward from the listed predecessors, so a replayed or
  * late event (a {@code ShipmentPlanned} after pickup or delivery) changes nothing; DELIVERED and CANCELLED are final.
+ * {@code ShipmentUnplanned} (the trip was cancelled, the shipment is back in the pool) is the one step back: PLANNED → READY.
  */
 @Component
 class DirectShipmentStatus {
@@ -23,7 +24,7 @@ class DirectShipmentStatus {
         this.jdbc = jdbc;
     }
 
-    /** The new status of the order after the event type, or null when the event is none of the five. */
+    /** The new status of the order after the event type, or null when the event is none of the six. */
     static String statusAfter(String eventType) {
         return switch (eventType) {
             case "ShipmentPlanned" -> "PLANNED";
@@ -31,6 +32,7 @@ class DirectShipmentStatus {
             case "ShipmentDelivered" -> "DELIVERED";
             case "ShipmentDeliveryFailed" -> "FAILED";
             case "ShipmentCancelled" -> "CANCELLED";
+            case "ShipmentUnplanned" -> "READY";
             default -> null;
         };
     }
@@ -49,6 +51,7 @@ class DirectShipmentStatus {
 
     private static List<String> before(String status) {
         return switch (status) {
+            case "READY" -> List.of("PLANNED");
             case "PLANNED" -> List.of("REQUESTED", "READY");
             case "IN_TRANSIT" -> List.of("REQUESTED", "READY", "PLANNED");
             case "DELIVERED" -> List.of("REQUESTED", "READY", "PLANNED", "IN_TRANSIT", "FAILED");

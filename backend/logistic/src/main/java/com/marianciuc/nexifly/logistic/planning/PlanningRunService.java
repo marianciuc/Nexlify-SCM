@@ -22,6 +22,7 @@ import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.DepotEn;
+import com.marianciuc.nexifly.logistic.domain.DirectDeliveryEvents;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
 import com.marianciuc.nexifly.logistic.domain.Enums.DriverStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
@@ -669,6 +670,7 @@ public class PlanningRunService {
                 if (s.getPoolDate().isBefore(today)) {
                     s.setPoolDate(today);
                 }
+                reportReturnedToPool(s, trip.getId());
             }
         }
         docks.cancelForTrip(trip.getId());
@@ -677,6 +679,21 @@ public class PlanningRunService {
 
     public LocalTime runTime() {
         return LocalTime.parse(props.planning().runTime());
+    }
+
+    private DirectDeliveryEvents directDeliveries;
+
+    /** Setter-injected (frozen constructor); the direct-sale slice is reached through its domain interface. */
+    @Autowired
+    void setDirectDeliveries(DirectDeliveryEvents directDeliveries) {
+        this.directDeliveries = directDeliveries;
+    }
+
+    /** WS-6 §5.11: the status of a direct sale flows back, so a DIRECT shipment returned to the pool is reported. */
+    private void reportReturnedToPool(ShipmentEn s, UUID tripId) {
+        if (s.getKind() == ShipmentKind.DIRECT && directDeliveries != null) {
+            directDeliveries.returnedToPool(s, tripId);
+        }
     }
 
     /**

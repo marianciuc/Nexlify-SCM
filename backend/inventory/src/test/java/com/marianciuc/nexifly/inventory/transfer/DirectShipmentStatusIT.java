@@ -91,6 +91,28 @@ class DirectShipmentStatusIT extends IntegrationTestBase {
     }
 
     @Test
+    void cancelledTripPutsThePlannedOrderBackToReady() throws Exception {
+        UUID o = order("PLANNED");
+        send("ShipmentUnplanned", o, UUID.randomUUID(), "DIRECT", Map.of("reason", "TRIP_CANCELLED"));
+        assertThat(status(o)).isEqualTo("READY");
+        send("ShipmentPlanned", o);
+        assertThat(status(o)).isEqualTo("PLANNED");
+
+        UUID transit = order("IN_TRANSIT");
+        send("ShipmentUnplanned", transit);
+        assertThat(status(transit)).isEqualTo("IN_TRANSIT");
+    }
+
+    @Test
+    void withdrawalAnswerIsIgnoredOtherCancelsApply() throws Exception {
+        UUID reRequested = order("REQUESTED");
+        send("ShipmentCancelled", reRequested, UUID.randomUUID(), "DIRECT", Map.of("reason", "MODE_CHANGED"));
+        assertThat(status(reRequested)).isEqualTo("REQUESTED");
+        send("ShipmentCancelled", reRequested, UUID.randomUUID(), "DIRECT", Map.of("reason", "CARRIER"));
+        assertThat(status(reRequested)).isEqualTo("CANCELLED");
+    }
+
+    @Test
     void lateEventsDoNotMoveBackwards() throws Exception {
         UUID o = order("DELIVERED");
         send("ShipmentPlanned", o);

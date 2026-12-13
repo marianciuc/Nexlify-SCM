@@ -23,6 +23,7 @@ Events with `kind = "TRANSFER"` or `"DIRECT"` are ignored by orders (only `ORDER
 | `ShipmentDelivered` | `orderId*`, `shipmentId*`, `deliveredAt*`, `podId`, `inFull*: bool`, `shortages*[{sscc, offerId, qty, kind}]` (per missing/damaged handling unit; **`offerId` is currently always `null`** — logistic defect, the spec wants the order line's offer), `withinWindow*: bool`, `receivedBy` | shipment DELIVERED; when all delivered: SHIPPED → DELIVERED (any `inFull=false` → DISPUTED with system dispute) |
 | `ShipmentDeliveryFailed` | `orderId*`, `shipmentId*`, `stage*` (`PICKUP\|DELIVERY`; a cancellation is reported as `ShipmentCancelled`, not as `stage = CANCELLED` of vault 06 §3), `reason*`, `attempt*`, `willRetry*: bool` | `willRetry=false` and stage DELIVERY while SHIPPED → DISPUTED (UNDELIVERABLE); else logged |
 | `ShipmentCancelled` | `orderId*`, `shipmentId*`, `previousStatus` | shipment CANCELLED (compensation bookkeeping) |
+| `ShipmentUnplanned` | `kind = DIRECT` only (`salesOrderId*`, `shipmentId*`, `previousStatus = PLANNED`, `removedFromTripId`, `reason = TRIP_CANCELLED`): a cancelled trip put a direct sale's shipment back to the pool | ignored by orders (inventory: sales order delivery `PLANNED` → `READY`) |
 
 Every shipment event also carries `orderNumber`, `shipmentNumber*`, `kind*` (`ORDER\|TRANSFER\|DIRECT`), `transferId`
 (TRANSFER only), `warehouseId`, `buyerCompanyId`, `sellerCompanyId` (common shipment base).

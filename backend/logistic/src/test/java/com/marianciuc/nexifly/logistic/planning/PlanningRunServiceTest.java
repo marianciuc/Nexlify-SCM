@@ -22,6 +22,7 @@ import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.DepotEn;
+import com.marianciuc.nexifly.logistic.domain.DirectDeliveryEvents;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentStatus;
@@ -837,6 +838,26 @@ class PlanningRunServiceTest {
             verify(docks, never()).cancelForTrip(done.getId());
             verify(docks, never()).createForTrip(any(), any(), anyMap());
             verify(documents, never()).issue(any(), any(), any(), isNull(), any());
+        }
+
+        @Test
+        @DisplayName("WS-6 §5.11: a cancelled trip reports its DIRECT shipments back to the pool; ORDER ones stay silent")
+        void cancelReportsDirectShipmentsBackToThePool() {
+            DirectDeliveryEvents direct = mock(DirectDeliveryEvents.class);
+            service.setDirectDeliveries(direct);
+            TripEn t = trip("TR-0422", 4L, TripStatus.APPROVED);
+            ShipmentEn sale = shipment("DW/2026/12/0001", ShipmentStatus.PLANNED);
+            sale.setKind(ShipmentKind.DIRECT);
+            sale.setTripId(t.getId());
+            ShipmentEn order = shipment("DST/2026/12/0002", ShipmentStatus.PLANNED);
+            order.setTripId(t.getId());
+            when(shipments.findByTripId(t.getId())).thenReturn(List.of(sale, order));
+
+            service.cancel(SCOPE, "TR-0422");
+
+            verify(direct).returnedToPool(sale, t.getId());
+            verify(direct, never()).returnedToPool(org.mockito.ArgumentMatchers.same(order), any());
+            assertThat(sale.getStatus()).isEqualTo(ShipmentStatus.READY_FOR_PLANNING);
         }
     }
 }

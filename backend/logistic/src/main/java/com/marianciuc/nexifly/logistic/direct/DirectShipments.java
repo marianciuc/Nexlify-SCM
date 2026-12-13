@@ -250,6 +250,16 @@ public class DirectShipments implements DirectDeliveryEvents {
         events.shipmentEvent("ShipmentCancelled", s, extra);
     }
 
+    /** {@code ShipmentUnplanned} for inventory: the trip of the DIRECT shipment was cancelled, it waits in the pool. */
+    @Override
+    public void returnedToPool(ShipmentEn s, UUID removedFromTripId) {
+        Map<String, Object> extra = new LinkedHashMap<>();
+        extra.put("previousStatus", ShipmentStatus.PLANNED.name());
+        extra.put("removedFromTripId", removedFromTripId);
+        extra.put("reason", "TRIP_CANCELLED");
+        events.shipmentEvent("ShipmentUnplanned", s, extra);
+    }
+
     private static LocalDate parseDate(String v, LocalDate fallback) {
         try {
             return v == null || v.isBlank() ? fallback : LocalDate.parse(v);
