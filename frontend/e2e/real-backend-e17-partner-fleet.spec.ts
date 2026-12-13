@@ -102,7 +102,7 @@ interface DocDraft {
 }
 interface PoolRow { number: string; orderNumber?: string; kind?: string }
 interface Audit { action: string; actorEmail: string | null; entityType: string }
-interface SavingsReport { runs: unknown[] }
+interface SavingsReport { runs: { planningRunId: string }[] }
 
 const created: string[] = [];
 const retired: { slug: string }[] = [];
@@ -665,7 +665,7 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     await expect(page.getByTestId('pod-photo-gallery').locator('img[data-pod-photo-id]').first()).toBeVisible(AFTER_RELOAD);
   });
 
-  test('E9 platform planner sees nothing of the partner; the savings report is unchanged', async ({ page, request }) => {
+  test('E9 platform planner sees nothing of the partner; the savings report holds no partner run', async ({ page, request }) => {
     failures5xx = failures5xx.concat(track5xx(page));
     expect(planned && direct && market, 'D ran').toBeTruthy();
     const planner = await session(request, PLANNER);
@@ -702,8 +702,14 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     const trips = await apiOk<Trip[]>(request, planner, 'GET', '/api/v1/logistics/trips');
     expect(trips.filter((t) => t.id.startsWith('TW-')), 'no partner trip in the platform list').toEqual([]);
 
+    // Other specs plan platform runs in parallel, so the count may grow; what must hold is that no partner run is in it.
     const after = await apiOk<SavingsReport>(request, planner, 'GET', `/api/v1/analytics/logistics/savings?${SAVINGS_RANGE}`);
-    expect(after.runs.length, 'savings report counts only platform runs: unchanged by the partner run').toBe(savingsRunsBefore);
+    expect(after.runs.length, 'savings report never shrinks').toBeGreaterThanOrEqual(savingsRunsBefore);
+    const manager = await session(request, MANAGER);
+    const partnerRuns = (await apiOk<PlanningRun[]>(request, manager, 'GET', '/api/v1/logistics/planning/runs')).map((r) => r.id);
+    expect(partnerRuns, 'the partner planned its own runs').toContain(planned!.runId);
+    const counted = after.runs.map((r) => r.planningRunId);
+    expect(counted.filter((id) => partnerRuns.includes(id)), 'savings report counts only platform runs').toEqual([]);
   });
 
   test('E10 a company without TRANSPORT: no menu entry, 402 on the fleet API', async ({ page, request }) => {
