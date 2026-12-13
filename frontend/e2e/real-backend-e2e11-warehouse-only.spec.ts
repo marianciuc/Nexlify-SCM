@@ -91,7 +91,8 @@ test.describe('E2E-11 warehouse-only company (WS-0)', () => {
     await page.getByLabel('Nowe hasło').fill(NEW_PASSWORD);
     await page.getByLabel('Powtórz hasło').fill(NEW_PASSWORD);
     await page.getByRole('button', { name: 'Ustaw hasło' }).click();
-    await expect(page).toHaveURL(/\/auth\/login/, { timeout: 30_000 });
+    // /auth/login hands over to Keycloak at once; under load the check may only see the Keycloak page
+    await expect(page).toHaveURL(/\/auth\/login|\/realms\/nexlify\/protocol\/openid-connect\/auth/, { timeout: 30_000 });
 
     await ssoLogin(page, EMAIL, NEW_PASSWORD);
   });
