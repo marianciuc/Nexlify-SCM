@@ -209,4 +209,24 @@ class SecuritySliceTest {
                         .header("Authorization", TestJwts.bearer(USER, CARRIER.toString(), "LOGISTICS_OPERATOR", "CARRY")))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void directShipmentIsNotDeclaredReadyOverRest() throws Exception {
+        // WS-6 §5.11: a DIRECT shipment is ready only when the sales order's WZ is issued (DirectDeliveryReady)
+        UUID direct = UUID.randomUUID();
+        ShipmentEn s = new ShipmentEn();
+        s.setId(direct);
+        s.setKind(Enums.ShipmentKind.DIRECT);
+        s.setSellerCompanyId(UUID.fromString(SELLER));
+        s.setCarrierCompanyId(UUID.fromString(SELLER));
+        s.setPoolDate(LocalDate.now());
+        s.setStatus(Enums.ShipmentStatus.AWAITING_READINESS);
+        when(shipments.findById(direct)).thenReturn(Optional.of(s));
+        mvc.perform(post("/api/v1/logistics/shipments/{id}/ready", direct)
+                        .header("Authorization", TestJwts.bearer(USER, SELLER, "COMPANY_ADMIN", "CARRY,SELL")))
+                .andExpect(status().isConflict())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code")
+                        .value("SHIPMENT_INVALID_TRANSITION"));
+        verify(shipmentService, never()).markReady(any());
+    }
 }

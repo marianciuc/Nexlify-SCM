@@ -6,6 +6,7 @@ import java.util.UUID;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.logistic.access.ShipmentAccess;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
+import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
 import com.marianciuc.nexifly.logistic.domain.repo.ShipmentRepository;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,11 @@ public class OrderShipments {
     public ShipmentEn markReady(CurrentUser user, UUID shipmentId) {
         ShipmentEn s = shipments.findById(shipmentId).filter(x -> mayMarkReady(user, x))
                 .orElseThrow(() -> LogisticsErrors.notFound("Shipment"));
+        if (s.getKind() == ShipmentKind.DIRECT) {
+            // WS-6 §5.11: ready only once the sales order is ISSUED (WZ), which inventory signals by DirectDeliveryReady
+            throw LogisticsErrors.conflict("SHIPMENT_INVALID_TRANSITION",
+                    s.getNumber() + ": a direct sale is ready when its WZ is issued");
+        }
         shipmentService.markReady(s);
         return s;
     }
@@ -41,7 +47,7 @@ public class OrderShipments {
     @Transactional
     public List<ShipmentEn> markOrderReady(CurrentUser user, UUID orderId, UUID warehouseId) {
         List<ShipmentEn> own = shipments.findByOrderIdOrderByCreatedAt(orderId).stream()
-                .filter(s -> mayMarkReady(user, s)).toList();
+                .filter(s -> s.getKind() != ShipmentKind.DIRECT && mayMarkReady(user, s)).toList();
         if (own.isEmpty()) {
             throw LogisticsErrors.notFound("Shipment");
         }

@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 407 distinct codes, 936 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
+**Totals:** 407 distinct codes, 937 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -347,7 +347,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `SEAL_REQUIRED` | 422 | `DockService.complete`, `DriverService.finishPickup` — ValidationException via LogisticsErrors.unprocessable | “Seal number required for {type.getPlanClass()}” |
 | `SELF_DELIVERY_NOT_READY` | 422 | `SelfDeliveryService.requireReady` — ValidationException | “Self delivery needs a depot, a vehicle and an active driver” |
 | `SHIPMENT_ALREADY_PICKED_UP` | 409 | `OperationsService.atRiskAction` — ConflictException via LogisticsErrors.conflict | “{s.getNumber()}” |
-| `SHIPMENT_INVALID_TRANSITION` | 409 | `ShipmentEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
+| `SHIPMENT_INVALID_TRANSITION` | 409 | `OrderShipments.markReady`, `ShipmentEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}”; “{s.getNumber()}: a direct sale is ready when its WZ is issued” |
 | `STOPS_OPEN` | 422 | `DriverService.finishTrip` — ValidationException via LogisticsErrors.unprocessable | “{json.write(Map.of(}stops{, open))}” |
 | `TOO_MANY_REQUESTS` | 429 | `DriverService.position` — DomainException | “Position rate limit” |
 | `TRIP_INVALID_TRANSITION` | 409 | `TripEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
