@@ -701,10 +701,11 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     failures5xx = failures5xx.concat(track5xx(page));
     const manager = await session(request, MANAGER);
     const entries = await apiOk<Audit[]>(request, manager, 'GET', '/api/v1/logistics/audit?limit=300');
-    for (const action of ['RUN_APPROVED', 'TRIP_ASSIGNED']) {
-      const hit = entries.find((e) => e.action === action && e.actorEmail === MANAGER);
-      expect(hit, `${action} by ${MANAGER} in the history`).toBeTruthy();
-    }
+    // an approved run is crewed by the planner already, so the manual assignment of kierowca1 is audited as a reassignment
+    const approved = entries.find((e) => e.action === 'RUN_APPROVED' && e.actorEmail === MANAGER);
+    expect(approved, `RUN_APPROVED by ${MANAGER} in the history`).toBeTruthy();
+    const assignment = entries.find((e) => ['TRIP_ASSIGNED', 'TRIP_REASSIGNED'].includes(e.action) && e.actorEmail === MANAGER);
+    expect(assignment, `TRIP_ASSIGNED / TRIP_REASSIGNED by ${MANAGER} in the history`).toBeTruthy();
     await ssoLogin(page, MANAGER);
     await gotoSettled(page, '/transport/history');
     await expect(page.getByRole('heading', { name: 'Historia zmian' }).first()).toBeVisible(AFTER_RELOAD);
