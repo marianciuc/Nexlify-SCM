@@ -558,6 +558,9 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     for (const [i, trip] of ours.entries()) {
       expect(trip.id, 'partner trip number').toMatch(/^TW-/);
       const who = crew[i] ?? crew[0]!;
+      // approval already crews the trip, and an assignment that changes nothing is not audited: hand it to the other driver
+      // first so that the history holds a real change by transport@megatrade.pl
+      if (i === 0 && crew[1]) await apiOk(request, manager, 'POST', `/api/v1/logistics/trips/${encodeURIComponent(trip.id)}/assignment`, { runId, driver: crew[1].id, plate: trip.plate });
       await apiOk(request, manager, 'POST', `/api/v1/logistics/trips/${encodeURIComponent(trip.id)}/assignment`, { runId, driver: who.id, plate: trip.plate });
       assigned.push({ trip, driverEmail: who.email });
     }
