@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
-import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 import { tripDriverLabel } from '@/components/domain/orders/delivery-carrier';
+import { initTestI18n } from '@/components/status/__tests__/test-i18n';
 
 import { ChangeDiff, formatAuditValue } from './ChangeDiff';
 
