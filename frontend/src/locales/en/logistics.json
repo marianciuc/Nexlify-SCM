@@ -312,7 +312,8 @@
         "status": "Status: {{value}}",
         "date": "Date: {{value}}",
         "depot": "Depot: {{value}}"
-      }
+      },
+      "subtitlePartner": "All trips of your fleet"
     },
     "kurs": {
       "back": "Routes",
@@ -485,7 +486,8 @@
       "collapse": "Hide HUs",
       "showAtRisk": "At-risk shipments",
       "empty": "The pool is empty",
-      "emptyFiltered": "No shipments match the filters"
+      "emptyFiltered": "No shipments match the filters",
+      "subtitlePartner": "Shipments ready for planning · you start planning manually"
     },
     "live": {
       "title": "Live map",
@@ -579,7 +581,8 @@
       "typeRequired": "Choose the vehicle type",
       "depotRequired": "Choose a depot",
       "plateTaken": "Vehicle {{plate}} is already in the fleet",
-      "plateTakenBody": "Check the number or edit the existing vehicle."
+      "plateTakenBody": "Check the number or edit the existing vehicle.",
+      "descriptionPartner": "New vehicle"
     },
     "vehicleTypes": {
       "back": "Fleet",
@@ -618,7 +621,7 @@
     },
     "driverList": {
       "title": "Drivers",
-      "subtitle": "Accounts with the DRIVER role — sign-in in the mobile app",
+      "subtitle": "Accounts with the Driver role — sign-in in the mobile app",
       "add": "Add driver",
       "label": "Drivers",
       "col": {
@@ -877,6 +880,17 @@
             "description": "Check the value ranges and save again."
           }
         }
+      },
+      "subtitlePartner": "The planning rules of your fleet are fixed; crew rates can be changed here",
+      "partner": {
+        "title": "Planning rules of your fleet",
+        "description": "You start planning manually from the Route planning screen. The platform optimizer parameters do not apply to your fleet.",
+        "mode": "Starting runs",
+        "modeValue": "manual only",
+        "pool": "Pool size",
+        "poolValue": "up to {{n}} shipments",
+        "rate": "Frequency",
+        "rateValue": "one run per {{n}} min"
       }
     },
     "podPhotos": {

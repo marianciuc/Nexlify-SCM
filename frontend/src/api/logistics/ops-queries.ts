@@ -62,7 +62,7 @@ import type {
 } from './ops-types';
 import { poolFixtures, tripFixtures } from './planning-fixtures';
 import type { Trip } from './planning-types';
-import { carrierScopeKey } from './scope';
+import { carrierScopeKey, useCarrierScope } from './scope';
 
 const opsKeys = {
   all: (tenant: string | undefined) => ['logisticsOps', tenant] as const,
@@ -763,11 +763,16 @@ export function useTransportDocumentsQuery(tripId: string) {
 
 // ------------------------------------------------------------------------------------------- settings
 
-/** SCR-418 (read only; changes need a configuration deployment). */
+/**
+ * SCR-418 (read only; changes need a configuration deployment). Platform only: the answer carries the platform
+ * tariff margin and the backend refuses a partner with 403, so the query waits for the scope and stays off for a partner.
+ */
 export function usePlanningSettingsQuery() {
   const tenant = useTenantId();
+  const scope = useCarrierScope();
   return useQuery<PlanningSettings>({
     queryKey: opsKeys.settings(tenant),
+    enabled: scope.data?.kind === 'PLATFORM',
     queryFn: () =>
       !fixturesEnabled()
         ? http<PlanningSettings>(`${LOGISTICS}/planning/settings`)

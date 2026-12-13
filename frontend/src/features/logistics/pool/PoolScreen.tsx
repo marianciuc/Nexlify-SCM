@@ -258,7 +258,9 @@ export function PoolScreen() {
     <ListPage
       header={{
         title: t('logistics.pool.title'),
-        subtitle: t('logistics.pool.subtitle', { time: runTime, countdown: fmt.duration(minutesUntil(runTime)) }),
+        subtitle: partner
+          ? t('logistics.pool.subtitlePartner')
+          : t('logistics.pool.subtitle', { time: runTime, countdown: fmt.duration(minutesUntil(runTime)) }),
         actions: (
           <>
             {blocked && blockedUntil ? (
