@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
 import {
-  PLANNING_DEPOTS,
   PLANNING_TIME_LIMITS,
+  useDepotsQuery,
   usePlanningFleetQuery,
   usePlanningParamsQuery,
   useSavePlanningParamsMutation,
@@ -17,12 +17,14 @@ import { SwitchField } from '@/components/forms/SwitchField';
 import { FormDialog } from '@/components/overlays';
 import { Form } from '@/components/ui/form';
 
+import { depotOptions, depotValue } from './depot-options';
+
 const TYPES: PlanVehicleType[] = ['SEMI', 'TRUCK', 'VAN'];
 
 const schema = z
   .object({
     timeLimit: z.string(),
-    depot: z.string(),
+    depot: z.string().min(1),
     SEMI: z.boolean(),
     TRUCK: z.boolean(),
     VAN: z.boolean(),
@@ -54,6 +56,8 @@ export function RunParamsDialog({
   const { t } = useTranslation();
   const params = usePlanningParamsQuery();
   const fleet = usePlanningFleetQuery(date);
+  // The caller's own depots (scoped by the backend): a partner never sees nor picks a platform depot.
+  const depots = useDepotsQuery();
   const save = useSavePlanningParamsMutation();
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -61,7 +65,7 @@ export function RunParamsDialog({
     resolver: zodResolver(schema),
     defaultValues: {
       timeLimit: '60',
-      depot: PLANNING_DEPOTS[0]!.id,
+      depot: '',
       SEMI: true,
       TRUCK: true,
       VAN: true,
@@ -70,17 +74,17 @@ export function RunParamsDialog({
   });
 
   React.useEffect(() => {
-    if (!open || !params.data) return;
+    if (!open || !params.data || !depots.data) return;
     const p = params.data;
     form.reset({
       timeLimit: String(p.timeLimitS),
-      depot: p.depot,
+      depot: depotValue(depots.data, p.depot),
       SEMI: p.vehicleTypes.includes('SEMI'),
       TRUCK: p.vehicleTypes.includes('TRUCK'),
       VAN: p.vehicleTypes.includes('VAN'),
       includeBackhauls: p.includeBackhauls,
     });
-  }, [open, params.data, form]);
+  }, [open, params.data, depots.data, form]);
 
   const available = (type: PlanVehicleType) =>
     fleet.data?.vehicles.filter(v => v.type === type && !v.busyTripId).length ?? 0;
@@ -126,7 +130,7 @@ export function RunParamsDialog({
             control={form.control}
             name='depot'
             label={t('logistics.params.depot')}
-            options={PLANNING_DEPOTS.map(d => ({ value: d.id, label: d.label }))}
+            options={depotOptions(depots.data ?? [], params.data?.depot)}
           />
         </div>
         <fieldset className='grid gap-3'>

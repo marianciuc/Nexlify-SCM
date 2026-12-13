@@ -30,13 +30,6 @@ export const DEFAULT_PLANNING_PARAMS: PlanningParams = {
   includeBackhauls: true,
 };
 
-export const PLANNING_DEPOTS = [
-  { id: 'SZC1+WAW1+POZ1', label: 'SZC1 · Szczecin + WAW1 · Warszawa + POZ1 · Poznań' },
-  { id: 'SZC1', label: 'SZC1 · Szczecin' },
-  { id: 'WAW1', label: 'WAW1 · Warszawa' },
-  { id: 'POZ1', label: 'POZ1 · Poznań' },
-];
-
 export const PLANNING_TIME_LIMITS = [10, 30, 60, 120];
 
 export const VEHICLE_CAPACITY: Record<
