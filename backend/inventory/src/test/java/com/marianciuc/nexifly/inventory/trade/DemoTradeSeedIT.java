@@ -62,4 +62,15 @@ class DemoTradeSeedIT extends IntegrationTestBase {
         assertThat(jdbc.queryForObject("SELECT advance_gross FROM sales_orders WHERE id = ?::uuid", BigDecimal.class,
                 ORDER)).isEqualByComparingTo("1000.00");
     }
+
+    @Test
+    void partnerSeedNumberIsCoveredByTheCounter() {
+        // V918 inserted ZS/2026/12/0001 of Mega-Trade directly; V919 moves the counter so the next ZS is not a duplicate
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM sales_orders WHERE company_id = '00000000-0000-0000-0000-000000000030'
+                  AND number = 'ZS/2026/12/0001'""", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT last_value FROM document_counters WHERE company_id = '00000000-0000-0000-0000-000000000030'
+                  AND prefix = 'ZS' AND period = '2026/12'""", Integer.class)).isGreaterThanOrEqualTo(1);
+    }
 }
