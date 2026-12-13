@@ -96,9 +96,8 @@ CREATE TABLE fleet_audit
     entity_type        VARCHAR(16)  NOT NULL,
     entity_id          VARCHAR(64),
     entity_label       VARCHAR(128),
-    -- JSON, not JSONB: the history lists the changed fields in the order of the DTO (JSONB re-sorts keys); nothing queries inside.
-    before             JSON,
-    after              JSON
+    before             JSONB,
+    after              JSONB
 );
 CREATE INDEX ix_fleet_audit_carrier_at ON fleet_audit (carrier_company_id, at DESC);
 CREATE INDEX ix_fleet_audit_entity ON fleet_audit (carrier_company_id, entity_type, entity_id);
