@@ -9,6 +9,7 @@ import type { OrderInvoiceRef, PurchaseOrder, PurchaseOrderLine } from '@/api/or
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { NumberCell, StatusCell, TextCell } from '@/components/data/DataTableCells';
+import { tripDriverLabel } from '@/components/domain/orders/delivery-carrier';
 import { OrderTimeline, orderTimelineSteps } from '@/components/domain/orders/OrderTimeline';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { KeyValueList } from '@/components/layout/KeyValueList';
@@ -118,7 +119,7 @@ export function OrderDeliveryTab({ order, onTrack, onPod }: { order: PurchaseOrd
       <KeyValueList
         items={[
           { id: 'shipment', label: t('buyer.order.shipment'), value: order.shipment.number, mono: true },
-          { id: 'trip', label: t('buyer.order.trip'), value: `${order.shipment.trip} · ${order.shipment.driver}` },
+          { id: 'trip', label: t('buyer.order.trip'), value: tripDriverLabel(order.shipment.trip, order.shipment.driver) },
           { id: 'window', label: t('buyer.order.window'), value: orderWindowLabel(order) },
           { id: 'address', label: t('buyer.order.address'), value: `${order.location.name}, ${order.location.address}, ${order.location.city}` },
           ...(order.shipment.deliveredAt

@@ -14,3 +14,8 @@ export function deliveryCarrierLabel(t: Translate, delivery: OrderDelivery | nul
     ? t('common.deliveryCarrier.seller', { name: delivery.carrierName })
     : t('common.deliveryCarrier.sellerAnonymous');
 }
+
+/** "TW-0015 · Jan Kowalski": the trip and its driver; the separator is dropped while either part is empty. */
+export function tripDriverLabel(trip: string | null | undefined, driver: string | null | undefined): string {
+  return [trip, driver].filter(part => part && part.trim()).join(' · ');
+}

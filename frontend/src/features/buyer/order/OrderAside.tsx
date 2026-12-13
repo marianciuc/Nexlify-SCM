@@ -2,7 +2,7 @@ import { FileText, Map as MapIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { PurchaseOrder } from '@/api/orders/purchase-types';
-import { deliveryCarrierLabel } from '@/components/domain/orders/delivery-carrier';
+import { deliveryCarrierLabel, tripDriverLabel } from '@/components/domain/orders/delivery-carrier';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { Button } from '@/components/ui/button';
@@ -49,7 +49,7 @@ export function OrderAside({ order, onTrack, onTransportDoc }: OrderAsideProps) 
               ...(order.shipment
                 ? [
                     { id: 'shipment', label: t('buyer.order.shipment'), value: order.shipment.number, mono: true },
-                    { id: 'trip', label: t('buyer.order.trip'), value: `${order.shipment.trip} · ${order.shipment.driver}` },
+                    { id: 'trip', label: t('buyer.order.trip'), value: tripDriverLabel(order.shipment.trip, order.shipment.driver) },
                     ...(order.shipment.deliveredAt
                       ? [
                           { id: 'delivered', label: t('buyer.order.deliveredAt'), value: formatDateTime(order.shipment.deliveredAt) },
