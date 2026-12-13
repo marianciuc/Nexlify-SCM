@@ -380,6 +380,21 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
     }
 
     @Test
+    @DisplayName("foreignDepotInPlanningParamsIs422")
+    void foreignDepotInPlanningParamsIs422() throws Exception {
+        String body = "{\"timeLimitS\":5,\"depot\":\"%s\",\"vehicleTypes\":[\"VAN\"],\"includeBackhauls\":true}";
+        Answer foreign = call(partner, HttpMethod.PUT, "/api/v1/logistics/planning/params",
+                body.formatted(platform.keys().get("depot")));
+        assertThat(foreign.status()).isEqualTo(422);
+        assertThat(foreign.body()).contains("DEPOT_UNKNOWN");
+        Answer mixed = call(partner, HttpMethod.PUT, "/api/v1/logistics/planning/params",
+                body.formatted(partner.keys().get("depot") + "+" + platform.keys().get("depot")));
+        assertThat(mixed.status()).isEqualTo(422);
+        assertThat(call(partner, HttpMethod.PUT, "/api/v1/logistics/planning/params",
+                body.formatted(partner.keys().get("depot"))).status()).isEqualTo(200);
+    }
+
+    @Test
     @DisplayName("foreignEmailIsNotTaken")
     void foreignEmailIsNotTaken() throws Exception {
         String body = "{\"name\":\"Jan\",\"phone\":\"600\",\"email\":\"drv-%s@nexlify.test\"}";

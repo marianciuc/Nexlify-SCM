@@ -289,6 +289,7 @@ public class PlanningRunService {
         if (classes.isEmpty()) {
             throw LogisticsErrors.unprocessable("VEHICLE_TYPES_REQUIRED", "Select at least one vehicle class");
         }
+        requireOwnDepots(scope, input.depot());
         PlanningParamsEn stored = paramsRepo.findById(scope.carrierId()).orElse(null);
         PlanningDtos.PlanningParams was = stored != null ? toDto(stored) : scope.isPlatform()
                 ? new PlanningDtos.PlanningParams(props.planning().timeLimitS(), "SZC1+WAW1+POZ1+GDA1",
@@ -676,5 +677,22 @@ public class PlanningRunService {
 
     public LocalTime runTime() {
         return LocalTime.parse(props.planning().runTime());
+    }
+
+    /**
+     * Every code of {@code depot} ("SZC1" or "SZC1+WAW1") must be a depot of the caller's carrier: a foreign or unknown
+     * one would leave the worker without a single vehicle (422 DEPOT_UNKNOWN).
+     */
+    private void requireOwnDepots(CarrierScope scope, String depot) {
+        if (depot == null || depot.isBlank()) {
+            throw LogisticsErrors.unprocessable("DEPOT_UNKNOWN", "Select a depot");
+        }
+        java.util.Set<String> own = new java.util.HashSet<>();
+        depots.findByCarrierCompanyIdOrderByCode(scope.carrierId()).forEach(d -> own.add(d.getCode()));
+        for (String code : depot.split("\\+")) {
+            if (!own.contains(code.trim())) {
+                throw LogisticsErrors.unprocessable("DEPOT_UNKNOWN", code.trim());
+            }
+        }
     }
 }

@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 407 distinct codes, 934 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
+**Totals:** 407 distinct codes, 936 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -312,7 +312,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `CONSTRAINT_VIOLATION` | 422 | `LogisticsProblemAdvice.constraint` — ProblemDetail | “{json.write(ex.getViolation())}” |
 | `CREW_RATES_INVALID` | 422 | `CrewRatesService.update` — ValidationException via LogisticsErrors.unprocessable | “{e.getMessage()}” |
 | `DEPOT_CODE_TAKEN` | 409 | `FleetService.saveDepot` — ConflictException via LogisticsErrors.conflict | “{code}” |
-| `DEPOT_UNKNOWN` | 422 | `FleetService.save`, `FleetService.updateDriverCard`, `PlanningRunService.partnerDefaults` — ValidationException via LogisticsErrors.unprocessable | “{input.depot()}”; “{depot}”; “Add a depot first” |
+| `DEPOT_UNKNOWN` | 422 | `FleetService.save`, `FleetService.updateDriverCard`, `PlanningRunService.partnerDefaults`, `PlanningRunService.requireOwnDepots` — ValidationException via LogisticsErrors.unprocessable | “{input.depot()}”; “{depot}”; “Add a depot first”; “Select a depot” … |
 | `DOCK_SLOT_INFEASIBLE` | 422 | `DockService.changeRequest` — ValidationException via LogisticsErrors.unprocessable | “Window not feasible for the trip; proposal {TimeSupport.hhmm(proposal)}–{TimeSupport.hhmm(proposal.plus(length))}” |
 | `DOCK_SLOT_LOCKED` | 409 | `DockService.changeRequest`, `DockService.confirm` — ConflictException via LogisticsErrors.conflict | “The plan for {slot.getSlotDate()} has been approved”; “Slot already in progress” |
 | `DRIVER_CATEGORY_UNKNOWN` | 422 | `FleetService.updateDriverCard` — ValidationException via LogisticsErrors.unprocessable | “{c}” |

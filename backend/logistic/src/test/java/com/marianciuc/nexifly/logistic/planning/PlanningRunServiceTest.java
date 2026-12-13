@@ -21,6 +21,7 @@ import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
+import com.marianciuc.nexifly.logistic.domain.DepotEn;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentStatus;
@@ -38,6 +39,7 @@ import com.marianciuc.nexifly.logistic.domain.TripEn;
 import com.marianciuc.nexifly.logistic.domain.TripStopEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleEn;
 import com.marianciuc.nexifly.logistic.domain.VehicleTypeEn;
+import com.marianciuc.nexifly.logistic.domain.repo.DepotRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.DriverRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.PlanningParamsRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.PlanningRunRepository;
@@ -95,6 +97,7 @@ class PlanningRunServiceTest {
     private final VehicleRepository vehicles = mock(VehicleRepository.class);
     private final VehicleTypeRepository types = mock(VehicleTypeRepository.class);
     private final DriverRepository drivers = mock(DriverRepository.class);
+    private final DepotRepository depots = mock(DepotRepository.class);
     private final PlanningRunWorker worker = mock(PlanningRunWorker.class);
     private final TripEditing editing = mock(TripEditing.class);
     private final DockService docks = mock(DockService.class);
@@ -116,6 +119,7 @@ class PlanningRunServiceTest {
         PlanningRunService created = new PlanningRunService(runs, paramsRepo, shipments, trips, stops, vehicles, types,
                 drivers, worker, views, editing, docks, documents, events, props, executor, jdbc, json, clock);
         created.setAudit(mock(FleetAudit.class));
+        created.setDepots(depots);
         created.setTransactions(org.springframework.transaction.support.TransactionOperations.withoutTransaction());
         return created;
     }
@@ -321,8 +325,33 @@ class PlanningRunServiceTest {
         }
 
         @Test
+        @DisplayName("saveParams: every depot code must be one of the carrier's depots → else 422 DEPOT_UNKNOWN")
+        void saveParamsRejectsForeignDepots() {
+            when(depots.findByCarrierCompanyIdOrderByCode(CARRIER)).thenReturn(List.of(depot("SZC1"), depot("WAW1")));
+
+            assertThatThrownBy(() -> service.saveParams(SCOPE, new PlanningDtos.PlanningParams(25, "KRK",
+                    List.of("VAN"), true))).satisfies(e -> assertThat(code(e)).isEqualTo("DEPOT_UNKNOWN"));
+            assertThatThrownBy(() -> service.saveParams(SCOPE, new PlanningDtos.PlanningParams(25, "SZC1+KRK",
+                    List.of("VAN"), true))).satisfies(e -> assertThat(code(e)).isEqualTo("DEPOT_UNKNOWN"));
+            assertThatThrownBy(() -> service.saveParams(SCOPE, new PlanningDtos.PlanningParams(25, null,
+                    List.of("VAN"), true))).satisfies(e -> assertThat(code(e)).isEqualTo("DEPOT_UNKNOWN"));
+            verify(paramsRepo, never()).save(any());
+
+            assertThat(service.saveParams(SCOPE, new PlanningDtos.PlanningParams(25, "SZC1+WAW1", List.of("VAN"), true))
+                    .depot()).isEqualTo("SZC1+WAW1");
+        }
+
+        private DepotEn depot(String code) {
+            DepotEn d = new DepotEn();
+            d.setCarrierCompanyId(CARRIER);
+            d.setCode(code);
+            return d;
+        }
+
+        @Test
         @DisplayName("saveParams keeps only known vehicle classes; none → 422 VEHICLE_TYPES_REQUIRED")
         void saveParams() {
+            when(depots.findByCarrierCompanyIdOrderByCode(CARRIER)).thenReturn(List.of(depot("SZC1")));
             PlanningDtos.PlanningParams saved = service.saveParams(SCOPE, new PlanningDtos.PlanningParams(25, "SZC1",
                     List.of("VAN", "BUS", "SEMI"), true));
 
