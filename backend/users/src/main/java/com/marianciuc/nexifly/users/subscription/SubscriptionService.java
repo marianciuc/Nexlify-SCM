@@ -55,6 +55,7 @@ public class SubscriptionService {
     private AppUserRepository users;
     private InventoryUsageClient inventory;
     private TransportUsageClient transport;
+    private SellerDeliveryClient sellerDeliveries;
     private TransactionTemplate tx;
     @PersistenceContext
     private EntityManager em;
@@ -88,6 +89,11 @@ public class SubscriptionService {
     @Autowired
     void setTransport(TransportUsageClient transport) {
         this.transport = transport;
+    }
+
+    @Autowired
+    void setSellerDeliveries(SellerDeliveryClient sellerDeliveries) {
+        this.sellerDeliveries = sellerDeliveries;
     }
 
     /** Entitlements of the company; no subscription row → {@link Entitlements#startDefaults()}. */
@@ -147,16 +153,22 @@ public class SubscriptionService {
         Integer knownWarehouses = warehouses;
         // switching TRANSPORT off: the open work is read from logistic BEFORE the lock too; logistic down -> 503
         TransportUsageClient.TransportUsage usage = null;
+        Long sellerOrders = null;
         if (!platformOverride && modules != null && !modules.contains(PlanModule.TRANSPORT)
                 && currentLimits(companyId).has(PlanModule.TRANSPORT)) {
             usage = transport.usage(companyId);
+            // accepted seller-carried orders have no shipment in logistic before payment: orders knows them (orders down -> 503)
+            sellerOrders = sellerDeliveries.openSellerDeliveries(companyId);
         }
         TransportUsageClient.TransportUsage knownUsage = usage;
-        return tx.execute(status -> doChange(companyId, plan, modules, platformOverride, knownWarehouses, knownUsage));
+        Long knownSellerOrders = sellerOrders;
+        return tx.execute(status -> doChange(companyId, plan, modules, platformOverride, knownWarehouses, knownUsage,
+                knownSellerOrders));
     }
 
     private CompanySubscription doChange(UUID companyId, Plan plan, Set<PlanModule> modules, boolean platformOverride,
-                                         Integer warehouses, TransportUsageClient.TransportUsage transportUsage) {
+                                         Integer warehouses, TransportUsageClient.TransportUsage transportUsage,
+                                         Long sellerOrders) {
         CompanySubscription s = lock(companyId);
         Set<PlanModule> target = modules != null ? modules : s == null ? Set.of() : modulesOf(s);
         if (s != null && s.getPlan() == plan && s.getModules().equals(codes(target))) {
@@ -165,7 +177,7 @@ public class SubscriptionService {
         if (!platformOverride) {
             Entitlements current = s == null ? Entitlements.startDefaults() : entitlements(s);
             requireDowngradeAllowed(companyId, plan, current, warehouses);
-            requireTransportSwitchOffAllowed(companyId, current, target, transportUsage);
+            requireTransportSwitchOffAllowed(companyId, current, target, transportUsage, sellerOrders);
         }
         CompanySubscriptionHistory h = new CompanySubscriptionHistory();
         h.setId(UUID.randomUUID());
@@ -325,23 +337,27 @@ public class SubscriptionService {
     }
 
     /**
-     * TRANSPORT going from on to off while the company has open trips (APPROVED, IN_PROGRESS) or planned shipments →
-     * 409 PLAN_DOWNGRADE_BLOCKED (module TRANSPORT, openTrips, openShipments). {@code usage} was read before the lock
-     * (null = not read: a concurrent change made the switch-off appear only now).
+     * TRANSPORT going from on to off while the company has open trips (APPROVED, IN_PROGRESS), planned shipments or
+     * accepted seller-carried orders not yet delivered (billed as carried by the seller, no shipment before payment) →
+     * 409 PLAN_DOWNGRADE_BLOCKED (module TRANSPORT, openTrips, openShipments, openSellerOrders). {@code usage} and
+     * {@code sellerOrders} were read before the lock (null = not read: a concurrent change made the switch-off appear
+     * only now).
      */
     private void requireTransportSwitchOffAllowed(UUID companyId, Entitlements current, Set<PlanModule> target,
-                                                  TransportUsageClient.TransportUsage usage) {
+                                                  TransportUsageClient.TransportUsage usage, Long sellerOrders) {
         if (!current.has(PlanModule.TRANSPORT) || target.contains(PlanModule.TRANSPORT)) {
             return;
         }
         TransportUsageClient.TransportUsage u = usage != null ? usage : transport.usage(companyId);
-        if (u.openTrips() + u.openShipments() > 0) {
+        long orders = sellerOrders != null ? sellerOrders : sellerDeliveries.openSellerDeliveries(companyId);
+        if (u.openTrips() + u.openShipments() + orders > 0) {
             throw new ConflictException(PlanErrors.PLAN_DOWNGRADE_BLOCKED,
-                    "TRANSPORT cannot be switched off: " + u.openTrips() + " open trips and " + u.openShipments()
-                            + " planned shipments")
+                    "TRANSPORT cannot be switched off: " + u.openTrips() + " open trips, " + u.openShipments()
+                            + " planned shipments and " + orders + " accepted orders delivered by the company")
                     .withProperty("module", PlanModule.TRANSPORT.name())
                     .withProperty("openTrips", u.openTrips())
-                    .withProperty("openShipments", u.openShipments());
+                    .withProperty("openShipments", u.openShipments())
+                    .withProperty("openSellerOrders", orders);
         }
     }
 

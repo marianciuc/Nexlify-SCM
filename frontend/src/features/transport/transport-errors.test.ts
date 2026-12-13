@@ -34,6 +34,14 @@ describe('transportErrorCopy', () => {
     expect(copy.description).toContain('(3)');
   });
 
+  it('downgradeBlockedNamesTheAcceptedSellerCarriedOrders', () => {
+    const copy = transportErrorCopy(
+      i18n.t,
+      err('PLAN_DOWNGRADE_BLOCKED', { module: 'TRANSPORT', openTrips: 0, openShipments: 0, openSellerOrders: 4 }),
+    );
+    expect(copy.description).toContain('(4)');
+  });
+
   it('unknownCodeNeverRaw', () => {
     const copy = transportErrorCopy(i18n.t, err('SOMETHING_NEW', {}, 500));
     expect(copy.title + copy.description).not.toContain('SOMETHING_NEW');

@@ -33,6 +33,7 @@ function params(error: unknown): Record<string, unknown> {
     time: at ? formatTime(at) : '',
     openTrips: number('openTrips'),
     openShipments: number('openShipments'),
+    openSellerOrders: number('openSellerOrders'),
   };
 }
 

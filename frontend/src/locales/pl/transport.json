@@ -145,7 +145,7 @@
       },
       "PLAN_DOWNGRADE_BLOCKED": {
         "title": "Nie można wyłączyć modułu Transport",
-        "description": "Masz niezakończone kursy ({{openTrips}}) i zaplanowane przesyłki ({{openShipments}}). Dokończ lub anuluj je, a potem wyłącz moduł."
+        "description": "Masz niezakończone kursy ({{openTrips}}), zaplanowane przesyłki ({{openShipments}}) i przyjęte zamówienia z dostawą własną, jeszcze niedostarczone ({{openSellerOrders}}). Dokończ lub anuluj je, a potem wyłącz moduł."
       },
       "DELIVERY_ADDRESS_REQUIRED": {
         "title": "Uzupełnij adres dostawy",

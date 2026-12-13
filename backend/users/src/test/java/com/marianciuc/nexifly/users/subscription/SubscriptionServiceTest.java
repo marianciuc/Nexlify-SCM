@@ -62,6 +62,7 @@ class SubscriptionServiceTest {
         service.setUsers(users);
         service.setInventory(inventory);
         service.setTransport(mock(TransportUsageClient.class));
+        service.setSellerDeliveries(mock(SellerDeliveryClient.class));
     }
 
     private static CompanySubscription subscription(Plan plan, long version, PlanModule... modules) {

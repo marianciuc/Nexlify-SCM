@@ -54,6 +54,8 @@ nexlify:
     # BL-54: KYB registry checks through the integration ACL (ADR-030, note 37 §4), system identity.
     inventory-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
     logistic-url: ${LOGISTIC_SERVICE_URL:http://localhost:8084}
+    # WS-6: the TRANSPORT switch-off guard also counts accepted seller-carried orders (no shipment before payment)
+    orders-url: ${ORDERS_SERVICE_URL:http://localhost:8082}
     kyb:
       integration-url: ${INTEGRATION_SERVICE_URL:http://localhost:8089}
       redispatch-after: 5m

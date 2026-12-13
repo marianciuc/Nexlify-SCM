@@ -50,6 +50,8 @@ class TransportModuleIT {
     SubscriptionService subscriptions;
     @MockitoBean
     TransportUsageClient transport;
+    @MockitoBean
+    SellerDeliveryClient sellerDeliveries;
 
     private Company withTransport() throws Exception {
         Company c = PlanTestCompanies.register(mvc, users);
@@ -120,6 +122,30 @@ class TransportModuleIT {
 
         change(c, "{\"plan\":\"START\",\"modules\":[]}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.modules.length()").value(0));
+    }
+
+    @Test
+    void switchOffWithAcceptedSellerCarriedOrdersIs409() throws Exception {
+        // WS-6 I3: orders billed as seller-carried have no shipment before payment; the module must stay on for them
+        Company c = withTransport();
+        when(transport.usage(c.id())).thenReturn(new TransportUsage(2, 0, 0));
+        when(sellerDeliveries.openSellerDeliveries(c.id())).thenReturn(2L);
+
+        change(c, "{\"plan\":\"START\",\"modules\":[]}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PLAN_DOWNGRADE_BLOCKED"))
+                .andExpect(jsonPath("$.module").value("TRANSPORT"))
+                .andExpect(jsonPath("$.openSellerOrders").value(2));
+    }
+
+    @Test
+    void ordersDownBlocksSwitchOffWith503() throws Exception {
+        Company c = withTransport();
+        when(transport.usage(c.id())).thenReturn(new TransportUsage(2, 0, 0));
+        when(sellerDeliveries.openSellerDeliveries(any(UUID.class))).thenThrow(
+                new DomainException("DEPENDENCY_UNAVAILABLE", HttpStatus.SERVICE_UNAVAILABLE, "orders is unavailable"));
+
+        change(c, "{\"plan\":\"START\",\"modules\":[]}").andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("DEPENDENCY_UNAVAILABLE"));
     }
 
     @Test

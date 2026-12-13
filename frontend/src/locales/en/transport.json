@@ -145,7 +145,7 @@
       },
       "PLAN_DOWNGRADE_BLOCKED": {
         "title": "The Transport module cannot be switched off",
-        "description": "There are unfinished trips ({{openTrips}}) and planned shipments ({{openShipments}}). Finish or cancel them, then switch the module off."
+        "description": "There are unfinished trips ({{openTrips}}), planned shipments ({{openShipments}}) and accepted orders you deliver yourself that are not delivered yet ({{openSellerOrders}}). Finish or cancel them, then switch the module off."
       },
       "DELIVERY_ADDRESS_REQUIRED": {
         "title": "Complete the delivery address",
