@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
 /**
@@ -67,8 +68,14 @@ public class KeycloakSync {
         Map<String, Object> rep = representation(user, company, market, transport);
         String id = admin.findUserIdByEmail(user.getEmail()).orElse(null);
         if (id == null) {
-            id = admin.createUser(rep);
-            log.info("Keycloak sync: created {} ({})", user.getEmail(), user.getId());
+            try {
+                id = admin.createUser(rep);
+                log.info("Keycloak sync: created {} ({})", user.getEmail(), user.getId());
+            } catch (HttpClientErrorException.Conflict e) {
+                // the invitation event and the activation sync a new user at the same time: the other one created it
+                id = admin.findUserIdByEmail(user.getEmail()).orElseThrow(() -> e);
+                admin.updateUser(id, rep);
+            }
         } else {
             admin.updateUser(id, rep);
         }
