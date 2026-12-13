@@ -102,8 +102,8 @@ public class OperationsService {
 
     @Transactional(readOnly = true)
     public List<OpsDtos.PoolListShipment> poolList(CarrierScope scope) {
-        return shipments.findByCarrierCompanyIdAndKindAndStatusInOrderByPoolDateAscNumberAsc(scope.carrierId(),
-                        ShipmentKind.ORDER, POOL).stream()
+        return shipments.findByCarrierCompanyIdAndKindInAndStatusInOrderByPoolDateAscNumberAsc(scope.carrierId(),
+                        EnumSet.of(ShipmentKind.ORDER, ShipmentKind.DIRECT), POOL).stream()
                 .map(s -> new OpsDtos.PoolListShipment(s.getId().toString(), s.getNumber(), s.getSenderName(),
                         s.getReceiverName(), s.getPoolDate().toString(), s.getWindowFrom().toString(),
                         s.getWindowTo().toString(), s.getHuCount(), s.getWeightKg(), s.getStatus().name(),

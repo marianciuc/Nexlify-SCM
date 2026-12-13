@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -190,8 +191,8 @@ class OperationsServiceTest {
         hu.setSscc("359012340000000017");
         hu.setKind(HuKind.EUR);
         hu.setWeightKg(320);
-        when(shipmentRepo.findByCarrierCompanyIdAndKindAndStatusInOrderByPoolDateAscNumberAsc(eq(CARRIER),
-                eq(ShipmentKind.ORDER), any())).thenReturn(List.of(s));
+        when(shipmentRepo.findByCarrierCompanyIdAndKindInAndStatusInOrderByPoolDateAscNumberAsc(eq(CARRIER),
+                eq(EnumSet.of(ShipmentKind.ORDER, ShipmentKind.DIRECT)), any())).thenReturn(List.of(s));
         when(units.findByShipmentIdOrderBySeq(s.getId())).thenReturn(List.of(hu));
 
         List<OpsDtos.PoolListShipment> pool = service.poolList(SCOPE);
@@ -203,6 +204,7 @@ class OperationsServiceTest {
         assertThat(p.status()).isEqualTo("READY_FOR_PLANNING");
         assertThat(p.risk()).isEqualTo("MEDIUM");
         assertThat(p.units()).containsExactly(new OpsDtos.PoolHandlingUnit("359012340000000017", hu.kindLabel(), 320));
+        assertThat(p.kind()).isEqualTo("ORDER");
     }
 
     @Test

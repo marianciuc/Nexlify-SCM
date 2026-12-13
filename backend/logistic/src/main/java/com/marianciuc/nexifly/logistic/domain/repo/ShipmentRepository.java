@@ -15,8 +15,8 @@ public interface ShipmentRepository extends JpaRepository<ShipmentEn, UUID> {
     List<ShipmentEn> findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(UUID carrier, ShipmentStatus status,
                                                                             LocalDate poolDate);
 
-    List<ShipmentEn> findByCarrierCompanyIdAndKindAndStatusInOrderByPoolDateAscNumberAsc(
-            UUID carrier, ShipmentKind kind, Collection<ShipmentStatus> statuses);
+    List<ShipmentEn> findByCarrierCompanyIdAndKindInAndStatusInOrderByPoolDateAscNumberAsc(
+            UUID carrier, Collection<ShipmentKind> kinds, Collection<ShipmentStatus> statuses);
 
     List<ShipmentEn> findByCarrierCompanyIdAndKindOrderByPoolDateDescNumberAsc(UUID carrier, ShipmentKind kind);
 
