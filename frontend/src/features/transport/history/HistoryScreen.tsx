@@ -129,7 +129,7 @@ export function HistoryScreen() {
           aria-label={t('transport.history.actor')}
         />
       </Field>
-      <Field label={t('transport.history.from')} className='w-44'>
+      <Field label={t('transport.history.from')} className='w-52'>
         <DatePicker
           mode='single'
           value={filters.from ? fromIsoDay(filters.from) : undefined}
@@ -138,7 +138,7 @@ export function HistoryScreen() {
           aria-label={t('transport.history.from')}
         />
       </Field>
-      <Field label={t('transport.history.to')} className='w-44'>
+      <Field label={t('transport.history.to')} className='w-52'>
         <DatePicker
           mode='single'
           value={filters.to ? fromIsoDay(filters.to) : undefined}
