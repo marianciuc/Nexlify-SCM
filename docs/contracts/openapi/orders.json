@@ -1326,6 +1326,15 @@
         },
         "type": "object"
       },
+      "Usage": {
+        "properties": {
+          "openSellerDeliveries": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "View": {
         "properties": {
           "active": {
@@ -1717,6 +1726,37 @@
         },
         "tags": [
           "dispute-controller"
+        ]
+      }
+    },
+    "/api/v1/internal/orders/companies/{companyId}/seller-deliveries": {
+      "get": {
+        "operationId": "sellerDeliveries",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "seller-delivery-usage-controller"
         ]
       }
     },
