@@ -31,7 +31,7 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { formatDelta } from '@/lib/format';
 import { DetailPage } from '@/patterns';
 
-import { useLogisticsPath } from '../shared/base';
+import { useIsPartnerWorkspace, useLogisticsPath } from '../shared/base';
 import { CrewHos } from '../shared/CrewHos';
 import { useLogisticsFormat } from '../shared/format';
 
@@ -45,6 +45,7 @@ const inWindow = (s: TripStop) => s.actual !== null && s.actual <= s.windowTo;
 export function TripDetailScreen({ tripId }: { tripId: string }) {
   const { t } = useTranslation();
   const lp = useLogisticsPath();
+  const partner = useIsPartnerWorkspace();
   const fmt = useLogisticsFormat();
   const navigate = useNavigate();
   const query = useKursQuery(tripId);
@@ -118,7 +119,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
     [t, fmt]
   );
 
-  const backLink = <BackLink to={lp('/routes')}>{t('logistics.kurs.back')}</BackLink>;
+  const backLink = <BackLink to={lp('/routes')}>{partner ? t('transport.nav.routes') : t('logistics.kurs.back')}</BackLink>;
 
   if (query.isLoading || query.isError || !trip) {
     return (

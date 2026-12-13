@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { ListPage } from '@/patterns';
 
-import { useLogisticsPath } from '../shared/base';
+import { useIsPartnerWorkspace, useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
 
 type View = 'all' | 'active' | 'done';
@@ -43,6 +43,7 @@ const progressOf = (trip: Trip) => {
 export function TripsListScreen() {
   const { t } = useTranslation();
   const lp = useLogisticsPath();
+  const partner = useIsPartnerWorkspace();
   const fmt = useLogisticsFormat();
   const navigate = useNavigate();
   const query = useKursyQuery();
@@ -203,7 +204,7 @@ export function TripsListScreen() {
     <ListPage
       header={{
         title: t('logistics.kursy.title'),
-        subtitle: t('logistics.kursy.subtitle'),
+        subtitle: partner ? t('logistics.kursy.subtitlePartner') : t('logistics.kursy.subtitle'),
         actions: (
           <Link to={lp('/map')} className={buttonVariants({ variant: 'outline' })}>
             <MapIcon aria-hidden />
