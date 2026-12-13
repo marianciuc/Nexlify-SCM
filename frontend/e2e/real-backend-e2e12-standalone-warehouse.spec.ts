@@ -121,7 +121,8 @@ test.describe('E2E-12 standalone warehouse (WS-1)', () => {
     await page.getByLabel('Nowe hasło').fill(ADMIN_PASSWORD);
     await page.getByLabel('Powtórz hasło').fill(ADMIN_PASSWORD);
     await page.getByRole('button', { name: 'Ustaw hasło' }).click();
-    await expect(page).toHaveURL(/\/auth\/login/, { timeout: 30_000 });
+    // /auth/login hands over to Keycloak at once; under load the check may only see the Keycloak page
+    await expect(page).toHaveURL(/\/auth\/login|\/realms\/nexlify\/protocol\/openid-connect\/auth/, { timeout: 30_000 });
     await ssoLogin(page, ADMIN_EMAIL, ADMIN_PASSWORD);
 
     // 1. signing in lands on the workspace picker (the owner has two: Magazyn and Firma, no market ones); "Magazyn"

@@ -299,7 +299,8 @@ test.describe('E2E-14 invoices and KSeF (WS-3)', () => {
     await page.getByLabel('Nowe hasło').fill(ADMIN_PASSWORD);
     await page.getByLabel('Powtórz hasło').fill(ADMIN_PASSWORD);
     await page.getByRole('button', { name: 'Ustaw hasło' }).click();
-    await expect(page).toHaveURL(/\/auth\/login/, { timeout: 30_000 });
+    // /auth/login hands over to Keycloak at once; under load the check may only see the Keycloak page
+    await expect(page).toHaveURL(/\/auth\/login|\/realms\/nexlify\/protocol\/openid-connect\/auth/, { timeout: 30_000 });
 
     const admin = await asAdmin(request);
     await apiOk(request, admin, 'POST', '/api/v1/warehouses', {

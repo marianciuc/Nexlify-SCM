@@ -360,7 +360,8 @@ test.describe('E2E-13 direct sales and purchases (WS-2)', () => {
     await page.getByLabel('Nowe hasło').fill(ADMIN_PASSWORD);
     await page.getByLabel('Powtórz hasło').fill(ADMIN_PASSWORD);
     await page.getByRole('button', { name: 'Ustaw hasło' }).click();
-    await expect(page).toHaveURL(/\/auth\/login/, { timeout: 30_000 });
+    // /auth/login hands over to Keycloak at once; under load the check may only see the Keycloak page
+    await expect(page).toHaveURL(/\/auth\/login|\/realms\/nexlify\/protocol\/openid-connect\/auth/, { timeout: 30_000 });
 
     // the admin creates the warehouse (plan START: one warehouse), then moves to MAGAZYN (3 users) and invites
     const admin = await asAdmin(request);
