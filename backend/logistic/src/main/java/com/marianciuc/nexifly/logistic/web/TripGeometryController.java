@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.logistic.web;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
 import com.marianciuc.nexifly.logistic.common.Roles;
 import com.marianciuc.nexifly.logistic.routing.RoadGeometryDtos.DriverLegGeometry;
 import com.marianciuc.nexifly.logistic.routing.RoadGeometryDtos.RunGeometry;
@@ -17,15 +18,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class TripGeometryController {
 
     private final RouteGeometryService geometry;
+    private final CarrierScopeResolver resolver;
 
-    public TripGeometryController(RouteGeometryService geometry) {
+    public TripGeometryController(RouteGeometryService geometry, CarrierScopeResolver resolver) {
         this.geometry = geometry;
+        this.resolver = resolver;
     }
 
     @GetMapping("/api/v1/logistics/planning/runs/{runId}/geometry")
-    @PreAuthorize(Roles.LOGISTICS)
+    @PreAuthorize(Roles.FLEET)
     public RunGeometry run(@PathVariable String runId) {
-        return geometry.forRun(runId);
+        // WS-6: the caller's own carrier (platform or partner); a run of another carrier is 404
+        return geometry.forRun(resolver.current().carrierId(), runId);
     }
 
     @GetMapping("/api/v1/logistics/driver/trip/leg")

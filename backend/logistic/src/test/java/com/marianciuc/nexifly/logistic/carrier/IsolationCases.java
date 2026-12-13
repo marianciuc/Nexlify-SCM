@@ -106,6 +106,7 @@ final class IsolationCases {
         object("POST /trips/{tripId}/assignment", "/trips/{trip}/assignment", "{\"plate\":\"{ownSpare}\"}");
         object("POST /trips/{tripId}/cancel", "/trips/{trip}/cancel", null);
         object("GET /planning/runs/{runId}", "/planning/runs/{run}", null);
+        object("GET /planning/runs/{runId}/geometry", "/planning/runs/{run}/geometry", null);
         object("POST /planning/runs/{runId}/approve", "/planning/runs/{run}/approve", null);
         object("POST /planning/runs/{runId}/reject", "/planning/runs/{run}/reject", "{\"reason\":\"OTHER\"}");
         object("POST /planning/runs/{runId}/trips/{tripId}/reorder", "/planning/runs/{run}/trips/{draft}/reorder",
@@ -136,6 +137,7 @@ final class IsolationCases {
         row(Case.PARTNER_ONLY, "PUT /self-delivery", "/self-delivery", "{\"enabled\":false,\"radiusKm\":40}");
 
         row(Case.DRIVER_OWN, "GET /driver/trip/today", "/driver/trip/today", null);
+        row(Case.DRIVER_OWN, "GET /driver/trip/leg", "/driver/trip/leg", null);
         row(Case.DRIVER_OWN, "POST /driver/trips/{tripId}/events", "/driver/trips/{live}/events",
                 "{\"id\":\"{uuid}\",\"type\":\"TRIP_STARTED\",\"payload\":{}}");
         row(Case.DRIVER_OWN, "POST /driver/events", "/driver/events",
