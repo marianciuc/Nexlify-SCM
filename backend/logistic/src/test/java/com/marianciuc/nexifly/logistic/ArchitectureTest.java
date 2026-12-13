@@ -60,6 +60,20 @@ class ArchitectureTest {
             .allowEmptyShould(true)
             .because("ADR-001: services are coupled only by HTTP contracts and events");
 
+    /**
+     * WS-6 slice {@code carrier}: depends only on {@code config} and platform-commons. Not on {@code common}
+     * ({@code NumberSequences}/{@code CarrierNumbers} take a {@code CarrierScope}, so {@code common -> carrier} exists;
+     * hence its own {@code CarrierErrors}) and not on {@code domain} ({@code domain -> common -> carrier} would close a
+     * cycle, so {@code ScopeService} reads with plain SQL). Every other slice may use {@code carrier}. Plain rule, no freeze store.
+     */
+    @ArchTest
+    static final ArchRule carrierDependsOnlyOnConfig = noClasses()
+            .that().resideInAPackage(BASE + ".carrier..")
+            .should().dependOnClassesThat(resideInAPackage(BASE + "..")
+                    .and(not(resideInAnyPackage(BASE + ".carrier..", BASE + ".config.."))))
+            .allowEmptyShould(true)
+            .because("WS-6: carrier is a leaf slice (config, platform-commons); no package cycles through it");
+
     /** Events leave the service only through the transactional outbox (ADR-019), never through a raw producer. */
     @ArchTest
     static final ArchRule eventsOnlyViaOutbox = noClasses()

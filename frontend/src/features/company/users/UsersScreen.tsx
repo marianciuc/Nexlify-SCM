@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useAccessSubject } from '@/lib/access';
 import { ListPage } from '@/patterns';
 
 import { CheckRow, companyError } from '../common';
@@ -39,6 +40,15 @@ import { CheckRow, companyError } from '../common';
 /** Roles offered in the dialogs (OWNER is a registry fact, not assignable). */
 const INVITE_ROLES: CompanyRole[] = ['BUYER', 'FINANCE', 'SALES', 'WAREHOUSE_OPERATOR', 'WAREHOUSE_SUPERVISOR'];
 const EDIT_ROLES: CompanyRole[] = ['COMPANY_ADMIN', 'BUYER', 'FINANCE', 'SALES', 'WAREHOUSE_OPERATOR', 'WAREHOUSE_SUPERVISOR'];
+/** Partner fleet roles (WS-6): offered only to a company with the CARRY capability (the TRANSPORT module) that is not the platform. */
+const FLEET_ROLES: CompanyRole[] = ['FLEET_MANAGER', 'FLEET_DRIVER'];
+
+function useAssignableRoles(base: CompanyRole[]): CompanyRole[] {
+  const { capabilities } = useAccessSubject();
+  const fleet = !!capabilities?.includes('CARRY') && !capabilities.includes('PLATFORM');
+  return React.useMemo(() => (fleet ? [...base, ...FLEET_ROLES] : base), [base, fleet]);
+}
+
 const isWarehouseRole = (role: CompanyRole) => role === 'WAREHOUSE_OPERATOR' || role === 'WAREHOUSE_SUPERVISOR';
 
 const column = createColumnHelper<Employee>();
@@ -194,6 +204,7 @@ function roleLabel(t: ReturnType<typeof useTranslation>['t'], role: CompanyRole)
 function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useTranslation();
   const invite = useInviteEmployeeMutation();
+  const inviteRoles = useAssignableRoles(INVITE_ROLES);
   const [email, setEmail] = React.useState('');
   const [name, setName] = React.useState('');
   const [roles, setRoles] = React.useState<CompanyRole[]>(['BUYER']);
@@ -242,7 +253,7 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
         setErrors(next);
         if (next.email || next.roles || next.warehouse) return;
         invite.mutate(
-          { email, name, roles: INVITE_ROLES.filter((r) => roles.includes(r)), warehouseId: needsWarehouse ? warehouseId : null },
+          { email, name, roles: inviteRoles.filter((r) => roles.includes(r)), warehouseId: needsWarehouse ? warehouseId : null },
           {
             onSuccess: () => {
               toast.success(t('company.users.inviteDialog.sent'));
@@ -269,7 +280,7 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
       </Field>
       <fieldset className='grid gap-3'>
         <legend className='mb-3 type-heading-3 text-foreground'>{t('company.users.inviteDialog.roles')}</legend>
-        {INVITE_ROLES.map((role) => (
+        {inviteRoles.map((role) => (
           <CheckRow key={role} checked={roles.includes(role)} onCheckedChange={(checked) => toggle(role, checked)} label={roleLabel(t, role)} />
         ))}
         {errors.roles ? (
@@ -308,6 +319,7 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
 function RolesDialog({ open, onOpenChange, employee }: { open: boolean; onOpenChange: (open: boolean) => void; employee: Employee }) {
   const { t } = useTranslation();
   const update = useUpdateEmployeeRolesMutation();
+  const editRoles = useAssignableRoles(EDIT_ROLES);
   const [roles, setRoles] = React.useState<CompanyRole[]>(employee.roles);
   const [invalid, setInvalid] = React.useState(false);
   const { reset } = update;
@@ -335,7 +347,7 @@ function RolesDialog({ open, onOpenChange, employee }: { open: boolean; onOpenCh
       submitting={update.isPending}
       error={companyError(t, update.error)}
       onSubmit={() => {
-        const assignable = EDIT_ROLES.filter((r) => roles.includes(r));
+        const assignable = editRoles.filter((r) => roles.includes(r));
         if (assignable.length === 0 && !roles.includes('OWNER')) {
           setInvalid(true);
           return;
@@ -354,7 +366,7 @@ function RolesDialog({ open, onOpenChange, employee }: { open: boolean; onOpenCh
     >
       <fieldset className='grid gap-3'>
         <legend className='sr-only'>{t('company.users.inviteDialog.roles')}</legend>
-        {EDIT_ROLES.map((role) => (
+        {editRoles.map((role) => (
           <CheckRow
             key={role}
             checked={roles.includes(role)}

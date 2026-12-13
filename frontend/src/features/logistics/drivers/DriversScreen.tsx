@@ -5,7 +5,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fixturesEnabled } from '@/api/fixtures-mode';
-import { useFleetDriversQuery, type FleetDriver } from '@/api/logistics';
+import { useCarrierScope, useFleetDriversQuery, type FleetDriver } from '@/api/logistics';
 import {
   ActionsCell,
   MonoCell,
@@ -17,8 +17,13 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { toast, useUrlDialog } from '@/components/overlays';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
+import { AddDriverDialog } from '@/features/transport/AddDriverDialog';
+import { HistoryPanel } from '@/features/transport/history/HistoryPanel';
 import { EMPTY_VALUE } from '@/lib/format';
 import { ListPage } from '@/patterns';
+
+
+import { useLogisticsPath } from '../shared/base';
 
 
 import { DriverDialog } from './DriverDialog';
@@ -28,9 +33,13 @@ const col = createColumnHelper<FleetDriver>();
 /** SCR-411 Kierowcy (/logistics/drivers): DRIVER accounts, depot, status, next trip (82); DLG-408 via `?dialog=DLG-408`. */
 export function DriversScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const navigate = useNavigate();
   const query = useFleetDriversQuery();
   const dialog = useUrlDialog('DLG-408');
+  // a partner adds a driver through a user account (users service); the platform keeps its own invitation form
+  const partner = useCarrierScope().data?.kind === 'PARTNER';
+  const platform = useCarrierScope().data?.kind === 'PLATFORM';
 
   const columns = React.useMemo(
     () => [
@@ -58,6 +67,11 @@ export function DriversScreen() {
           </StatusCell>
         ),
       }),
+      col.accessor('categories', {
+        header: t('logistics.driverList.col.categories'),
+        meta: { width: '110px' },
+        cell: c => <TextCell>{c.getValue().length ? c.getValue().join(', ') : EMPTY_VALUE}</TextCell>,
+      }),
       col.accessor('nextTripId', {
         header: t('logistics.driverList.col.nextTrip'),
         meta: { type: 'mono', width: '150px' },
@@ -79,10 +93,10 @@ export function DriversScreen() {
             actions.push({
               label: t('logistics.driverList.openTrip'),
               icon: Eye,
-              onSelect: () => void navigate({ to: '/logistics/routes/$routeId', params: { routeId: d.nextTripId! } }),
+              onSelect: () => void navigate({ to: lp('/routes/$routeId'), params: { routeId: d.nextTripId! } }),
             });
           // No resend endpoint in logistic (POST /drivers/invitations answers 409 EMAIL_TAKEN): demo only.
-          if (d.status === 'INVITED' && fixturesEnabled())
+          if (d.status === 'INVITED' && fixturesEnabled() && !partner)
             actions.push({
               label: t('logistics.driverList.resend'),
               icon: Send,
@@ -92,21 +106,22 @@ export function DriversScreen() {
         },
       }),
     ],
-    [t, navigate]
+    [t, navigate, lp, partner]
   );
 
   return (
-    <>
+    <div className='flex min-w-0 flex-col gap-5'>
       <ListPage
         header={{
           title: t('logistics.driverList.title'),
           subtitle: t('logistics.driverList.subtitle'),
-          actions: (
-            <Button onClick={dialog.openDialog}>
-              <Plus aria-hidden />
-              {t('logistics.driverList.add')}
-            </Button>
-          ),
+          actions:
+            partner || platform ? (
+              <Button onClick={dialog.openDialog}>
+                <Plus aria-hidden />
+                {partner ? t('transport.addDriver.title') : t('logistics.driverList.add')}
+              </Button>
+            ) : undefined,
         }}
         table={{
           label: t('logistics.driverList.label'),
@@ -125,7 +140,12 @@ export function DriversScreen() {
           ),
         }}
       />
-      <DriverDialog open={dialog.open} onOpenChange={dialog.onOpenChange} />
-    </>
+      {partner ? (
+        <AddDriverDialog open={dialog.open} onOpenChange={dialog.onOpenChange} />
+      ) : platform ? (
+        <DriverDialog open={dialog.open} onOpenChange={dialog.onOpenChange} />
+      ) : null}
+      <HistoryPanel entityType='DRIVER' />
+    </div>
   );
 }

@@ -14,7 +14,9 @@ import {
   type PlanItem,
   type PlanModuleCode,
   type PlanUsage,
+  type TransportUsage,
 } from '@/api/company';
+import { isApiError } from '@/api/http';
 import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { SwitchField } from '@/components/forms';
 import { Section } from '@/components/layout/Section';
@@ -22,11 +24,14 @@ import { toast } from '@/components/overlays/toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { transportErrorCopy } from '@/features/transport/transport-errors';
+import { vehiclePriceText } from '@/features/transport/VehiclePriceLine';
 import { useAccessSubject } from '@/lib/access';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { StateFrame } from '@/patterns';
 import { SettingsPage } from '@/patterns/SettingsPage';
+
 
 import { companyError } from '../common';
 
@@ -140,7 +145,7 @@ export function SubscriptionScreen() {
       enabled ? [...new Set([...subscription.modules, code])] : subscription.modules.filter((m) => m !== code)
     );
 
-  const error = change.isError ? companyError(t, change.error) : null;
+  const error = change.isError ? subscriptionError(t, change.error) : null;
   const busy = change.isPending || applying !== null;
 
   return (
@@ -184,6 +189,7 @@ export function SubscriptionScreen() {
           <ModuleRow
             key={module.code}
             module={module}
+            transport={subscription.transport}
             enabled={subscription.modules.includes(module.code)}
             disabled={!canChange || !module.available || busy}
             onToggle={(enabled) => toggleModule(module.code, enabled)}
@@ -275,15 +281,26 @@ function PlanCard({ plan, current, canChange, busy, onChoose }: PlanCardProps) {
   );
 }
 
+/** A refused TRANSPORT switch-off (409 PLAN_DOWNGRADE_BLOCKED, module TRANSPORT) has its own copy: it names trips, not limits. */
+function subscriptionError(t: ReturnType<typeof useTranslation>['t'], error: unknown) {
+  if (isApiError(error) && error.code === 'PLAN_DOWNGRADE_BLOCKED' && error.extra.module === 'TRANSPORT') {
+    const { title, description } = transportErrorCopy(t, error);
+    return { title, description };
+  }
+  return companyError(t, error);
+}
+
 interface ModuleRowProps {
   module: ModuleItem;
+  transport?: TransportUsage | null;
   enabled: boolean;
   disabled: boolean;
   onToggle: (enabled: boolean) => void;
 }
 
-function ModuleRow({ module, enabled, disabled, onToggle }: ModuleRowProps) {
+function ModuleRow({ module, transport, enabled, disabled, onToggle }: ModuleRowProps) {
   const { t } = useTranslation();
+  const perVehicle = module.code === 'TRANSPORT' ? module.pricePlnPerVehicle : null;
   return (
     <div data-testid={`module-${module.code}`} className='flex flex-wrap items-center justify-between gap-3 px-4 py-3'>
       <SwitchField
@@ -293,6 +310,13 @@ function ModuleRow({ module, enabled, disabled, onToggle }: ModuleRowProps) {
         disabled={disabled}
         onCheckedChange={onToggle}
       />
+      {perVehicle != null ? (
+        <p data-testid='transport-price' className='type-caption basis-full text-muted-foreground'>
+          {enabled
+            ? vehiclePriceText(t, transport?.activeVehicles, perVehicle, transport?.monthlyPln)
+            : t('transport.price.perVehicle', { price: formatMoney(perVehicle, { trimZeros: true }) })}
+        </p>
+      ) : null}
       {module.available ? null : <Badge variant='secondary'>{t('company.subscription.soon')}</Badge>}
     </div>
   );

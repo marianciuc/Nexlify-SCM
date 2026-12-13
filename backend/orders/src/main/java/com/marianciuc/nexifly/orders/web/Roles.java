@@ -14,6 +14,8 @@ public final class Roles {
 
     /** ERP imports by the integration service (system identity + X-Acting-Company-Id, note 08 §8). */
     public static final String SYSTEM_IMPORT = "hasRole('SYSTEM_INTERNAL')";
+    /** Service-to-service reads (system identity only). */
+    public static final String SYSTEM_INTERNAL = "hasRole('SYSTEM_INTERNAL')";
 
     private Roles() {
     }

@@ -71,7 +71,8 @@ function nipFor(seed: string): string {
     const base = String(100_000_000 + hash).slice(0, 9);
     const check = [...base].reduce((sum, d, i) => sum + Number(d) * (NIP_WEIGHTS[i] ?? 0), 0) % 11;
     const nip = `${base}${check}`;
-    if (check !== 10 && !/(13|99|77|66|68)$/.test(nip)) return nip;
+    // TNrNIP of FA(3) (billing InvoiceParties): digits 2-3 are never 00
+    if (check !== 10 && !/(13|99|77|66|68)$/.test(nip) && /^[1-9]((\d[1-9])|([1-9]\d))\d{7}$/.test(nip)) return nip;
     hash = (hash + 1) % 900_000_000;
   }
 }
@@ -384,7 +385,8 @@ test.describe('E2E-15 cash desk and settlements (WS-4)', () => {
     await page.getByLabel('Nowe hasło').fill(ADMIN_PASSWORD);
     await page.getByLabel('Powtórz hasło').fill(ADMIN_PASSWORD);
     await page.getByRole('button', { name: 'Ustaw hasło' }).click();
-    await expect(page).toHaveURL(/\/auth\/login/, { timeout: 30_000 });
+    // /auth/login hands over to Keycloak at once; under load the check may only see the Keycloak page
+    await expect(page).toHaveURL(/\/auth\/login|\/realms\/nexlify\/protocol\/openid-connect\/auth/, { timeout: 30_000 });
 
     const admin = await asAdmin(request);
     await apiOk(request, admin, 'POST', '/api/v1/warehouses', {

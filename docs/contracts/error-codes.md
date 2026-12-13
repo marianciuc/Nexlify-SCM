@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 400 distinct codes, 898 throw sites, 12 generic (platform-commons) codes, 40 field-level `errors[].code` values.
+**Totals:** 407 distinct codes, 937 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -76,7 +76,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `COMPANY_NOT_BLOCKABLE` | 422 | `AdminCompanyService.block` — ValidationException | “The platform operator cannot be blocked” |
 | `COMPANY_NOT_BLOCKED` | 409 | `AdminCompanyService.unblock` — ConflictException | “The company is not blocked” |
 | `COMPANY_NOT_FOUND` | 404 | `AdminCompanyService.company`, `CompanyService.byNip`, `CompanyService.company`, `CreditLimitService.requireReadable`, `EmployeeService.company`, `InternalCompanyController.billingProfile` (+4) — NotFoundException | “Company not found” |
-| `DEPENDENCY_UNAVAILABLE` | 503 | `InventoryUsageClient.warehouses` — DomainException | “inventory returned an empty plan usage”; “inventory is unavailable” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `InventoryUsageClient.warehouses`, `TransportUsageClient.usage` — DomainException | “inventory returned an empty plan usage”; “inventory is unavailable”; “logistic returned an empty transport usage”; “logistic is unavailable” |
 | `DOCUMENT_ACCEPTED` | 409 | `KybDocumentService.delete` — ConflictException | “An accepted document cannot be withdrawn” |
 | `DOCUMENT_CONTENT_MISSING` | 404 | `KybDocumentService.file` — NotFoundException | “The file of this document was not stored (uploaded before file storage); upload it again” |
 | `DOCUMENT_FILE_REQUIRED` | 422 | `KybDocumentService.upload` — ValidationException | “A non-empty file (part 'file') is required” |
@@ -104,7 +104,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `MODULE_NOT_AVAILABLE` | 409 | `SubscriptionService.change` — ConflictException | “Module {m} is not available yet” |
 | `NIP_INVALID` | 422 | `CompanyService.requireValidNip` — ValidationException | “NIP checksum is invalid” |
 | `NOT_FOUND` | 404 | `AuthService.me` — NotFoundException | “User not found” |
-| `PLAN_DOWNGRADE_BLOCKED` | 409 | `SubscriptionService.requireDowngradeAllowed` — ConflictException | “Plan {target} allows {def.maxUsers()} users, the company has {used}”; “Plan {target} allows {def.maxWarehouses()} warehouses, the company has {count}” |
+| `PLAN_DOWNGRADE_BLOCKED` | 409 | `SubscriptionService.requireDowngradeAllowed`, `SubscriptionService.requireTransportSwitchOffAllowed` — ConflictException | “Plan {target} allows {def.maxUsers()} users, the company has {used}”; “Plan {target} allows {def.maxWarehouses()} warehouses, the company has {count}”; “TRANSPORT cannot be switched off: {u.openTrips()} open trips and {u.openShipments()} planned shipments” |
 | `PLAN_NOT_AVAILABLE` | 409 | `SubscriptionService.change` — ConflictException | “Plan {plan} is not offered” |
 | `POSTAL_CODE_INVALID` | 422 | `LocationService.validate` — ValidationException | “Postal code must be NN-NNN” |
 | `REGISTRY_UNAVAILABLE` | 503 | `CompanyService.lookupTaxId` — DomainException | “Registries are temporarily unavailable, please try again” |
@@ -152,7 +152,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `RISK_REVIEW_DECIDED` | 409 | `RiskReviewService.pending` — ConflictException via OrderErrors.conflict | “Risk review already decided” |
 | `VALIDATION_FAILED` | 400 | `DisputeService.resolve`, `OrderListQuery.of`, `OrderListQuery.statuses` — BadRequestException | “Credit amount must be positive”; “decision must be ACCEPT, CREDIT or REFUND”; “page must be ≥ 0 and size in 1..{MAX_SIZE} (got page={p}, size={s})”; “from must not be after to” … |
 
-## 6. inventory (144 codes)
+## 6. inventory (146 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -186,6 +186,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `COUNTERPARTY_NIP_INVALID` | 422 | `CounterpartyService.apply`, `RegistryLookupService.lookup` — ValidationException | “NIP check digit or length is invalid: {shown}” |
 | `COUNTERPARTY_NOT_FOUND` | 404 | `CounterpartyService.notFound`, `StockDocumentService.chooseCounterparty` — NotFoundException | “Counterparty not found” |
 | `COUNTERPARTY_ROLE_REQUIRED` | 422 | `CounterpartyService.requireActive` — ValidationException | “Counterparty {c.getName()} is not marked as {kind.name().toLowerCase(Locale.ROOT)}” |
+| `DELIVERY_ADDRESS_REQUIRED` | 422 | `SalesOrderDelivery.requireAddress` — ValidationException | “A delivery address with coordinates is required” |
 | `DOCUMENT_ALREADY_POSTED` | 409 | `StockDocumentService.lockDraft` — ConflictException | “Document is {doc.getStatus()}” |
 | `DOCUMENT_INVALID` | 422 | `StockDocumentService.invalid` — ValidationException | “{detail}” |
 | `GTIN_EXISTS` | 409 | `ProposalSubmitService.submitProposal` — ConflictException | “GTIN exists: {sameGtin.get().getId()}” |
@@ -261,12 +262,13 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `REBALANCE_INVALID_THRESHOLDS` | 422 | `RebalanceService.saveThresholds` — ValidationException | “minCoverDays, maxCoverDays and targetCoverDays are required”; “Expected 0 < minCoverDays < targetCoverDays ≤ maxCoverDays ≤ 365” |
 | `REORDER_NOTIFY_INVALID` | 422 | `StockLevelService.setReorderPoint` — ValidationException | “notify must be WSV, SAL or OWN” |
 | `REORDER_POINT_INVALID` | 422 | `StockLevelService.checkBounds`, `StockLevelService.setReorderPoint`, `StockLevelService.withinMax` — ValidationException | “reorderPoint must be ≥ 0”; “reorderPoint must be ≤ max level”; “min, max and reorderQty are invalid” |
+| `SALES_ORDER_DELIVERY_LOCKED` | 409 | `SalesOrderService.requireNotLocked` — ConflictException | “The delivery is already on the road or delivered; use a return instead” |
 | `SALES_ORDER_EMPTY` | 422 | `SalesOrderService.confirm` — ValidationException | “The order has no lines” |
 | `SALES_ORDER_HAS_ADVANCES` | 409 | `SalesOrderService.cancel` — ConflictException | “Skoryguj fakturę zaliczkową do zera lub ją anuluj; zwrot wpłaty — w rozrachunkach” |
 | `SALES_ORDER_INVALID_TRANSITION` | 409 | `SalesDocumentListener.onPosted`, `SalesIssueService.issue`, `SalesOrderService.requireStatus` — ConflictException | “Cannot issue an order in status {order.getStatus()}”; “Cannot {verb} an order in status {order.getStatus()}” |
 | `SALES_ORDER_LINE_PRICE_MISSING` | 422 | `SalesOrderService.confirm` — ValidationException | “Line {line.getLineNo()} has no price” |
 | `SALES_ORDER_NOTHING_TO_ISSUE` | 409 | `SalesIssueService.issue` — ConflictException | “Nothing of the order is on hand to issue” |
-| `SALES_ORDER_NOT_EDITABLE` | 409 | `SalesOrderService.update` — ConflictException | “Only a draft order can be edited” |
+| `SALES_ORDER_NOT_EDITABLE` | 409 | `SalesOrderService.changeDelivery`, `SalesOrderService.update` — ConflictException | “Only a draft order can be edited”; “The delivery of a confirmed order can only be switched to pickup” |
 | `SALES_ORDER_NOT_FOUND` | 404 | `InvoiceSourceService.snapshot`, `SalesIssueService.issue`, `SalesOrderController.id`, `SalesOrderService.notFound` — NotFoundException | “Sales order not found” |
 | `SALES_ORDER_OPEN_DOCUMENT` | 409 | `SalesIssueService.issue`, `SalesOrderService.requireNoDraftDocument` — ConflictException | “The order already has a draft issue document”; “The order has a draft issue document; delete it first” |
 | `SALES_ORDER_OVER_ISSUE` | 422 | `SalesDocumentListener.onPosted` — ValidationException | “Product {sku(ol.getProductId())}: ordered {ol.getBaseQuantity()}, the document would issue {after}” |
@@ -292,7 +294,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `TRANSFER_SAME_WAREHOUSE` | 422 | `TransferService.create` — ValidationException | “Source and destination must differ” |
 | `TRANSFER_WAREHOUSE_UNKNOWN` | 422 | `TransferService.create` — ValidationException | “Unknown source warehouse {in.from()}”; “Unknown destination warehouse {in.to()}” |
 | `UNIT_CONVERSION_INVALID` | 422 | `ProductService.apply`, `TradePriceService.baseQuantity`, `UnitService.convert`, `UnitService.invalid`, `UnitService.toBase` — ValidationException | “The base unit cannot be one of the product's additional units: {unit}”; “Unit {unitText.trim()} is not configured for this product”; “Quantity {quantity} {u.getUnitCode()} is above the supported stock quantity”; “{detail}” … |
-| `VALIDATION_FAILED` | 400 | `CounterpartyPriceService.replace`, `CounterpartyService.search`, `CounterpartyService.text`, `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice` (+42) — BadRequestException | “Invalid counterpartyId: {counterpartyId}”; “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant” … |
+| `VALIDATION_FAILED` | 400 | `CounterpartyPriceService.replace`, `CounterpartyService.search`, `CounterpartyService.text`, `FulfilmentService.changeBatch`, `ImportService.byGtin`, `ImportService.updatePrice` (+46) — BadRequestException | “Invalid counterpartyId: {counterpartyId}”; “Invalid date: {raw}”; “direction must be FORWARD or BACKWARD”; “Invalid 'at': expected YYYY-MM-DD or an ISO instant” … |
 | `WAREHOUSE_CODE_INVALID` | 422 | `WarehouseService.validCode` — ValidationException | “Code must be 2–8 letters/digits” |
 | `WAREHOUSE_CODE_LOCKED` | 422 | `WarehouseService.update` — ValidationException | “Code cannot change after the first document” |
 | `WAREHOUSE_CODE_TAKEN` | 409 | `WarehouseService.create`, `WarehouseService.update` — ConflictException | “Warehouse code already used: {code}” |
@@ -301,33 +303,37 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 
-## 7. logistic (45 codes)
+## 7. logistic (51 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
 | `AT_RISK_ACTION_UNKNOWN` | 422 | `OperationsService.atRiskAction` — ValidationException via LogisticsErrors.unprocessable | “{input.action()}” |
-| `COMMAND_INVALID` | 422 | `ShipmentService.createShipments` — ValidationException via LogisticsErrors.unprocessable | “CreateShipments without orderId” |
+| `COMMAND_INVALID` | 422 | `DirectShipments.createDirect`, `ShipmentService.createShipments` — ValidationException via LogisticsErrors.unprocessable | “DirectDeliveryRequested without salesOrderId/companyId”; “CreateShipments without orderId” |
 | `CONSTRAINT_VIOLATION` | 422 | `LogisticsProblemAdvice.constraint` — ProblemDetail | “{json.write(ex.getViolation())}” |
 | `CREW_RATES_INVALID` | 422 | `CrewRatesService.update` — ValidationException via LogisticsErrors.unprocessable | “{e.getMessage()}” |
 | `DEPOT_CODE_TAKEN` | 409 | `FleetService.saveDepot` — ConflictException via LogisticsErrors.conflict | “{code}” |
-| `DEPOT_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.depot()}” |
+| `DEPOT_UNKNOWN` | 422 | `FleetService.save`, `FleetService.updateDriverCard`, `PlanningRunService.partnerDefaults`, `PlanningRunService.requireOwnDepots` — ValidationException via LogisticsErrors.unprocessable | “{input.depot()}”; “{depot}”; “Add a depot first”; “Select a depot” … |
 | `DOCK_SLOT_INFEASIBLE` | 422 | `DockService.changeRequest` — ValidationException via LogisticsErrors.unprocessable | “Window not feasible for the trip; proposal {TimeSupport.hhmm(proposal)}–{TimeSupport.hhmm(proposal.plus(length))}” |
 | `DOCK_SLOT_LOCKED` | 409 | `DockService.changeRequest`, `DockService.confirm` — ConflictException via LogisticsErrors.conflict | “The plan for {slot.getSlotDate()} has been approved”; “Slot already in progress” |
+| `DRIVER_CATEGORY_UNKNOWN` | 422 | `FleetService.updateDriverCard` — ValidationException via LogisticsErrors.unprocessable | “{c}” |
 | `DRIVER_EVENT_UNKNOWN` | 422 | `DriverService.handle` — ValidationException via LogisticsErrors.unprocessable | “{event.type()}” |
-| `DRIVER_NOT_FOUND` | 404 | `DriverService.currentDriver`, `PodPhotoService.driver` — DomainException | “No driver profile for this account” |
+| `DRIVER_NOT_FOUND` | 404 | `CarrierScopeResolver.forDriver`, `DriverBinding.notFound` — DomainException | “No driver profile for this account” |
 | `EMAIL_TAKEN` | 409 | `FleetService.inviteDriver` — ConflictException via LogisticsErrors.conflict | “{email}” |
+| `FLEET_ACCESS_DENIED` | 403 | `CarrierErrors.fleetAccessDenied` — ForbiddenException | “{detail}” |
 | `HOURS_OF_SERVICE_INFEASIBLE` | 422 | `SoloCostEstimator.withCrew` — ValidationException | “No EU 561 crew plan (solo, overnight rest, double crew) for {Math.round(drive)} min of driving” |
 | `HU_MISSING` | 422 | `DriverService.finishPickup` — ValidationException via LogisticsErrors.unprocessable | “{json.write(Map.of(}count{, missing.size()))}” |
 | `HU_UNKNOWN` | 422 | `DockService.scan` — ValidationException via LogisticsErrors.unprocessable | “Unknown handling unit {code} for trip {trip.getNumber()}” |
 | `HU_WRONG_STOP` | 422 | `DockService.scan` — ValidationException via LogisticsErrors.unprocessable | “Load later stops first: unit for stop {target.stop()}, next is stop {blocking.stop()}” |
 | `INVALID_COORDINATES` | 422 | `FleetService.coordinates` — ValidationException via LogisticsErrors.unprocessable | “{input.coordinates()}” |
-| `INVALID_PLATE` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{plate}” |
+| `INVALID_PLATE` | 422 | `FleetService.save` — ValidationException via LogisticsErrors.unprocessable | “{plate}” |
 | `LOAD_EXCEEDS_FLEET` | 422 | `SoloCostEstimator.estimate` — ValidationException | “No vehicle type can carry {load.weightKg()} kg / {load.floorUnits() / 10.0} pallets” |
-| `NOT_FOUND` | 404 | `LogisticsErrors.notFound` — NotFoundException | “{what} not found” |
+| `NOT_FOUND` | 404 | `CarrierGuard.load`, `LogisticsErrors.notFound` — NotFoundException | “{what} not found” |
 | `NO_DEPOT` | 422 | `SoloCostEstimator.estimate` — ValidationException | “The carrier has no depot” |
+| `PLANNING_POOL_TOO_LARGE` | 422 | `PlanningRunService.start` — ValidationException via LogisticsErrors.unprocessable | “{date.toString()}” |
 | `PLANNING_RUN_EXISTS` | 409 | `PlanningRunService.start` — ConflictException via LogisticsErrors.conflict | “{String.valueOf(open.get(0).getId())}” |
 | `PLANNING_RUN_NOT_PROPOSED` | 409 | `PlanningRunEn.requireProposed` — ConflictException via LogisticsErrors.conflict | “{status.name()}” |
-| `PLATE_TAKEN` | 409 | `FleetService.saveVehicle` — ConflictException via LogisticsErrors.conflict | “{plate}” |
+| `PLANNING_RUN_TOO_SOON` | 409 | `PlanningRunService.requireNotTooSoon` — ConflictException via LogisticsErrors.conflict | “Next planning run is allowed later” |
+| `PLATE_TAKEN` | 409 | `FleetService.save` — ConflictException via LogisticsErrors.conflict | “{plate}” |
 | `POD_ACCESS_DENIED` | 403 | `PodPhotoService.denied` — ForbiddenException | “Only the order parties, the carrier and the moderator see the PoD” |
 | `POD_PHOTO_EMPTY` | 422 | `PodPhotoService.validate` — ValidationException via LogisticsErrors.unprocessable | “Empty file” |
 | `POD_PHOTO_LIMIT_EXCEEDED` | 422 | `PodPhotoService.upload` — ValidationException via LogisticsErrors.unprocessable | “At most {props.maxPhotosPerStop()} photos per stop ({existing} stored)” |
@@ -339,17 +345,19 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `POD_STOP_CLOSED` | 409 | `PodPhotoService.upload` — ConflictException via LogisticsErrors.conflict | “{stop.getStatus().name()}” |
 | `POOL_EMPTY` | 422 | `PlanningRunService.start` — ValidationException via LogisticsErrors.unprocessable | “{date.toString()}” |
 | `SEAL_REQUIRED` | 422 | `DockService.complete`, `DriverService.finishPickup` — ValidationException via LogisticsErrors.unprocessable | “Seal number required for {type.getPlanClass()}” |
+| `SELF_DELIVERY_NOT_READY` | 422 | `SelfDeliveryService.requireReady` — ValidationException | “Self delivery needs a depot, a vehicle and an active driver” |
 | `SHIPMENT_ALREADY_PICKED_UP` | 409 | `OperationsService.atRiskAction` — ConflictException via LogisticsErrors.conflict | “{s.getNumber()}” |
-| `SHIPMENT_INVALID_TRANSITION` | 409 | `ShipmentEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
+| `SHIPMENT_INVALID_TRANSITION` | 409 | `OrderShipments.markReady`, `ShipmentEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}”; “{s.getNumber()}: a direct sale is ready when its WZ is issued” |
 | `STOPS_OPEN` | 422 | `DriverService.finishTrip` — ValidationException via LogisticsErrors.unprocessable | “{json.write(Map.of(}stops{, open))}” |
 | `TOO_MANY_REQUESTS` | 429 | `DriverService.position` — DomainException | “Position rate limit” |
 | `TRIP_INVALID_TRANSITION` | 409 | `TripEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
-| `TRIP_NOT_ASSIGNABLE` | 409 | `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{trip.getStatus().name()}” |
+| `TRIP_NOT_ASSIGNABLE` | 409 | `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{trip.getStatus().name()}”; “DRIVER_INACTIVE” |
 | `TRIP_NOT_CANCELLABLE` | 409 | `TripEn.transitionTo` — ConflictException via LogisticsErrors.conflict | “{number}: {status} → {next}” |
 | `TRIP_NOT_STARTED` | 409 | `DriverService.requireStarted`, `PodPhotoService.upload` — ConflictException via LogisticsErrors.conflict | “{trip.getStatus().name()}”; “{trip.getNumber()}” |
-| `VEHICLE_ALREADY_ASSIGNED` | 409 | `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{json.write(Map.of(}plate{, plate,}date{, TimeSupport.dayMonth(trip.getTripDate()),}trip{, clash.getNumber()))}” |
-| `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Select at least one vehicle class” |
-| `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.saveVehicle` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
+| `VALIDATION_FAILED` | 400 | `FleetAudit.date`, `FleetAudit.limit`, `FleetAudit.list` — BadRequestException | “Unknown entityType”; “Parameter '{name}' must be an ISO date (yyyy-MM-dd)”; “Parameter 'limit' must be an integer” |
+| `VEHICLE_ALREADY_ASSIGNED` | 409 | `FleetService.retire`, `PlanningRunService.assign` — ConflictException via LogisticsErrors.conflict | “{json.write(Map.of(}plate{, v.getPlate(),}date{, TimeSupport.dayMonth(t.getTripDate()),}trip{, t.getNumber()))}”; “{json.write(Map.of(}plate{, plate,}date{, TimeSupport.dayMonth(trip.getTripDate()),}trip{, clash.getNumber()))}” |
+| `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.partnerDefaults`, `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Add a vehicle first”; “Select at least one vehicle class” |
+| `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.save` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
 ## 8. billing (80 codes)
 
@@ -501,7 +509,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `NOTIFICATION_NOT_FOUND` | 404 | `NotificationQueryService.markRead` — NotFoundException | “Notification not found” |
 | `UNAUTHENTICATED` | 401 | `SecurityConfig.filterChain` — ProblemDetail | “Authentication required” |
 
-## 12. analytics (8 codes)
+## 12. analytics (9 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -509,10 +517,11 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `ANALYTICS_INVALID_PERIOD` | 422 | `BuyerAnalyticsService.dashboard`, `Months.parse`, `ProfitAnalyticsService.sellerReport`, `SellerAnalyticsService.sales` — ValidationException | “period must be one of 30d, 90d, month”; “period must be one of 7, 30, 90”; “period must be YYYY-MM”; “months must be 1..24” |
 | `ANALYTICS_INVALID_RANGE` | 422 | `LogisticsSavingsService.savings`, `ProfitAnalyticsService.range` — ValidationException | “from/to must be ISO dates (YYYY-MM-DD)”; “from must be ≤ to and the range ≤ {MAX_RANGE_DAYS} days” |
 | `DEPENDENCY_UNAVAILABLE` | 503 | `InventorySnapshotClient.unavailable` — DomainException | “inventory is unavailable” |
-| `FORECAST_RUN_TOO_SOON` | 409 | `ForecastErrors.runTooSoon` — ConflictException | “The forecast was recalculated less than 10 minutes ago; next run allowed at {nextAllowedAt}” |
+| `FORECAST_RUN_TOO_SOON` | 409 | `ForecastErrors.productRunTooSoon`, `ForecastErrors.runTooSoon` — ConflictException | “The forecast was recalculated less than 10 minutes ago; next run allowed at {nextAllowedAt}”; “This product was recalculated less than a minute ago; next run allowed at {nextAllowedAt}” |
 | `FORECAST_SETTINGS_INVALID` | 422 | `ForecastErrors.settingsInvalid` — ValidationException | “Forecast settings are out of range” |
-| `NOT_FOUND` | 404 | `ForecastSettingsService.requireProduct` — NotFoundException | “Product {productId} not found” |
+| `NOT_FOUND` | 404 | `ForecastSettingsService.requireProduct`, `ProductSalesService.sales`, `ReplenishmentViews.detail` — NotFoundException | “Product {productId} not found”; “Product not found” |
 | `ORDER_PROFIT_NOT_FOUND` | 404 | `ProfitAnalyticsService.order` — NotFoundException | “No profit facts for order {orderId}” |
+| `VALIDATION_FAILED` | 400 | `AnalysisRange.parse`, `AnalysisRange.resolve`, `ProductSalesService.sales`, `ReplenishmentViews.list`, `ReplenishmentViews.status`, `StockHealthService.view` — BadRequestException | “'{text}' is not a date (yyyy-MM-dd)”; “from must not be after to”; “the period must not be longer than 3 years”; “weeks must be between {MIN_WEEKS} and {MAX_WEEKS}” … |
 
 ## 13. Field-level codes in `errors[].code`
 
@@ -535,6 +544,7 @@ Besides Bean Validation constraint names (`NotNull`, `NotBlank`, `Size`, `Patter
 | inventory | `COUNTERPARTY_INVALID` | `{field}` | `CounterpartyService.invalid` |
 | inventory | `COUNTERPARTY_KIND_REQUIRED` | `isCustomer` | `CounterpartyService.apply` |
 | inventory | `COUNTERPARTY_NIP_INVALID` | `nip` | `CounterpartyService.apply`, `RegistryLookupService.lookup` |
+| inventory | `DELIVERY_ADDRESS_REQUIRED` | `delivery.{field}` | `SalesOrderDelivery.require` |
 | inventory | `DOCUMENT_INVALID` | `{k}` | `StockDocumentService.invalid` |
 | inventory | `ENUM` | `notify`, `source` | `StockLevelService.checkBounds`, `StockLevelService.setReorderPoint` |
 | inventory | `GTIN_INVALID` | `gtin` | `ProductService.apply`, `UnitService.replace` |

@@ -27,6 +27,9 @@ import com.marianciuc.nexifly.users.subscription.SubscriptionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -84,6 +87,20 @@ class KeycloakSyncTest {
                 .containsEntry("company_capabilities", List.of("BUY"));
         assertThat(rep.getValue()).containsEntry("username", "purchaser@acme.pl").containsEntry("enabled", true);
         verify(admin).setRealmRoles("kc-1", Set.of("PURCHASER"));
+    }
+
+    @Test
+    void aUserCreatedConcurrentlyIsUpdatedInsteadOfFailingWith409() {
+        // the invitation event and the activation both sync the same new user: the second create answers 409
+        when(companies.findById(companyId)).thenReturn(Optional.of(company(KybStatus.VERIFIED, false)));
+        when(admin.findUserIdByEmail("purchaser@acme.pl")).thenReturn(Optional.empty(), Optional.of("kc-7"));
+        when(admin.createUser(any())).thenThrow(HttpClientErrorException.create(HttpStatus.CONFLICT, "Conflict",
+                HttpHeaders.EMPTY, new byte[0], null));
+
+        assertThat(sync.syncUser(user)).isEqualTo("kc-7");
+
+        verify(admin).updateUser(eq("kc-7"), any());
+        verify(admin).setRealmRoles("kc-7", Set.of("PURCHASER"));
     }
 
     @Test

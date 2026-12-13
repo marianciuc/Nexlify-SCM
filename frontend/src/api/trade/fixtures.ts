@@ -281,6 +281,23 @@ const FOLIA = { id: 'prd-folia', sku: 'FOL-STR-23', name: 'Folia stretch 23 µm,
 const TASMA = { id: 'prd-tasma', sku: 'TASMA-48', name: 'Taśma pakowa 48 mm × 66 m, brązowa', cost: 1.55 };
 const KARTON = { id: 'prd-karton', sku: 'KART-600', name: 'Karton klapowy 600×400×400 mm, 5-warstwowy', cost: 3.1 };
 
+/** What the server answers for an order the buyer collects. */
+export const PICKUP_DELIVERY: SalesOrder['delivery'] = {
+  mode: 'PICKUP',
+  street: null,
+  postalCode: null,
+  city: null,
+  lat: null,
+  lng: null,
+  date: null,
+  windowFrom: '08:00',
+  windowTo: '16:00',
+  note: null,
+  status: 'NONE',
+  shipmentNumber: null,
+  deliveredAt: null,
+};
+
 const salesOrder = (
   id: string,
   number: string | null,
@@ -310,6 +327,7 @@ const salesOrder = (
     advanceGross: 0,
     lines,
     documents: [],
+    delivery: PICKUP_DELIVERY,
     ...extra,
   };
 };

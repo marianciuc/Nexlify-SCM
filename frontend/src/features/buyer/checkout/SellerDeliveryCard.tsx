@@ -2,6 +2,7 @@ import { CircleAlert, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { SellerDeliveryQuote } from '@/api/orders/purchase-types';
+import { deliveryCarrierLabel } from '@/components/domain/orders/delivery-carrier';
 import { DeliveryWindowGroup, DeliveryWindowOption } from '@/components/domain/orders/DeliveryWindowOption';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
@@ -29,6 +30,7 @@ export function SellerDeliveryCard({ quote, windowId, onWindowChange, onShowDeta
       <div className='flex flex-col gap-4'>
         <KeyValueList
           items={[
+            { id: 'carrier', label: t('common.deliveryCarrier.label'), value: deliveryCarrierLabel(t, quote.delivery) },
             { id: 'vehicle', label: t('buyer.checkoutPage.vehicle'), value: quote.vehicle },
             { id: 'earliest', label: t('buyer.checkoutPage.earliest'), value: formatWeekdayDate(quote.earliestDate) },
           ]}

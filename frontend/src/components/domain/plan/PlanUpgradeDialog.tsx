@@ -25,6 +25,11 @@ export function PlanUpgradeDialog() {
   const close = usePlanUpgradeStore((state) => state.close);
   const isOwner = useAccessSubject().roles.includes('OWN');
 
+  const moduleName =
+    error?.code === 'MODULE_NOT_ENABLED'
+      ? t(`company.subscription.modules.${String(error.extra.module ?? '')}.name`, { defaultValue: String(error.extra.module ?? '') })
+      : null;
+
   const text = (() => {
     if (!error) return '';
     const extra = error.extra;
@@ -36,10 +41,7 @@ export function PlanUpgradeDialog() {
       });
     }
     if (error.code === 'MODULE_NOT_ENABLED') {
-      const module = String(extra.module ?? '');
-      return t('domain.planUpgrade.MODULE_NOT_ENABLED', {
-        module: t(`company.subscription.modules.${module}.name`, { defaultValue: module }),
-      });
+      return t('domain.planUpgrade.MODULE_NOT_ENABLED', { module: moduleName });
     }
     return t('domain.planUpgrade.FEATURE_NOT_IN_PLAN');
   })();
@@ -48,7 +50,7 @@ export function PlanUpgradeDialog() {
     <Dialog open={error !== null} onOpenChange={(open) => (open ? undefined : close())}>
       <DialogContent data-testid='plan-upgrade-dialog'>
         <DialogHeader>
-          <DialogTitle>{t('domain.planUpgrade.title')}</DialogTitle>
+          <DialogTitle>{moduleName ? t('domain.planUpgrade.moduleTitle') : t('domain.planUpgrade.title')}</DialogTitle>
           <DialogDescription>{text}</DialogDescription>
         </DialogHeader>
         {isOwner ? null : <p className='type-body text-muted-foreground'>{t('domain.planUpgrade.askAdmin')}</p>}
@@ -58,7 +60,7 @@ export function PlanUpgradeDialog() {
           </Button>
           {isOwner ? (
             <Link to='/company/subscription' onClick={close} className={buttonVariants()}>
-              {t('domain.planUpgrade.change')}
+              {moduleName ? t('domain.planUpgrade.enableModule', { module: moduleName }) : t('domain.planUpgrade.change')}
             </Link>
           ) : null}
         </DialogFooter>

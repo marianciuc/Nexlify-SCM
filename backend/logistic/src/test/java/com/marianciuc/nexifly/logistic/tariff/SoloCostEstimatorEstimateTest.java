@@ -53,7 +53,7 @@ class SoloCostEstimatorEstimateTest {
 
     @BeforeEach
     void setUp() {
-        when(crewRates.current()).thenReturn(TestTypes.crewRates());
+        when(crewRates.current(org.mockito.ArgumentMatchers.any())).thenReturn(TestTypes.crewRates());
     }
 
     private static DepotEn depot(String code, GeoPoint at) {

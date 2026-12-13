@@ -12,6 +12,8 @@ import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.test.TestJwts;
+import com.marianciuc.nexifly.logistic.carrier.CarrierKind;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.domain.DockSlotEn;
@@ -67,6 +69,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @Tag("integration")
 class TripExecutionIntegrationTest extends LogisticIntegrationTestBase {
+    private static final CarrierScope SCOPE = new CarrierScope(CARRIER, CarrierKind.PLATFORM, null, null);
 
     @Autowired
     DriverService driverService;
@@ -235,7 +238,7 @@ class TripExecutionIntegrationTest extends LogisticIntegrationTestBase {
     }
 
     DriverDtos.DriverEventResult send(String id, String type, Map<String, Object> payload) {
-        return driverService.handle(null, null, new DriverEvent(id, type, null, payload, null));
+        return driverService.handle(SCOPE, null, null, new DriverEvent(id, type, null, payload, null));
     }
 
     // ------------------------------------------------------------------------------------------- driver flow
@@ -249,7 +252,7 @@ class TripExecutionIntegrationTest extends LogisticIntegrationTestBase {
         });
         as(driverUser, CARRIER, "DRIVER");
 
-        DriverDtos.DriverTrip today = driverService.today(null);
+        DriverDtos.DriverTrip today = driverService.today(SCOPE, null);
         assertThat(today.number()).isEqualTo(w.trip().getNumber());
         assertThat(today.status()).isEqualTo("PLANNED");
 
@@ -314,7 +317,7 @@ class TripExecutionIntegrationTest extends LogisticIntegrationTestBase {
                 .extracting(TransportDocumentEn::getStatus).isEqualTo(DocumentStatus.SIGNED);
         assertThat(docs).filteredOn(d -> d.getKind() == DocumentKind.LOAD_PLAN).singleElement()
                 .extracting(TransportDocumentEn::getStatus).isEqualTo(DocumentStatus.DONE);
-        assertThat(documentService.list(w.trip().getNumber())).hasSize(4)
+        assertThat(documentService.list(SCOPE, w.trip().getNumber())).hasSize(4)
                 .allSatisfy(d -> assertThat(d.number()).matches("[A-Z]+/\\d{4}/\\d{2}/\\d{4}"));
 
         UUID orderId = w.shipment().getOrderId();
@@ -366,7 +369,7 @@ class TripExecutionIntegrationTest extends LogisticIntegrationTestBase {
         assertThat(slot.getWarehouseOwnerId()).isEqualTo(seller);
         assertThat(slot.getStatus()).isEqualTo(DockSlotStatus.PROPOSED);
         assertThat(outboxTypes(slot.getId())).containsExactly("DockSlotsAssigned");
-        OpsDtos.DockBoard board = dockService.board(date);
+        OpsDtos.DockBoard board = dockService.board(SCOPE, date);
         assertThat(board.confirmations()).extracting(OpsDtos.DockConfirmation::tripId).contains(w.trip().getNumber());
 
         as(UUID.randomUUID(), seller, "SELLER");

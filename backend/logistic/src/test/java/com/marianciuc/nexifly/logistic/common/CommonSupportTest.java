@@ -22,6 +22,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierKind;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -125,14 +127,16 @@ class CommonSupportTest {
 
         private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
         private final NumberSequences sequences = new NumberSequences(jdbc);
+        private final CarrierScope PLATFORM = new CarrierScope(
+                UUID.fromString("00000000-0000-0000-0000-000000000001"), CarrierKind.PLATFORM, null, "system");
 
         @Test
         @DisplayName("next value from the upsert; first use starts right after the floor")
         void next() {
             when(jdbc.queryForObject(anyString(), eq(Long.class), eq("TR"), eq(421L))).thenReturn(433L);
 
-            assertThat(sequences.next("TR", 420)).isEqualTo(433L);
-            assertThat(sequences.next("seal", 4_402_000)).isEqualTo(4_402_001L);   // no row returned → floor + 1
+            assertThat(sequences.next(PLATFORM, "TR", 420)).isEqualTo(433L);
+            assertThat(sequences.nextGlobal("seal", 4_402_000)).isEqualTo(4_402_001L);   // no row returned → floor + 1
             verify(jdbc).queryForObject(anyString(), eq(Long.class), eq("seal"), eq(4_402_001L));
         }
     }

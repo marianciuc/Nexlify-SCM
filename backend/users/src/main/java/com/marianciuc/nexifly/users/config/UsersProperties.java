@@ -17,6 +17,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param keycloak         Keycloak client: code exchange, password grant, refresh, admin API (service account)
  * @param defaultScopes    legacy {@code securityScopes} returned to the UI
  * @param inventoryUrl     inventory service base URL (plan usage: warehouse count for the downgrade guard)
+ * @param logisticUrl      logistic service base URL (transport usage: TRANSPORT switch-off guard, vehicle count)
+ * @param ordersUrl        orders service base URL (accepted seller-carried orders: TRANSPORT switch-off guard)
  */
 @ConfigurationProperties("nexlify.users")
 public record UsersProperties(
@@ -27,7 +29,9 @@ public record UsersProperties(
         @DefaultValue("http://localhost:3000") String frontendBaseUrl,
         @DefaultValue Keycloak keycloak,
         @DefaultValue({"MOD_001_001", "MOD_001_002"}) List<String> defaultScopes,
-        @DefaultValue("http://localhost:8083") String inventoryUrl) {
+        @DefaultValue("http://localhost:8083") String inventoryUrl,
+        @DefaultValue("http://localhost:8084") String logisticUrl,
+        @DefaultValue("http://localhost:8082") String ordersUrl) {
 
     /**
      * @param url          Keycloak base URL

@@ -7,12 +7,13 @@ aggregateType = `Order`, aggregateId = orderId. Consumer group at logistic: `log
 
 | eventType | Natural idempotency key | payload | Reply |
 |---|---|---|---|
-| `CreateShipments` | `orderId + warehouseId` | `orderId*`, `orderNumber*`, `sellerCompanyId*`, `buyerCompanyId*`, `buyerName`, `sellerName`, `pickups*[{warehouseId*, lines*[{offerId*, productId, sku, name, qty*: decimal string}]}]` (`qty` is a **decimal string**, e.g. `"40"`, unlike the integer `qty` of `ReserveStock`/`IssueInvoices`) (one entry per warehouse of the reservation allocations → one shipment each), `dropOff*{locationId*, lat, lon, address}` (`lat`/`lon` = users location `geo` captured at checkout, null when unknown, e.g. RFQ awards), `window*{from: ts, to: ts}`, `quoteId` (nullable for RFQ/import orders), `deliveryPriceNet*: money` | `ShipmentsCreated` |
+| `CreateShipments` | `orderId + warehouseId` | `orderId*`, `orderNumber*`, `sellerCompanyId*`, `buyerCompanyId*`, `buyerName`, `sellerName`, `pickups*[{warehouseId*, lines*[{offerId*, productId, sku, name, qty*: decimal string}]}]` (`qty` is a **decimal string**, e.g. `"40"`, unlike the integer `qty` of `ReserveStock`/`IssueInvoices`) (one entry per warehouse of the reservation allocations → one shipment each), `dropOff*{locationId*, lat, lon, address}` (`lat`/`lon` = users location `geo` captured at checkout, null when unknown, e.g. RFQ awards), `window*{from: ts, to: ts}`, `quoteId` (nullable for RFQ/import orders), `deliveryMode` (`PLATFORM`\|`SELLER`, optional, additive: only a cross-check - the carrier is the `delivery_quotes.carrier_company_id` of `quoteId`, no quote means the platform fleet; on a mismatch the quote wins and logistic logs a warning), `deliveryPriceNet*: money` | `ShipmentsCreated` |
 | `CancelShipments` | `orderId` | `orderId*`, `reason*` | `ShipmentCancelled` per removed shipment (none for already picked-up) |
 
 ## Replies orders consumes from `logistics-events` (producer: logistic, key = orderId)
 
-Events with `kind = "TRANSFER"` are ignored by orders. `kind` absent = `ORDER`.
+Events with `kind = "TRANSFER"` or `"DIRECT"` are ignored by orders (only `ORDER` moves the saga; also in `billing`, `notification`,
+`integration`, `analytics` — only `inventory` reads `DIRECT`). `kind` absent = `ORDER`.
 
 | eventType | payload (orders reads these fields) | orders reaction |
 |---|---|---|
@@ -22,9 +23,25 @@ Events with `kind = "TRANSFER"` are ignored by orders. `kind` absent = `ORDER`.
 | `ShipmentDelivered` | `orderId*`, `shipmentId*`, `deliveredAt*`, `podId`, `inFull*: bool`, `shortages*[{sscc, offerId, qty, kind}]` (per missing/damaged handling unit; **`offerId` is currently always `null`** — logistic defect, the spec wants the order line's offer), `withinWindow*: bool`, `receivedBy` | shipment DELIVERED; when all delivered: SHIPPED → DELIVERED (any `inFull=false` → DISPUTED with system dispute) |
 | `ShipmentDeliveryFailed` | `orderId*`, `shipmentId*`, `stage*` (`PICKUP\|DELIVERY`; a cancellation is reported as `ShipmentCancelled`, not as `stage = CANCELLED` of vault 06 §3), `reason*`, `attempt*`, `willRetry*: bool` | `willRetry=false` and stage DELIVERY while SHIPPED → DISPUTED (UNDELIVERABLE); else logged |
 | `ShipmentCancelled` | `orderId*`, `shipmentId*`, `previousStatus` | shipment CANCELLED (compensation bookkeeping) |
+| `ShipmentUnplanned` | `kind = DIRECT` only (`salesOrderId*`, `shipmentId*`, `previousStatus = PLANNED`, `removedFromTripId`, `reason = TRIP_CANCELLED`): a cancelled trip put a direct sale's shipment back to the pool | ignored by orders (inventory: sales order delivery `PLANNED` → `READY`) |
 
-Every shipment event also carries `orderNumber`, `shipmentNumber*`, `kind*` (`ORDER\|TRANSFER`), `transferId`
+Every shipment event also carries `orderNumber`, `shipmentNumber*`, `kind*` (`ORDER\|TRANSFER\|DIRECT`), `transferId`
 (TRANSFER only), `warehouseId`, `buyerCompanyId`, `sellerCompanyId` (common shipment base).
+
+### Carrier on `logistics-events` (WS-6 partner fleet, additive, version stays 1)
+
+- Envelope `tenantId` = the **carrier** of the shipment, trip or run (platform id for the platform fleet, the partner
+  company for a partner fleet). It is no longer a recipient: consumers address the parties named in the payload
+  (`buyerCompanyId`, `sellerCompanyId`, `sellerCompanyIds[]`, `buyerCompanyIds[]`).
+- Payload of all shipment events, `ShipmentsCreated`, `PlanningRunCompleted`, `TripCompleted`, `TransportDocumentIssued`:
+  `carrierCompanyId`: uuid, `carrierKind`: `PLATFORM\|PARTNER` (`PLATFORM` when `carrierCompanyId` is the platform carrier).
+  Absent in events written before WS-6 = platform.
+- Shipment events: `kind` gains `DIRECT` (a partner's own sale delivered by its fleet) with `salesOrderId`,
+  `salesOrderNumber` (only for `DIRECT`); `orderId` is null for them. `DockSlotsAssigned` / `DockSlotChanged` stay platform events.
+- Consumers: `orders` only `ORDER`; `billing` only `TRANSFER`; `notification` and `integration` skip `DIRECT`, send to payload
+  parties (carrier staff of the platform company only when `carrierKind = PLATFORM`; a partner that is also the seller is
+  notified once as the seller); `analytics` skips `DIRECT` and stores `planning_run_facts.carrier_company_id` (absent = platform;
+  the savings report and platform logistics KPIs count the platform carrier only).
 
 ## Other events on `logistics-events` (not consumed by orders)
 

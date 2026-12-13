@@ -16,6 +16,8 @@ import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.logistic.MutableClock;
 import com.marianciuc.nexifly.logistic.TestTypes;
+import com.marianciuc.nexifly.logistic.carrier.CarrierKind;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.DriverActionEn;
@@ -82,6 +84,7 @@ class DriverServiceTest {
     static final Instant NOW = Instant.parse("2026-11-27T08:00:00Z");
     static final LocalDate TODAY = LocalDate.of(2026, 11, 27);
     static final UUID CARRIER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final CarrierScope SCOPE = new CarrierScope(CARRIER, CarrierKind.PLATFORM, null, null);
     static final UUID USER = UUID.randomUUID();
 
     final Json json = new Json(JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build());
@@ -127,6 +130,7 @@ class DriverServiceTest {
 
         driver.setId(UUID.randomUUID());
         driver.setUserId(USER);
+        driver.setCarrierCompanyId(CARRIER);
         driver.setStatus(DriverStatus.ACTIVE);
         when(drivers.findByUserId(USER)).thenReturn(Optional.of(driver));
 
@@ -153,8 +157,8 @@ class DriverServiceTest {
         trip.setPlannedSeal("PL-778");
         when(trips.findByDriverIdAndTripDateAndStatusInOrderByStartTime(eq(driver.getId()), eq(TODAY), any()))
                 .thenReturn(List.of(trip));
-        when(trips.findByNumber(anyString())).thenReturn(Optional.empty());
-        when(trips.findByNumber("TR-0501")).thenReturn(Optional.of(trip));
+        when(trips.findByCarrierCompanyIdAndNumber(any(), anyString())).thenReturn(Optional.empty());
+        when(trips.findByCarrierCompanyIdAndNumber(any(), eq("TR-0501"))).thenReturn(Optional.of(trip));
         when(trips.findById(any())).thenReturn(Optional.empty());
         when(trips.findById(trip.getId())).thenReturn(Optional.of(trip));
 
@@ -236,7 +240,7 @@ class DriverServiceTest {
     }
 
     DriverEventResult send(String type, Map<String, Object> payload) {
-        return service.handle("driver@nexlify.pl", null, new DriverEvent("evt-" + (++eventSeq), type, null, payload, null));
+        return service.handle(SCOPE, "driver@nexlify.pl", null, new DriverEvent("evt-" + (++eventSeq), type, null, payload, null));
     }
 
     DriverEventResult at(TripStopEn stop, String type, Object... kv) {
@@ -271,18 +275,18 @@ class DriverServiceTest {
         DriverEn invited = new DriverEn();
         invited.setId(UUID.randomUUID());
         invited.setStatus(DriverStatus.INVITED);
-        when(drivers.findByEmailIgnoreCase("anna@nexlify.pl")).thenReturn(Optional.of(invited));
+        when(drivers.findByCarrierCompanyIdAndEmailIgnoreCase(CARRIER, "anna@nexlify.pl")).thenReturn(Optional.of(invited));
 
-        DriverEn bound = service.currentDriver(" anna@nexlify.pl ");
+        DriverEn bound = service.currentDriver(SCOPE, " anna@nexlify.pl ");
         assertThat(bound).isSameAs(invited);
         assertThat(bound.getUserId()).isEqualTo(USER);
         assertThat(bound.getStatus()).isEqualTo(DriverStatus.ACTIVE);
 
         DriverEn taken = new DriverEn();
         taken.setUserId(UUID.randomUUID());
-        when(drivers.findByEmailIgnoreCase("other@nexlify.pl")).thenReturn(Optional.of(taken));
+        when(drivers.findByCarrierCompanyIdAndEmailIgnoreCase(CARRIER, "other@nexlify.pl")).thenReturn(Optional.of(taken));
         for (String email : new String[]{"other@nexlify.pl", "", null}) {
-            assertThatThrownBy(() -> service.currentDriver(email)).isInstanceOf(DomainException.class)
+            assertThatThrownBy(() -> service.currentDriver(SCOPE, email)).isInstanceOf(DomainException.class)
                     .satisfies(e -> {
                         assertThat(code(e)).isEqualTo("DRIVER_NOT_FOUND");
                         assertThat(((DomainException) e).getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND);
@@ -298,7 +302,7 @@ class DriverServiceTest {
         when(trips.findByDriverIdAndTripDateAndStatusInOrderByStartTime(eq(driver.getId()), eq(TODAY), any()))
                 .thenReturn(List.of(done, trip));
 
-        DriverDtos.DriverTrip view = service.today("driver@nexlify.pl");
+        DriverDtos.DriverTrip view = service.today(SCOPE, "driver@nexlify.pl");
 
         assertThat(view.number()).isEqualTo("TR-0501");
         assertThat(view.status()).isEqualTo("PLANNED");
@@ -319,23 +323,23 @@ class DriverServiceTest {
 
         when(trips.findByDriverIdAndTripDateAndStatusInOrderByStartTime(eq(driver.getId()), eq(TODAY), any()))
                 .thenReturn(List.of());
-        assertThat(service.today("driver@nexlify.pl")).isNull();
+        assertThat(service.today(SCOPE, "driver@nexlify.pl")).isNull();
     }
 
     @Test
     void tripIsResolvedByNumberOrIdAndOnlyForItsDriver() {
-        DriverEventResult byId = service.handle(null, trip.getId().toString(),
+        DriverEventResult byId = service.handle(SCOPE, null, trip.getId().toString(),
                 new DriverEvent("e-1", "TRIP_STARTED", null, null, null));
         assertThat(byId.trip().status()).isEqualTo("IN_PROGRESS");
-        DriverEventResult byNumber = service.handle(null, null, new DriverEvent("e-2", "TRIP_STARTED", "TR-0501", Map.of(), null));
+        DriverEventResult byNumber = service.handle(SCOPE, null, null, new DriverEvent("e-2", "TRIP_STARTED", "TR-0501", Map.of(), null));
         assertThat(byNumber.trip().number()).isEqualTo("TR-0501");
 
         for (String ref : List.of("TR-9999", "not-a-uuid", UUID.randomUUID().toString())) {
-            assertThatThrownBy(() -> service.handle(null, ref, new DriverEvent("e-x", "TRIP_STARTED", null, Map.of(), null)))
+            assertThatThrownBy(() -> service.handle(SCOPE, null, ref, new DriverEvent("e-x", "TRIP_STARTED", null, Map.of(), null)))
                     .satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
         }
         trip.setDriverId(UUID.randomUUID());
-        assertThatThrownBy(() -> service.handle(null, "TR-0501", new DriverEvent("e-y", "TRIP_STARTED", null, Map.of(), null)))
+        assertThatThrownBy(() -> service.handle(SCOPE, null, "TR-0501", new DriverEvent("e-y", "TRIP_STARTED", null, Map.of(), null)))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
         when(trips.findByDriverIdAndTripDateAndStatusInOrderByStartTime(any(), any(), any())).thenReturn(List.of());
         assertThatThrownBy(() -> send("TRIP_STARTED", Map.of())).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
@@ -401,10 +405,11 @@ class DriverServiceTest {
         start();
         DriverActionEn done = new DriverActionEn();
         done.setActionId("evt-replay");
+        done.setTripId(trip.getId());
         done.setResult(json.write(new DriverScanResult(false, null, "HU_UNKNOWN", "123", null)));
         when(actions.findById("evt-replay")).thenReturn(Optional.of(done));
 
-        DriverEventResult r = service.handle(null, null, new DriverEvent("evt-replay", "STOP_ARRIVED", null,
+        DriverEventResult r = service.handle(SCOPE, null, null, new DriverEvent("evt-replay", "STOP_ARRIVED", null,
                 Map.of("stopId", pickup.getId().toString()), null));
 
         assertThat(r.scan().code()).isEqualTo("HU_UNKNOWN");
@@ -412,7 +417,75 @@ class DriverServiceTest {
         verify(actions, times(1)).save(any());
     }
 
+    @Test
+    void anActionIdOfAnotherTripNeitherLeaksItsResultNorSwallowsTheEvent() {
+        start();
+        Map<String, DriverActionEn> stored = new java.util.HashMap<>();
+        when(actions.findById(anyString())).thenAnswer(inv -> Optional.ofNullable(stored.get((String) inv.getArgument(0))));
+        when(actions.save(any())).thenAnswer(inv -> {
+            DriverActionEn saved = inv.getArgument(0);
+            assertThat(stored).as("the other trip's action is not overwritten").doesNotContainKey(saved.getActionId());
+            stored.put(saved.getActionId(), saved);
+            return saved;
+        });
+        DriverActionEn foreign = new DriverActionEn();
+        foreign.setActionId("evt-shared");
+        foreign.setTripId(UUID.randomUUID());
+        foreign.setResult(json.write(new DriverScanResult(false, null, "HU_LOCKED", "secret", null)));
+        stored.put("evt-shared", foreign);
+        DriverEvent event = new DriverEvent("evt-shared", "STOP_ARRIVED", null, Map.of("stopId", pickup.getId().toString()), null);
+
+        assertThat(service.handle(SCOPE, null, null, event).scan()).isNull();
+        assertThat(pickup.getArrivedAt()).as("the event is applied").isEqualTo(NOW);
+
+        pickup.setArrivedAt(null);
+        assertThat(service.handle(SCOPE, null, "TR-0501", event).scan()).isNull();
+        assertThat(pickup.getArrivedAt()).as("a replay within the trip is not applied again").isNull();
+        assertThat(stored).hasSize(2);
+    }
+
+    /** The offline queue may repeat the last event of a finished trip when the next trip of the day is the current one. */
+    @Test
+    void aReplayWithoutATripReferenceStaysOnTheTripOfItsFirstDelivery() {
+        TripEn earlier = new TripEn();
+        earlier.setId(UUID.randomUUID());
+        earlier.setNumber("TR-0500");
+        earlier.setCarrierCompanyId(CARRIER);
+        earlier.setDriverId(driver.getId());
+        earlier.setTripDate(TODAY);
+        earlier.setStatus(TripStatus.COMPLETED);
+        earlier.setVehicleTypeCode(truck.getCode());
+        earlier.setPlannedCost(BigDecimal.ZERO);
+        when(trips.findById(earlier.getId())).thenReturn(Optional.of(earlier));
+        DriverActionEn done = new DriverActionEn();
+        done.setActionId("evt-1");
+        done.setTripId(earlier.getId());
+        when(actions.findById("evt-1")).thenReturn(Optional.of(done));
+
+        DriverEventResult r = service.handle(SCOPE, null, null, new DriverEvent("evt-1", "TRIP_STARTED", null, Map.of(), null));
+
+        assertThat(r.trip().number()).isEqualTo("TR-0500");
+        assertThat(trip.getStatus()).as("the next trip is not started").isEqualTo(TripStatus.APPROVED);
+        verify(actions, never()).save(any());
+    }
+
     // ------------------------------------------------------------------------------------------- pickup
+
+    @Test
+    void aUnitOfAnotherTripAnswersLikeAnUnknownCodeWhateverItsState() {
+        start();
+        ShipmentEn elsewhere = shipment("DST/2026/11/0777");
+        unit(elsewhere, "359012340000000777");
+        HandlingUnitEn foreign = units.getLast();
+        for (boolean locked : new boolean[]{false, true}) {
+            foreign.setLocked(locked);
+            for (String code : List.of("359012340000000777", "00359012340000000777")) {
+                DriverScanResult known = at(pickup, "HU_SCANNED", "sscc", code).scan();
+                assertThat(known).isEqualTo(new DriverScanResult(false, null, "HU_UNKNOWN", code, null));
+            }
+        }
+        assertThat(json.strings(pickup.getForeignScans())).containsExactly("359012340000000777", "00359012340000000777");
+    }
 
     @Test
     void arrivalIsRecordedOnce() {
@@ -721,18 +794,18 @@ class DriverServiceTest {
 
     @Test
     void positionIsRateLimitedAndOnlyForATripInProgress() {
-        assertThatThrownBy(() -> service.position(null, new DriverDtos.PositionInput(53.4, 14.5, 60.0)))
+        assertThatThrownBy(() -> service.position(SCOPE, null, new DriverDtos.PositionInput(53.4, 14.5, 60.0)))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
 
         trip.setStatus(TripStatus.IN_PROGRESS);
-        service.position(null, new DriverDtos.PositionInput(53.4, 14.5, 60.0));
+        service.position(SCOPE, null, new DriverDtos.PositionInput(53.4, 14.5, 60.0));
         assertThat(vehicle.getLastLat()).isEqualTo(53.4);
         assertThat(vehicle.getLastLng()).isEqualTo(14.5);
         assertThat(vehicle.getLastSpeedKmh()).isEqualTo(60.0);
         assertThat(vehicle.getLastSignalAt()).isEqualTo(NOW);
 
         clock.advance(Duration.ofSeconds(5));
-        assertThatThrownBy(() -> service.position(null, new DriverDtos.PositionInput(53.5, 14.6, null)))
+        assertThatThrownBy(() -> service.position(SCOPE, null, new DriverDtos.PositionInput(53.5, 14.6, null)))
                 .satisfies(e -> {
                     assertThat(code(e)).isEqualTo("TOO_MANY_REQUESTS");
                     assertThat(((DomainException) e).getHttpStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
@@ -740,11 +813,11 @@ class DriverServiceTest {
         assertThat(vehicle.getLastLat()).isEqualTo(53.4);
 
         clock.advance(Duration.ofSeconds(10));
-        service.position(null, new DriverDtos.PositionInput(53.5, 14.6, null));
+        service.position(SCOPE, null, new DriverDtos.PositionInput(53.5, 14.6, null));
         assertThat(vehicle.getLastLat()).isEqualTo(53.5);
 
         when(vehicles.findById(vehicle.getId())).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> service.position(null, new DriverDtos.PositionInput(1, 1, null)))
+        assertThatThrownBy(() -> service.position(SCOPE, null, new DriverDtos.PositionInput(1, 1, null)))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
     }
 

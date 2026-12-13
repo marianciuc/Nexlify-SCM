@@ -163,7 +163,8 @@ public class AuthService {
         Company company = user.getCompanyId() == null ? null : companies.findById(user.getCompanyId()).orElse(null);
         return new SessionData(null, user.getId(), user.getEmail(), nz(user.getFirstName()), nz(user.getLastName()),
                 user.getCompanyId(), company == null ? null : company.getName(), List.copyOf(user.getRoles()),
-                CompanyCapabilities.effective(company, company != null && subscriptions.marketEnabled(company.getId())), props.defaultScopes(), "development",
+                CompanyCapabilities.effective(company, company != null && subscriptions.marketEnabled(company.getId()),
+                        company != null && subscriptions.transportEnabled(company.getId())), props.defaultScopes(), "development",
                 verified == null ? null : verified.tokens().accessToken(), device, null,
                 verified == null ? null : verified.jwt().getClaimAsString("sid"));
     }

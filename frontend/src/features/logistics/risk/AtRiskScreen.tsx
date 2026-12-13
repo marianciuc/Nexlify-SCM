@@ -21,6 +21,8 @@ import { cn } from '@/lib/utils';
 import { ListPage } from '@/patterns';
 
 
+import { useLogisticsPath } from '../shared/base';
+
 import { RiskActionDialog } from './RiskActionDialog';
 
 const col = createColumnHelper<AtRiskShipment>();
@@ -28,6 +30,7 @@ const col = createColumnHelper<AtRiskShipment>();
 /** SCR-415 Przesyłki zagrożone (/logistics/at-risk): MEDIUM/HIGH risk, slack, cause, action (82); DLG-410. */
 export function AtRiskScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const navigate = useNavigate();
   const query = useAtRiskQuery();
   const dialog = useUrlDialog('DLG-410');
@@ -103,13 +106,13 @@ export function AtRiskScreen() {
             actions.push({
               label: t('logistics.atRisk.openTrip'),
               icon: Eye,
-              onSelect: () => void navigate({ to: '/logistics/routes/$routeId', params: { routeId: s.tripId! } }),
+              onSelect: () => void navigate({ to: lp('/routes/$routeId'), params: { routeId: s.tripId! } }),
             });
           return <ActionsCell actions={actions} />;
         },
       }),
     ],
-    [t, act, navigate]
+    [t, act, navigate, lp]
   );
 
   return (

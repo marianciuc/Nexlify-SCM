@@ -132,7 +132,8 @@ public class TestKeycloak {
             AppUser user = users.getObject().findByEmailIgnoreCase(email).orElseThrow();
             List<String> caps = user.getCompanyId() == null ? List.of()
                     : CompanyCapabilities.effective(companies.getObject().findById(user.getCompanyId()).orElse(null),
-                            subscriptions.getObject().marketEnabled(user.getCompanyId()));
+                            subscriptions.getObject().marketEnabled(user.getCompanyId()),
+                            subscriptions.getObject().transportEnabled(user.getCompanyId()));
             if (staleOnce.remove(email)) {
                 caps = List.of("STALE");
             }

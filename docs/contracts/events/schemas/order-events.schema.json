@@ -259,6 +259,13 @@
         "sellerCompanyId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
+        "deliveryMode": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "SELLER"
+          ]
+        },
         "buyerName": {
           "type": [
             "string",
@@ -510,6 +517,13 @@
         "sellerCompanyId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
+        "deliveryMode": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "SELLER"
+          ]
+        },
         "from": {
           "type": [
             "string",
@@ -591,6 +605,13 @@
         "sellerCompanyId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
+        "deliveryMode": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "SELLER"
+          ]
+        },
         "reason": {
           "type": "string"
         },
@@ -632,6 +653,13 @@
         },
         "sellerCompanyId": {
           "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "SELLER"
+          ]
         },
         "disputeId": {
           "$ref": "common.schema.json#/$defs/uuid"
@@ -687,6 +715,13 @@
         "sellerCompanyId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
+        "deliveryMode": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "SELLER"
+          ]
+        },
         "disputeId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
@@ -728,6 +763,13 @@
         },
         "sellerCompanyId": {
           "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "SELLER"
+          ]
         },
         "completedAt": {
           "$ref": "common.schema.json#/$defs/timestamp"
@@ -776,6 +818,13 @@
         },
         "sellerCompanyId": {
           "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "SELLER"
+          ]
         },
         "reviewId": {
           "$ref": "common.schema.json#/$defs/uuid"
@@ -828,6 +877,13 @@
         "sellerCompanyId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
+        "deliveryMode": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "SELLER"
+          ]
+        },
         "reviewId": {
           "$ref": "common.schema.json#/$defs/uuid"
         },
@@ -873,6 +929,7 @@
         "orderNumber": "orderNumber",
         "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "deliveryMode": "PLATFORM",
         "buyerName": "buyerName",
         "sellerName": "sellerName",
         "deliveryCity": "deliveryCity",
@@ -951,6 +1008,7 @@
         "orderNumber": "orderNumber",
         "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "deliveryMode": "PLATFORM",
         "from": "DRAFT",
         "to": "DRAFT",
         "reason": "reason",
@@ -974,6 +1032,7 @@
         "orderNumber": "orderNumber",
         "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "deliveryMode": "PLATFORM",
         "reason": "reason",
         "refundRequired": true,
         "rfqAwardId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
@@ -995,6 +1054,7 @@
         "orderNumber": "orderNumber",
         "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "deliveryMode": "PLATFORM",
         "disputeId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "disputeNumber": "disputeNumber",
         "reason": "reason",
@@ -1021,6 +1081,7 @@
         "orderNumber": "orderNumber",
         "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "deliveryMode": "PLATFORM",
         "disputeId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "decision": "decision",
         "amountGross": {
@@ -1045,6 +1106,7 @@
         "orderNumber": "orderNumber",
         "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "deliveryMode": "PLATFORM",
         "completedAt": "2026-11-26T09:30:00Z",
         "onTime": true,
         "inFull": true,
@@ -1075,6 +1137,7 @@
         "orderNumber": "orderNumber",
         "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "deliveryMode": "PLATFORM",
         "reviewId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "tier": "tier",
         "rules": [
@@ -1105,6 +1168,7 @@
         "orderNumber": "orderNumber",
         "buyerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "deliveryMode": "PLATFORM",
         "reviewId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "decision": "APPROVE",
         "decidedBy": "decidedBy"

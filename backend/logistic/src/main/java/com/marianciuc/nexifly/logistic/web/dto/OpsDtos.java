@@ -46,7 +46,15 @@ public final class OpsDtos {
     }
 
     public record FleetDriver(String id, String name, String phone, String email, String depot, String status,
-                              String nextTripId) {
+                              String nextTripId, List<String> categories) {
+        public FleetDriver(String id, String name, String phone, String email, String depot, String status,
+                           String nextTripId) {
+            this(id, name, phone, email, depot, status, nextTripId, List.of());
+        }
+    }
+
+    /** Driver card edit (WS-6 §5.7): the depot and the licence categories; the account data belongs to users. */
+    public record DriverCardInput(String depot, List<String> categories) {
     }
 
     public record DriverInviteInput(@NotBlank String name, @NotBlank String phone, @NotBlank @Email String email,
@@ -67,7 +75,7 @@ public final class OpsDtos {
 
     public record PoolListShipment(String id, String number, String sender, String receiver, String poolDate,
                                    String windowFrom, String windowTo, int hu, double weightKg, String status,
-                                   String risk, List<PoolHandlingUnit> units) {
+                                   String risk, List<PoolHandlingUnit> units, String orderNumber, String kind) {
     }
 
     public record ReportRun(String id, int number, String date, int trips, int shipments, double cost,

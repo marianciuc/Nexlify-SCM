@@ -1,6 +1,12 @@
 {
   "common": {
-    "success": "Gotowe"
+    "success": "Gotowe",
+    "deliveryCarrier": {
+      "label": "Przewoźnik",
+      "platform": "Transport Nexlify",
+      "seller": "Transport sprzedawcy ({{name}})",
+      "sellerAnonymous": "Transport sprzedawcy"
+    }
   },
   "status": {
     "order": {
@@ -167,12 +173,14 @@
       "AVAILABLE": "Dostępny",
       "ON_ROUTE": "W trasie",
       "SERVICE": "Serwis",
-      "serviceUntil": "Serwis do {{date}}"
+      "serviceUntil": "Serwis do {{date}}",
+      "RETIRED": "Wycofany"
     },
     "fleetDriver": {
       "ACTIVE": "Aktywny",
       "ON_ROUTE": "W trasie",
-      "INVITED": "Zaproszony"
+      "INVITED": "Zaproszony",
+      "INACTIVE": "Nieaktywny"
     },
     "transportDocument": {
       "ISSUED": "Wystawiony",
@@ -566,7 +574,9 @@
       },
       "change": "Zmień plan",
       "askAdmin": "Poproś administratora firmy o zmianę planu",
-      "close": "Zamknij"
+      "close": "Zamknij",
+      "moduleTitle": "Ten moduł nie jest włączony",
+      "enableModule": "Włącz moduł {{module}}"
     }
   }
 }

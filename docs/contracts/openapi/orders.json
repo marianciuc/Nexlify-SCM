@@ -60,6 +60,17 @@
         },
         "type": "object"
       },
+      "Delivery": {
+        "properties": {
+          "carrierName": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DeliveryLocation": {
         "properties": {
           "address": {
@@ -670,6 +681,9 @@
           "checkoutGroupId": {
             "type": "string"
           },
+          "delivery": {
+            "$ref": "#/components/schemas/Delivery"
+          },
           "deliveryNet": {
             "type": "string"
           },
@@ -1107,6 +1121,9 @@
           "defaultWindowId": {
             "type": "string"
           },
+          "delivery": {
+            "$ref": "#/components/schemas/Delivery"
+          },
           "details": {
             "$ref": "#/components/schemas/QuoteDetails"
           },
@@ -1305,6 +1322,15 @@
           "validTo": {
             "format": "date",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Usage": {
+        "properties": {
+          "openSellerDeliveries": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1700,6 +1726,37 @@
         },
         "tags": [
           "dispute-controller"
+        ]
+      }
+    },
+    "/api/v1/internal/orders/companies/{companyId}/seller-deliveries": {
+      "get": {
+        "operationId": "sellerDeliveries",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "seller-delivery-usage-controller"
         ]
       }
     },

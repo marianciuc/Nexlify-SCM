@@ -28,6 +28,8 @@ public class TransportDocumentEn {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DocumentKind kind;
+    @Column(name = "carrier_company_id", nullable = false)
+    private UUID carrierCompanyId;
     @Column(name = "trip_id", nullable = false)
     private UUID tripId;
     @Column(name = "stop_seq")

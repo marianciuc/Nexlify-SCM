@@ -9,6 +9,7 @@ import { LoadingState } from '@/components/feedback/LoadingState';
 import { Section } from '@/components/layout/Section';
 import { StatusChip } from '@/components/status/StatusChip';
 
+import { useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
 
 export interface RunHistorySectionProps {
@@ -21,6 +22,7 @@ export interface RunHistorySectionProps {
 /** SCR-402 "Historia przebiegów" — each row opens SCR-403 (84 SCR-402.05). */
 export function RunHistorySection({ runs, loading, error, onRetry }: RunHistorySectionProps) {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const fmt = useLogisticsFormat();
 
   const details = (run: PlanningRun) => {
@@ -28,6 +30,8 @@ export function RunHistorySection({ runs, loading, error, onRetry }: RunHistoryS
       return t('logistics.planner.history.progress', { progress: run.progress ?? 0 });
     const parts: string[] = [];
     if (run.trigger === 'MANUAL') parts.push(t('logistics.planner.history.manual'));
+    if (run.requestedByEmail) parts.push(t('transport.runs.requestedBy', { email: run.requestedByEmail }));
+    if (run.decidedByEmail) parts.push(t('transport.runs.decidedBy', { email: run.decidedByEmail }));
     if (run.status === 'APPROVED' || run.status === 'PROPOSED') {
       parts.push(
         t('logistics.common.trips', { count: run.trips.length }),
@@ -53,7 +57,7 @@ export function RunHistorySection({ runs, loading, error, onRetry }: RunHistoryS
           return (
             <li key={run.id} className='border-b border-border last:border-b-0'>
               <Link
-                to='/logistics/planner/runs/$runId'
+                to={lp('/planner/runs/$runId')}
                 params={{ runId: run.id }}
                 aria-label={t('logistics.planner.history.open', { number: run.number })}
                 className='-mx-2 flex items-center gap-3 rounded-md px-2 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring'

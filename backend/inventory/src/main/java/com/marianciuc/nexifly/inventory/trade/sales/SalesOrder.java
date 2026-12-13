@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -69,6 +70,9 @@ public class SalesOrder {
      */
     @Column(name = "advance_gross")
     private BigDecimal advanceGross = BigDecimal.ZERO;
+    /** Own-fleet delivery of the order (WS-6, V31). */
+    @Embedded
+    private SalesOrderDelivery delivery = new SalesOrderDelivery();
     @Column(name = "created_at")
     private Instant createdAt;
     @Column(name = "created_by")

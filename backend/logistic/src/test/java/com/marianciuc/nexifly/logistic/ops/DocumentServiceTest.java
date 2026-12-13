@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
+import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentStatus;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -45,16 +47,18 @@ class DocumentServiceTest {
     ShipmentRepository shipments = mock(ShipmentRepository.class);
     NumberSequences sequences = mock(NumberSequences.class);
     LogisticsEventPublisher events = mock(LogisticsEventPublisher.class);
-    DocumentService service = new DocumentService(documents, mock(TripRepository.class), sequences, events, null,
+    DocumentService service = new DocumentService(documents, mock(TripRepository.class), sequences, events,
+            new LogisticsProperties(java.util.UUID.fromString("00000000-0000-0000-0000-000000000001"), null, null, null, null, null),
             Clock.fixed(Instant.parse("2026-11-27T08:00:00Z"), ZoneOffset.UTC));
     TripEn trip = new TripEn();
 
     @BeforeEach
     void setUp() {
+        trip.setCarrierCompanyId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
         trip.setId(UUID.randomUUID());
         trip.setNumber("TR-0001");
         trip.setTripDate(LocalDate.of(2026, 11, 27));
-        when(sequences.next(anyString(), anyLong())).thenReturn(7L);
+        when(sequences.next(any(), anyString(), anyLong())).thenReturn(7L);
     }
 
     static ShipmentEn shipment(String number, UUID seller, UUID buyer) {
@@ -74,6 +78,25 @@ class DocumentServiceTest {
     }
 
     @Test
+    void partnerNumbersStartAtZeroFloorPlatformKeeps300() {
+        service.setShipments(shipments);
+        when(shipments.findByTripId(trip.getId())).thenReturn(List.of());
+        UUID partner = UUID.randomUUID();
+        TripEn partnerTrip = new TripEn();
+        partnerTrip.setId(UUID.randomUUID());
+        partnerTrip.setNumber("TW-0001");
+        partnerTrip.setCarrierCompanyId(partner);
+        partnerTrip.setTripDate(LocalDate.of(2026, 12, 8));
+
+        service.issue(partnerTrip, DocumentKind.CMR, null, null, DocumentStatus.ISSUED);
+        service.issue(trip, DocumentKind.CMR, null, null, DocumentStatus.ISSUED);
+
+        verify(sequences).next(org.mockito.ArgumentMatchers.argThat(sc -> sc.carrierId().equals(partner)),
+                eq("CMR/2026/12"), eq(0L));
+        verify(sequences).next(org.mockito.ArgumentMatchers.argThat(sc -> sc.isPlatform()), eq("CMR/2026/11"), eq(300L));
+    }
+
+    @Test
     void tripDocumentNamesEverySellerAndBuyerOfTheTrip() {
         service.setShipments(shipments);
         when(shipments.findByTripId(trip.getId())).thenReturn(List.of(shipment("SH-2", SELLER_2, BUYER_1),
@@ -86,6 +109,33 @@ class DocumentServiceTest {
                 .containsEntry("shipmentId", null).containsEntry("shipmentNumber", null)
                 .containsEntry("sellerCompanyIds", List.of(SELLER_1, SELLER_2))
                 .containsEntry("buyerCompanyIds", List.of(BUYER_1, BUYER_2));
+    }
+
+    @Test
+    void directShipmentsAreNotRecipientsOfTripDocuments() {
+        service.setShipments(shipments);
+        ShipmentEn direct = shipment("SH-D", SELLER_2, BUYER_2);
+        direct.setKind(com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind.DIRECT);
+        ShipmentEn order = shipment("SH-O", SELLER_1, BUYER_1);
+        order.setKind(com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind.ORDER);
+        when(shipments.findByTripId(trip.getId())).thenReturn(List.of(direct, order));
+
+        service.issue(trip, DocumentKind.CMR, null, null, DocumentStatus.ISSUED);
+
+        assertThat(published()).containsEntry("sellerCompanyIds", List.of(SELLER_1))
+                .containsEntry("buyerCompanyIds", List.of(BUYER_1));
+    }
+
+    @Test
+    void pureDirectTripHasEmptyRecipientArrays() {
+        service.setShipments(shipments);
+        ShipmentEn direct = shipment("SH-D", SELLER_2, BUYER_2);
+        direct.setKind(com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind.DIRECT);
+        when(shipments.findById(direct.getId())).thenReturn(Optional.of(direct));
+
+        service.issue(trip, DocumentKind.POD, null, direct.getId(), DocumentStatus.ISSUED);
+
+        assertThat(published()).containsEntry("sellerCompanyIds", List.of()).containsEntry("buyerCompanyIds", List.of());
     }
 
     @Test

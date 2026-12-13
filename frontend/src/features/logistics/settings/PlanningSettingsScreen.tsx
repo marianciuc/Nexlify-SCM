@@ -15,10 +15,13 @@ import { BackLink } from '@/components/navigation/BackLink';
 import { toast } from '@/components/overlays';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
+import { HistoryPanel } from '@/features/transport/history/HistoryPanel';
+import { SelfDeliverySettings } from '@/features/transport/settings/SelfDeliverySettings';
 import { apiErrorCopy, type ApiErrorCopy } from '@/lib/api-error-copy';
 import { formatNumber } from '@/lib/format';
 import { SettingsPage, StateFrame } from '@/patterns';
 
+import { useIsPartnerWorkspace, useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
 
 /** Backend ranges of the crew rates (PUT `/planning/settings/crew-rates`). */
@@ -171,25 +174,48 @@ export function CrewRatesSection() {
   );
 }
 
+/** The planning rules of a partner fleet (fixed by the backend; the platform optimizer parameters are not shown to it). */
+function PartnerPlanningRules() {
+  const { t } = useTranslation();
+  return (
+    <Section title={t('logistics.planSettings.partner.title')} description={t('logistics.planSettings.partner.description')}>
+      <KeyValueList
+        data-testid='partner-planning-rules'
+        items={[
+          { id: 'mode', label: t('logistics.planSettings.partner.mode'), value: t('logistics.planSettings.partner.modeValue') },
+          { id: 'limit', label: t('logistics.planSettings.timeLimit'), value: t('logistics.planSettings.timeLimitValue', { value: 10 }) },
+          { id: 'pool', label: t('logistics.planSettings.partner.pool'), value: t('logistics.planSettings.partner.poolValue', { n: 80 }) },
+          { id: 'rate', label: t('logistics.planSettings.partner.rate'), value: t('logistics.planSettings.partner.rateValue', { n: 2 }) },
+        ]}
+      />
+    </Section>
+  );
+}
+
 /**
  * SCR-418 Ustawienia planowania (/logistics/settings): margin m, d_share, ŝ, run time, cut-off — read only (82);
  * crew rates of the EU 561 remedies are editable in {@link CrewRatesSection}.
  */
 export function PlanningSettingsScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
+  const partner = useIsPartnerWorkspace();
   const fmt = useLogisticsFormat();
+  // Stays disabled for a partner scope (403 by design): the partner card above replaces the platform parameters.
   const query = usePlanningSettingsQuery();
   const s = query.data;
 
   return (
     <SettingsPage
       header={{
-        eyebrow: <BackLink to='/logistics/reports'>{t('logistics.planSettings.back')}</BackLink>,
+        eyebrow: <BackLink to={lp('/reports')}>{t('logistics.planSettings.back')}</BackLink>,
         title: t('logistics.planSettings.title'),
-        subtitle: t('logistics.planSettings.subtitle'),
+        subtitle: partner ? t('logistics.planSettings.subtitlePartner') : t('logistics.planSettings.subtitle'),
       }}
     >
-      {query.isLoading ? (
+      {partner ? (
+        <PartnerPlanningRules />
+      ) : query.isLoading ? (
         <StateFrame type='loading' loadingPreset='card' loadingCount={1} />
       ) : query.isError || !s ? (
         <StateFrame type='error' onRetry={() => void query.refetch()} />
@@ -215,6 +241,9 @@ export function PlanningSettingsScreen() {
         </>
       )}
       <CrewRatesSection />
+      {/* WS-6 §5.12: "Dostawa własna na rynku" exists for a partner fleet only (the platform has no seller zone) */}
+      {partner ? <SelfDeliverySettings /> : null}
+      <HistoryPanel types={['PARAMS', 'CREW_RATES', 'SELF_DELIVERY']} />
     </SettingsPage>
   );
 }

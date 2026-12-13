@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
+import com.marianciuc.nexifly.logistic.common.CarrierNumbers;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
@@ -133,25 +135,37 @@ public class PlanningRunWorker {
         this.crewRates = crewRates;
     }
 
+    /** Runs the plan; any failure marks the run FAILED. Partner runs arrive on their own executor (one thread per permit). */
     public void execute(long runId) {
         try {
-            Prepared prepared = tx.execute(s -> prepare(runId));
-            if (prepared == null) {
-                return;
-            }
-            tx.executeWithoutResult(s -> phase(runId, RunStatus.SOLVING, 50));
-            VrpModel.Solution solved = solveWithFloorCheck(prepared);
-            HosOutcome hos = applyHoursOfService(prepared, solved);
-            tx.executeWithoutResult(s -> persist(runId, prepared, hos));
+            solveAndPersist(runId);
         } catch (RuntimeException e) {
             log.error("Planning run {} failed", runId, e);
-            tx.executeWithoutResult(s -> runs.findById(runId).ifPresent(r -> {
-                r.setStatus(RunStatus.FAILED);
-                r.setError(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
-                r.setProgress(null);
-                r.setComputedAt(clock.instant());
-            }));
+            markFailed(runId, e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
         }
+    }
+
+    /** FAILED in a transaction of its own (also usable from an after-commit callback). */
+    public void markFailed(long runId, String error) {
+        TransactionTemplate own = new TransactionTemplate(tx.getTransactionManager());
+        own.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        own.executeWithoutResult(s -> runs.findById(runId).ifPresent(r -> {
+            r.setStatus(RunStatus.FAILED);
+            r.setError(error);
+            r.setProgress(null);
+            r.setComputedAt(clock.instant());
+        }));
+    }
+
+    private void solveAndPersist(long runId) {
+        Prepared prepared = tx.execute(s -> prepare(runId));
+        if (prepared == null) {
+            return;
+        }
+        tx.executeWithoutResult(s -> phase(runId, RunStatus.SOLVING, 50));
+        VrpModel.Solution solved = solveWithFloorCheck(prepared);
+        HosOutcome hos = applyHoursOfService(prepared, solved);
+        tx.executeWithoutResult(s -> persist(runId, prepared, hos));
     }
 
     private void phase(long runId, RunStatus status, int progress) {
@@ -161,7 +175,7 @@ public class PlanningRunWorker {
     }
 
     /** Everything the solver needs, detached from the persistence context. */
-    record Prepared(LocalDate date, List<ShipmentEn> pool, Map<UUID, LoadResult> loads, List<VehicleEn> fleet,
+    record Prepared(UUID carrier, LocalDate date, List<ShipmentEn> pool, Map<UUID, LoadResult> loads, List<VehicleEn> fleet,
                     Map<String, VehicleTypeEn> typeByCode, Map<String, DepotEn> depotByCode, List<GeoPoint> points,
                     Map<String, DistanceMatrix> matrices, MatrixSource source, VrpModel.Problem problem,
                     Map<String, PlanningDtos.UnassignedShipment> preUnassigned, int timeLimitS) {
@@ -177,9 +191,13 @@ public class PlanningRunWorker {
 
         List<ShipmentEn> pool = shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(carrier,
                         ShipmentStatus.READY_FOR_PLANNING, date).stream()
-                .filter(s -> s.getKind() == ShipmentKind.ORDER || params.includeBackhauls())
+                .filter(s -> s.getKind() != ShipmentKind.TRANSFER || params.includeBackhauls())
                 .toList();
         run.setShipmentsCount(pool.size());
+        // A queued partner run sees the pool as it is now: the cap of start() is enforced again, before any heavy work.
+        if (!CarrierScope.ofCarrier(carrier, props).isPlatform() && pool.size() > props.partner().maxPool()) {
+            throw new IllegalStateException("PLANNING_POOL_TOO_LARGE: " + pool.size() + " > " + props.partner().maxPool());
+        }
 
         Set<String> depotCodes = new HashSet<>(List.of(params.depot().split("\\+")));
         Map<String, DepotEn> depotByCode = new LinkedHashMap<>();
@@ -193,7 +211,7 @@ public class PlanningRunWorker {
         trips.findByCarrierCompanyIdAndTripDateAndStatusIn(carrier, date, BUSY)
                 .forEach(t -> busy.add(t.getVehicleId()));
         List<VehicleEn> fleet = vehicles.findByCarrierCompanyIdOrderByPlate(carrier).stream()
-                .filter(v -> depotByCode.containsKey(v.getDepotCode()))
+                .filter(v -> v.getStatus() != VehicleStatus.RETIRED && depotByCode.containsKey(v.getDepotCode()))
                 .filter(v -> params.vehicleTypes().contains(typeByCode.get(v.getTypeCode()).getPlanClass()))
                 .filter(v -> !typeByCode.get(v.getTypeCode()).isOptional())
                 .filter(v -> v.getStatus() != VehicleStatus.SERVICE
@@ -278,10 +296,12 @@ public class PlanningRunWorker {
         }
         run.setMatrixSource(source);
         run.setProgress(45);
-        int timeLimitS = Math.min(params.timeLimitS(), props.planning().maxTimeLimitS());
+        int cap = CarrierScope.ofCarrier(carrier, props).isPlatform() ? props.planning().maxTimeLimitS()
+                : props.partner().timeLimitS();
+        int timeLimitS = Math.min(params.timeLimitS(), cap);
         VrpModel.Problem problem = new VrpModel.Problem(vrpVehicles, jobs, matrices, timeLimitS * 1000L,
                 props.planning().maxIterations());
-        return new Prepared(date, pool, loads, fleet, typeByCode, depotByCode, points, matrices, source, problem,
+        return new Prepared(carrier, date, pool, loads, fleet, typeByCode, depotByCode, points, matrices, source, problem,
                 preUnassigned, timeLimitS);
     }
 
@@ -353,7 +373,7 @@ public class PlanningRunWorker {
                 props.planning().maxShiftHours());
         CrewPlanner.Rules crewRules = CrewPlanner.Rules.eu561(props.planning().shiftHours(),
                 props.planning().maxShiftHours());
-        CrewPlanner.Rates rates = crewRates.current();
+        CrewPlanner.Rates rates = crewRates.current(p.carrier());
         List<VrpModel.Route> routes = new ArrayList<>();
         Map<String, HoursOfServiceCheck.Result> byVehicle = new HashMap<>();
         Map<String, HoursOfServiceCheck.CrewPlan> crews = new HashMap<>();
@@ -628,7 +648,9 @@ public class PlanningRunWorker {
             DistanceMatrix m = p.matrices().get(type.getProfile());
             TripEn trip = new TripEn();
             trip.setId(UUID.randomUUID());
-            trip.setNumber(String.format("TR-%04d", sequences.next("TR", 420)));
+            CarrierScope scope = CarrierScope.ofCarrier(run.getCarrierCompanyId(), props);
+            String prefix = CarrierNumbers.tripPrefix(scope);
+            trip.setNumber(String.format("%s-%04d", prefix, sequences.next(scope, prefix, scope.isPlatform() ? 420 : 0)));
             trip.setCarrierCompanyId(run.getCarrierCompanyId());
             trip.setRunId(runId);
             trip.setTripDate(p.date());
@@ -641,7 +663,7 @@ public class PlanningRunWorker {
             trip.setDepotCode(v.getDepotCode());
             trip.setStartTime(TimeSupport.hhmm(route.departureS()));
             if (type.isSealRequired()) {
-                trip.setPlannedSeal(String.format("PL%07d", sequences.next("seal", 4_402_000)));
+                trip.setPlannedSeal(String.format("PL%07d", sequences.nextGlobal("seal", 4_402_000)));
             }
             freeDrivers.stream().filter(d -> v.getDepotCode().equals(d.getDepotCode())).findFirst()
                     .or(() -> freeDrivers.stream().findFirst())

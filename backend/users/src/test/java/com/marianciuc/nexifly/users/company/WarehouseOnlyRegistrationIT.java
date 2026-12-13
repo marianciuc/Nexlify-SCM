@@ -77,14 +77,14 @@ class WarehouseOnlyRegistrationIT {
     @Test
     void disablingMarket_removesBuySellFromEffective_andReenablingRestores() {
         var baltyk = companies.findById(BALTYK).orElseThrow();
-        List<String> withMarket = CompanyCapabilities.effective(baltyk, subscriptions.marketEnabled(BALTYK));
+        List<String> withMarket = CompanyCapabilities.effective(baltyk, subscriptions.marketEnabled(BALTYK), false);
         assertThat(withMarket).contains("BUY");
         try {
             subscriptions.change(BALTYK, Plan.MAGAZYN_PRO, Set.of(), false);
-            assertThat(CompanyCapabilities.effective(baltyk, subscriptions.marketEnabled(BALTYK)))
+            assertThat(CompanyCapabilities.effective(baltyk, subscriptions.marketEnabled(BALTYK), false))
                     .doesNotContain("BUY", "SELL");
             subscriptions.change(BALTYK, Plan.MAGAZYN_PRO, Set.of(PlanModule.MARKET), false);
-            assertThat(CompanyCapabilities.effective(baltyk, subscriptions.marketEnabled(BALTYK)))
+            assertThat(CompanyCapabilities.effective(baltyk, subscriptions.marketEnabled(BALTYK), false))
                     .containsExactlyElementsOf(withMarket);
         } finally {
             subscriptions.change(BALTYK, Plan.MAGAZYN_PRO, Set.of(PlanModule.MARKET), false);

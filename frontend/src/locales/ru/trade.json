@@ -1216,6 +1216,45 @@
         "text": "Неизвестно, обработал ли сервер предыдущую попытку — документ мог быть выставлен. Проверьте список счетов, прежде чем начинать заново. «Повторить» отправляет тот же запрос, второй документ не появится; закрытие окна начинает всё с нуля.",
         "retry": "Повторить"
       }
+    },
+    "delivery": {
+      "title": "Delivery",
+      "mode": {
+        "PICKUP": "Customer pickup",
+        "OWN_FLEET": "Own-fleet delivery"
+      },
+      "street": "Street and number",
+      "postalCode": "Postal code",
+      "city": "City",
+      "locate": "Find coordinates",
+      "coordsHint": "Find the coordinates of the address to confirm the order.",
+      "notFound": "Address not found. Check the street and city.",
+      "date": "Delivery date",
+      "noDate": "No date",
+      "windowFrom": "Window from",
+      "windowTo": "Window to",
+      "note": "Note for the driver",
+      "required": "Fill in this field",
+      "statusLabel": "Delivery status",
+      "address": "Delivery address",
+      "shipment": "Shipment",
+      "eta": "Planned delivery",
+      "deliveredAt": "Delivered",
+      "switchToPickup": "Switch to pickup",
+      "switched": "The order is now a pickup",
+      "column": "Delivery",
+      "filter": "To deliver",
+      "filterAll": "All",
+      "status": {
+        "NONE": "Pickup",
+        "REQUESTED": "Requested",
+        "READY": "Ready to plan",
+        "PLANNED": "Planned",
+        "IN_TRANSIT": "In transit",
+        "DELIVERED": "Delivered",
+        "FAILED": "Failed",
+        "CANCELLED": "Cancelled"
+      }
     }
   }
 }

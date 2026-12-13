@@ -176,6 +176,13 @@ public class SalesDocumentListener implements TradeDocumentPort {
         }
         lineRepository.saveAll(orderLines);
         SalesOrderService.recompute(order, orderLines);
+        SalesOrderDelivery delivery = order.getDelivery();
+        if (SalesOrder.ISSUED.equals(order.getStatus()) && delivery.ownFleet()
+                && SalesOrderDelivery.REQUESTED.equals(delivery.getStatus())) {
+            // only a fully issued order is ready for the carrier; a partial WZ sends nothing
+            delivery.setStatus(SalesOrderDelivery.READY);
+            events.directDeliveryReady(order);
+        }
         order.setUpdatedAt(clock.instant());
         order.setUpdatedBy(Caller.actor());
         orders.save(order);

@@ -11,7 +11,7 @@ import com.marianciuc.nexifly.logistic.domain.TripEn;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TripRepository extends JpaRepository<TripEn, UUID> {
-    Optional<TripEn> findByNumber(String number);
+    Optional<TripEn> findByCarrierCompanyIdAndNumber(UUID carrierCompanyId, String number);
 
     List<TripEn> findByRunIdOrderByRouteSlot(Long runId);
 

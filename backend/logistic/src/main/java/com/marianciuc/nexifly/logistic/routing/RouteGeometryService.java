@@ -82,8 +82,8 @@ public class RouteGeometryService {
         pool.shutdownNow();
     }
 
-    public RunGeometry forRun(String runId) {
-        List<LoadedTrip> loaded = read.execute(status -> loadRun(runId));
+    public RunGeometry forRun(UUID carrier, String runId) {
+        List<LoadedTrip> loaded = read.execute(status -> loadRun(carrier, runId));
         return TripRoads.trace(loaded == null ? List.of() : loaded, roads, pool);
     }
 
@@ -95,16 +95,15 @@ public class RouteGeometryService {
         return TripRoads.driverLeg(leg.profile(), leg.from(), leg.to(), roads);
     }
 
-    private List<LoadedTrip> loadRun(String runId) {
-        UUID carrier = props.carrierCompanyId();
+    private List<LoadedTrip> loadRun(UUID carrier, String runId) {
         long id;
         try {
             id = Long.parseLong(runId);
         } catch (NumberFormatException e) {
-            throw LogisticsErrors.notFound("Planning run " + runId);
+            throw LogisticsErrors.notFound("Planning run");
         }
         PlanningRunEn run = runs.findById(id).filter(r -> r.getCarrierCompanyId().equals(carrier))
-                .orElseThrow(() -> LogisticsErrors.notFound("Planning run " + runId));
+                .orElseThrow(() -> LogisticsErrors.notFound("Planning run"));
         List<LoadedTrip> loaded = new ArrayList<>();
         for (TripEn trip : trips.findByRunIdOrderByRouteSlot(run.getId())) {
             if (trip.getStatus() == TripStatus.CANCELLED) {

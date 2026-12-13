@@ -47,6 +47,8 @@ export interface PoolShipment {
   status: 'READY_FOR_PLANNING' | 'PLANNED';
   /** Fixture mode: purchase order shipped by this shipment (ShipmentReady from the warehouse, DLG-314). */
   orderNumber?: string;
+  /** Shipment kind: ORDER (marketplace), TRANSFER or DIRECT (the carrier's own sale). */
+  kind?: 'ORDER' | 'TRANSFER' | 'DIRECT';
 }
 
 /** A purchase order picked up / delivered at a stop, with its shipment (`DST/…`). */
@@ -180,6 +182,10 @@ export interface PlanningRun {
   error?: string;
   /** 0…100 while QUEUED/MATRIX/SOLVING. */
   progress?: number;
+  /** Who requested the run (WS-6 §5.16); absent for the scheduled platform run. */
+  requestedByEmail?: string;
+  /** Who approved or rejected it. */
+  decidedByEmail?: string;
 }
 
 export interface FleetVehicleOption {
@@ -241,6 +247,8 @@ export interface Trip {
   restMinutes?: number | null;
   /** Crew surcharge in PLN (see `PlanTrip.crewExtraCost`). */
   crewExtraCost?: number | null;
+  /** The assigned driver's account is inactive: the trip stays but needs another driver (WS-6 §5.7). */
+  driverInactive?: boolean;
 }
 
 /**

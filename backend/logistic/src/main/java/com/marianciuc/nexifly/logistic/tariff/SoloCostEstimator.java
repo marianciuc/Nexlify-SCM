@@ -133,7 +133,7 @@ public class SoloCostEstimator {
         return compose(type, depot, huCount,
                 new double[]{matrix.km(0, 1), matrix.km(1, 2), matrix.km(2, 0)},
                 new double[]{matrix.minutes(0, 1), matrix.minutes(1, 2), matrix.minutes(2, 0)}, matrix.source(),
-                crewRates.current());
+                crewRates.current(depot.getCarrierCompanyId()));
     }
 
     private static double round1(double v) {

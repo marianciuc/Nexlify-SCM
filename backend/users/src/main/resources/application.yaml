@@ -53,6 +53,9 @@ nexlify:
       client-secret: ${KEYCLOAK_CLIENT_SECRET:}
     # BL-54: KYB registry checks through the integration ACL (ADR-030, note 37 §4), system identity.
     inventory-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+    logistic-url: ${LOGISTIC_SERVICE_URL:http://localhost:8084}
+    # WS-6: the TRANSPORT switch-off guard also counts accepted seller-carried orders (no shipment before payment)
+    orders-url: ${ORDERS_SERVICE_URL:http://localhost:8082}
     kyb:
       integration-url: ${INTEGRATION_SERVICE_URL:http://localhost:8089}
       redispatch-after: 5m
@@ -82,8 +85,9 @@ nexlify:
         available: true
         pricing: COMMISSION
       TRANSPORT:
-        available: false
+        available: true
         pricing: PER_VEHICLE
+        price-pln-per-vehicle: ${TRANSPORT_PRICE_PLN_PER_VEHICLE:39}
       COURIERS:
         available: false
         pricing: PER_LABEL

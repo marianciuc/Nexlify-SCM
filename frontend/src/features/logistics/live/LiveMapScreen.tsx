@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { formatDateTime, formatTime } from '@/lib/format';
 import { DashboardPage, StateFrame } from '@/patterns';
 
+import { useLogisticsPath } from '../shared/base';
 import { LiveStatusChip } from '../shared/OpsStatusChip';
 
 const signalLost = (v: LiveVehicle, now: number) => now - new Date(v.lastSignalAt).getTime() > LIVE_SIGNAL_LOST_MS;
@@ -23,6 +24,7 @@ const signalLost = (v: LiveVehicle, now: number) => now - new Date(v.lastSignalA
  */
 export function LiveMapScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const navigate = useNavigate();
   const query = useLiveVehiclesQuery();
   const [view, setView] = React.useState<MapPanelView>('map');
@@ -30,7 +32,7 @@ export function LiveMapScreen() {
   const now = query.dataUpdatedAt || Date.now();
   const lost = vehicles.filter(v => signalLost(v, now));
 
-  const openTrip = (tripId: string) => void navigate({ to: '/logistics/routes/$routeId', params: { routeId: tripId } });
+  const openTrip = (tripId: string) => void navigate({ to: lp('/routes/$routeId'), params: { routeId: tripId } });
 
   const progress = (v: LiveVehicle) =>
     signalLost(v, now)

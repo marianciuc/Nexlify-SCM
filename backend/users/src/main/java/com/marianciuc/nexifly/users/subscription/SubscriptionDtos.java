@@ -19,7 +19,7 @@ public final class SubscriptionDtos {
                            Integer maxDocumentsPerMonth, List<PlanFeature> features) {
     }
 
-    public record ModuleItem(PlanModule code, boolean available, String pricing) {
+    public record ModuleItem(PlanModule code, boolean available, String pricing, Integer pricePlnPerVehicle) {
     }
 
     public record Catalog(List<PlanItem> plans, List<ModuleItem> modules) {
@@ -27,7 +27,11 @@ public final class SubscriptionDtos {
 
     public record SubscriptionView(Plan plan, List<PlanModule> modules, List<PlanFeature> features,
                                    Integer maxWarehouses, Integer maxUsers, Integer maxDocumentsPerMonth,
-                                   long usedUsers, Instant changedAt) {
+                                   long usedUsers, Instant changedAt, TransportView transport) {
+    }
+
+    /** TRANSPORT usage line: vehicles x per-vehicle price (display only until WS-8); both null while logistic is unreachable. */
+    public record TransportView(Long activeVehicles, Long monthlyPln) {
     }
 
     /** {@code modules} absent / {@code null} = keep the company's current modules; {@code []} = no modules. */

@@ -78,7 +78,7 @@ class SubscriptionApiIT {
                 .andExpect(jsonPath("$.plans[2].pricePln").value(129))
                 .andExpect(jsonPath("$.plans[2].features.length()").value(3))
                 .andExpect(jsonPath("$.modules[?(@.code=='MARKET')].available").value(true))
-                .andExpect(jsonPath("$.modules[?(@.code=='TRANSPORT')].available").value(false));
+                .andExpect(jsonPath("$.modules[?(@.code=='TRANSPORT')].available").value(true));
     }
 
     @Test
@@ -189,10 +189,10 @@ class SubscriptionApiIT {
     }
 
     @Test
-    void enableTransport_is409_MODULE_NOT_AVAILABLE() throws Exception {
+    void enableCouriers_is409_MODULE_NOT_AVAILABLE() throws Exception {
         Company c = PlanTestCompanies.register(mvc, users);
 
-        change(c, "{\"plan\":\"START\",\"modules\":[\"TRANSPORT\"]}").andExpect(status().isConflict())
+        change(c, "{\"plan\":\"START\",\"modules\":[\"COURIERS\"]}").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MODULE_NOT_AVAILABLE"));
     }
 

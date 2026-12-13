@@ -16,6 +16,8 @@ import { FormFieldInput, FormFieldSelect } from '@/components/forms/common';
 import { FormDialog, toast, type OperationError } from '@/components/overlays';
 import { Form } from '@/components/ui/form';
 
+import { useIsPartnerWorkspace } from '../shared/base';
+
 const PLATE = /^[A-Za-z]{1,3}\s?[0-9A-Za-z]{3,5}$/;
 
 const makeSchema = (t: (key: string) => string) =>
@@ -41,6 +43,7 @@ export interface VehicleDialogProps {
 /** DLG-406 Pojazd: plate, type from the catalogue, depot (82); "Zapisano pojazd" (84 DLG-406.01). */
 export function VehicleDialog({ open, onOpenChange, vehicle, onSaved }: VehicleDialogProps) {
   const { t } = useTranslation();
+  const partner = useIsPartnerWorkspace();
   const save = useSaveVehicleMutation();
   const types = useVehicleTypesQuery();
   const depots = useDepotsQuery();
@@ -91,7 +94,11 @@ export function VehicleDialog({ open, onOpenChange, vehicle, onSaved }: VehicleD
       open={open}
       onOpenChange={onOpenChange}
       title={vehicle ? t('logistics.vehicleDialog.titleEdit', { plate: vehicle.plate }) : t('logistics.vehicleDialog.title')}
-      description={vehicle ? t('logistics.vehicleDialog.descriptionEdit') : t('logistics.vehicleDialog.description')}
+      description={
+        vehicle
+          ? t('logistics.vehicleDialog.descriptionEdit')
+          : t(partner ? 'logistics.vehicleDialog.descriptionPartner' : 'logistics.vehicleDialog.description')
+      }
       submitLabel={t('logistics.vehicleDialog.submit')}
       onSubmit={() => void submit()}
       submitting={save.isPending}

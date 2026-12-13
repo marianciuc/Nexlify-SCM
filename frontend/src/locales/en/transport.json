@@ -1,0 +1,266 @@
+{
+  "transport": {
+    "nav": {
+      "planner": "Route planning",
+      "routes": "Trips",
+      "fleet": "Fleet",
+      "drivers": "Drivers",
+      "depots": "Depots",
+      "map": "Live map",
+      "settings": "Settings",
+      "history": "Change history",
+      "reports": "Reports"
+    },
+    "banner": {
+      "platform": "Platform logistics panel",
+      "partner": "Own transport — {{company}}",
+      "partnerAnonymous": "Own transport"
+    },
+    "history": {
+      "title": "Change history",
+      "subtitle": "Who changed what and when in the fleet, drivers, depots and planning.",
+      "panelTitle": "History",
+      "loadError": "The history could not be loaded.",
+      "empty": "No changes to show.",
+      "emptyTitle": "No changes",
+      "emptyBody": "Changes appear here after the first save in the fleet.",
+      "col": {
+        "who": "Who",
+        "when": "When",
+        "what": "What",
+        "change": "Before → after"
+      },
+      "filters": "History filters",
+      "type": "Object type",
+      "allTypes": "All",
+      "actor": "Author",
+      "actorPlaceholder": "Author e-mail",
+      "from": "From",
+      "to": "To",
+      "anyDate": "Any date",
+      "becomes": "changed to",
+      "entity": {
+        "VEHICLE": "Vehicle",
+        "DRIVER": "Driver",
+        "DEPOT": "Depot",
+        "PARAMS": "Planning parameters",
+        "CREW_RATES": "Crew rates",
+        "SELF_DELIVERY": "Own delivery",
+        "RUN": "Planning",
+        "TRIP": "Trip"
+      },
+      "actions": {
+        "VEHICLE_CREATED": "Vehicle added",
+        "VEHICLE_UPDATED": "Vehicle changed",
+        "VEHICLE_RETIRED": "Vehicle retired",
+        "DRIVER_LINKED": "Driver linked",
+        "DRIVER_UPDATED": "Driver changed",
+        "DRIVER_DEACTIVATED": "Driver deactivated",
+        "DEPOT_SAVED": "Depot saved",
+        "PARAMS_UPDATED": "Planning parameters changed",
+        "CREW_RATES_UPDATED": "Crew rates changed",
+        "SELF_DELIVERY_UPDATED": "Own delivery changed",
+        "RUN_REQUESTED": "Planning started",
+        "RUN_APPROVED": "Plan approved",
+        "RUN_REJECTED": "Plan rejected",
+        "TRIP_ASSIGNED": "Trip assigned",
+        "TRIP_REASSIGNED": "Trip reassigned",
+        "TRIP_CANCELLED": "Trip cancelled"
+      },
+      "fields": {
+        "plate": "Plate",
+        "typeCode": "Vehicle type",
+        "depot": "Depot",
+        "status": "Status",
+        "name": "Name",
+        "email": "E-mail",
+        "address": "Address",
+        "categories": "Categories",
+        "date": "Date",
+        "driver": "Driver",
+        "vehicle": "Vehicle",
+        "timeLimitS": "Time limit (s)",
+        "vehicleTypes": "Vehicle types",
+        "includeBackhauls": "Backhauls",
+        "changedBy": "Changed by",
+        "enabled": "Enabled",
+        "depotCode": "Depot code",
+        "radiusKm": "Radius (km)",
+        "basePriceNet": "Base price net",
+        "pricePerKmNet": "Price per km net",
+        "leadDays": "Lead days",
+        "trigger": "Trigger",
+        "deliveryDate": "Delivery date",
+        "shipments": "Shipments",
+        "code": "Code",
+        "lat": "Latitude",
+        "lng": "Longitude",
+        "overnightAllowance": "Overnight allowance",
+        "secondDriverPerHour": "Second driver (per hour)",
+        "overtimeFactor": "Overtime factor"
+      },
+      "values": {
+        "AVAILABLE": "Available",
+        "ON_ROUTE": "On route",
+        "SERVICE": "In service",
+        "RETIRED": "Retired",
+        "ACTIVE": "Active",
+        "INVITED": "Invited",
+        "INACTIVE": "Inactive",
+        "MANUAL": "Manual",
+        "SCHEDULED": "Scheduled",
+        "TRUCK_12T": "Rigid truck 12 t",
+        "VAN_3_5T": "Van 3.5 t",
+        "SEMI_13_6": "Semi-trailer 13.6 m",
+        "CONTAINER_40HC": "40' HC container",
+        "true": "Yes",
+        "false": "No"
+      }
+    },
+    "errors": {
+      "generic": {
+        "title": "The operation failed",
+        "description": "Try again in a moment.",
+        "descriptionWithId": "Try again in a moment. Reference: {{id}}."
+      },
+      "FLEET_ACCESS_DENIED": {
+        "title": "No access to this part of the fleet",
+        "description": "This function is available in the platform fleet only. Your fleet has its own screens in the Transport section."
+      },
+      "PLANNING_RUN_TOO_SOON": {
+        "title": "Planning was started a moment ago",
+        "description": "The next run of your own fleet is possible from {{time}} (at most once every 2 minutes)."
+      },
+      "PLANNING_POOL_TOO_LARGE": {
+        "title": "The pool is too large to plan",
+        "description": "There are more than 80 shipments for the chosen day. Pick another day or plan a smaller part of the pool."
+      },
+      "SELF_DELIVERY_NOT_READY": {
+        "title": "Own delivery cannot be switched on yet",
+        "description": "First add a depot, an active vehicle and an active driver, then switch own delivery on."
+      },
+      "MODULE_NOT_ENABLED": {
+        "title": "The Transport module is off",
+        "description": "Switch the Transport module on in the company plan and modules to use your own fleet."
+      },
+      "PLAN_DOWNGRADE_BLOCKED": {
+        "title": "The Transport module cannot be switched off",
+        "description": "There are unfinished trips ({{openTrips}}), planned shipments ({{openShipments}}) and accepted orders you deliver yourself that are not delivered yet ({{openSellerOrders}}). Finish or cancel them, then switch the module off."
+      },
+      "DELIVERY_ADDRESS_REQUIRED": {
+        "title": "Complete the delivery address",
+        "description": "Delivery by own transport needs a street, postal code, city and coordinates. Use \"Find coordinates\"."
+      },
+      "SALES_ORDER_DELIVERY_LOCKED": {
+        "title": "The delivery can no longer be changed",
+        "description": "The driver has already picked up the shipment of this order. Report changes as a return."
+      }
+    },
+    "price": {
+      "line": "{{vehicles}} × {{price}} = {{total}}/mo.",
+      "vehicles_one": "{{count}} vehicle",
+      "vehicles_other": "{{count}} vehicles",
+      "note": "price of the Transport module, not charged until billing arrives",
+      "perVehicle": "{{price}} per vehicle per month"
+    },
+    "fleet": {
+      "retire": "Retire",
+      "retireTitle": "Retire vehicle {{plate}}?",
+      "retireBody": "The vehicle will no longer be planned and is not counted in the Transport module price. Its trip history stays. This cannot be undone.",
+      "retireConfirm": "Retire vehicle",
+      "retireKeep": "Keep vehicle",
+      "retired": "Vehicle {{plate}} retired",
+      "retireBlocked": "The vehicle cannot be retired",
+      "retireBlockedBody": "Vehicle {{plate}} has trip {{trip}} ({{date}}). Assign another vehicle or cancel the trip."
+    },
+    "addDriver": {
+      "title": "Add driver",
+      "description": "We will send an invitation to the driver's e-mail. Once the account is active the driver appears in the fleet's driver list.",
+      "name": "Full name",
+      "email": "E-mail",
+      "phone": "Phone",
+      "submit": "Send invitation",
+      "waiting": "Waiting for the driver account…",
+      "added": "Driver {{name}} added",
+      "pending": "Invitation sent — the driver will appear shortly",
+      "nameRequired": "Enter the full name",
+      "emailInvalid": "Enter a valid e-mail address",
+      "phoneInvalid": "Phone in the format +48 600 000 000",
+      "emailTaken": "An account with this address already exists",
+      "emailTakenBody": "User {{email}} is already in the company or has a pending invitation."
+    },
+    "source": {
+      "col": "Source",
+      "ORDER": "Marketplace {{number}}",
+      "DIRECT": "Direct sale {{number}}"
+    },
+    "trips": {
+      "driverInactive": "driver inactive"
+    },
+    "runs": {
+      "requestedBy": "started by {{email}}",
+      "decidedBy": "decided by {{email}}"
+    },
+    "setup": {
+      "title": "Set up your own fleet",
+      "description": "Four steps, after which route planning and \"Own delivery\" work.",
+      "done": "done",
+      "steps": {
+        "depot": {
+          "title": "Add a depot",
+          "hint": "Trips start and end at a depot.",
+          "action": "Add depot"
+        },
+        "vehicle": {
+          "title": "Add a vehicle",
+          "hint": "A vehicle with a plate, a class and a depot.",
+          "action": "Add vehicle"
+        },
+        "driver": {
+          "title": "Add a driver",
+          "hint": "The driver gets an invitation by e-mail and signs in to the app.",
+          "action": "Add driver"
+        },
+        "selfDelivery": {
+          "title": "Switch on \"Own delivery\"",
+          "hint": "Buyers on the marketplace will see your transport at checkout.",
+          "action": "Go to settings"
+        }
+      }
+    },
+    "selfDelivery": {
+      "title": "Own delivery on the marketplace",
+      "description": "Marketplace orders with an address in your zone are delivered by your own fleet and the delivery is invoiced on your goods invoice, with no commission. Outside the zone the Nexlify fleet delivers.",
+      "enabled": "Enable own delivery",
+      "enabledHint": "Buyers in the zone will see “Seller transport” on their order.",
+      "depot": "Depot",
+      "depotPlaceholder": "Choose a depot",
+      "radius": "Zone radius",
+      "radiusHint": "Straight-line distance from the depot.",
+      "leadDays": "Lead time",
+      "leadDaysHint": "Working days until the earliest delivery.",
+      "days": "days",
+      "basePrice": "Base price, net",
+      "perKm": "Price per km, net",
+      "perKmSuffix": "PLN/km",
+      "example": "Example: {{base}} + {{perKm}} × {{km}} km = {{price}} net",
+      "zoneName": "Own delivery zone — {{km}} km",
+      "mapLabel": "Own delivery zone on the map",
+      "submit": "Save",
+      "toast": "Own delivery settings saved",
+      "loadError": "Could not load the own delivery settings.",
+      "missing": "Missing: {{items}}.",
+      "missingItem": {
+        "DEPOT": "a depot",
+        "VEHICLE": "an active vehicle",
+        "DRIVER": "an active driver"
+      },
+      "validation": {
+        "required": "Enter a value",
+        "range": "Value from {{min}} to {{max}}",
+        "decimals": "At most {{n}} decimal places",
+        "depot": "Choose a depot to enable own delivery"
+      }
+    }
+  }
+}

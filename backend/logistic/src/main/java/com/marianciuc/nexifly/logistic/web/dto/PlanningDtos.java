@@ -17,7 +17,7 @@ public final class PlanningDtos {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record PoolShipment(String id, String number, String sender, String receiver, String lane, String poolDate,
                                String date, String windowFrom, String windowTo, int hu, double weightKg, double ldm,
-                               String status, String orderNumber) {
+                               String status, String orderNumber, String kind) {
     }
 
     public record StopShipment(String orderNumber, String shipmentNumber) {
@@ -66,7 +66,7 @@ public final class PlanningDtos {
                               PlanningParams params, int shipmentsCount, List<PlanTrip> trips,
                               List<UnassignedShipment> unassigned, double soloCost, double naiveKm, double co2Kg,
                               double naiveCo2Kg, String rejectReason, String rejectComment, String error,
-                              Integer progress) {
+                              Integer progress, String requestedByEmail, String decidedByEmail) {
     }
 
     public record FleetVehicleOption(String plate, String type, String description, String busyTripId) {
@@ -100,7 +100,16 @@ public final class PlanningDtos {
                        @JsonInclude(JsonInclude.Include.ALWAYS) String runId, double plannedKm,
                        @JsonInclude(JsonInclude.Include.ALWAYS) Double actualKm, int plannedDurationMin,
                        @JsonInclude(JsonInclude.Include.ALWAYS) Integer actualDurationMin, List<TripStop> stops,
-                       Position position, String crewMode, int restMinutes, double crewExtraCost) {
+                       Position position, String crewMode, int restMinutes, double crewExtraCost,
+                       Boolean driverInactive) {
+        /** A trip whose driver is in good standing (the flag is then omitted from the JSON). */
+        public Trip(String id, String date, String plate, String vehicleType, String vehicleDescription, String driver,
+                    String depot, String status, String runId, double plannedKm, Double actualKm, int plannedDurationMin,
+                    Integer actualDurationMin, List<TripStop> stops, Position position, String crewMode, int restMinutes,
+                    double crewExtraCost) {
+            this(id, date, plate, vehicleType, vehicleDescription, driver, depot, status, runId, plannedKm, actualKm,
+                    plannedDurationMin, actualDurationMin, stops, position, crewMode, restMinutes, crewExtraCost, null);
+        }
     }
 
     /** 422 CONSTRAINT_VIOLATION body (DLG-404). */

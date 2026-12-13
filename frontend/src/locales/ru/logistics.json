@@ -93,7 +93,8 @@
         "open": "Open",
         "poolEmpty": "Nothing to plan",
         "poolEmptyBody": "Pick another planning day."
-      }
+      },
+      "tooSoonHint": "The next run is possible from {{time}}"
     },
     "params": {
       "title": "Run parameters",
@@ -312,7 +313,8 @@
         "status": "Status: {{value}}",
         "date": "Date: {{value}}",
         "depot": "Depot: {{value}}"
-      }
+      },
+      "subtitlePartner": "Все рейсы вашего автопарка"
     },
     "kurs": {
       "back": "Routes",
@@ -485,7 +487,8 @@
       "collapse": "Hide HUs",
       "showAtRisk": "At-risk shipments",
       "empty": "The pool is empty",
-      "emptyFiltered": "No shipments match the filters"
+      "emptyFiltered": "No shipments match the filters",
+      "subtitlePartner": "Отправления, готовые к планированию · планирование запускается вручную"
     },
     "live": {
       "title": "Live map",
@@ -579,7 +582,8 @@
       "typeRequired": "Choose the vehicle type",
       "depotRequired": "Choose a depot",
       "plateTaken": "Vehicle {{plate}} is already in the fleet",
-      "plateTakenBody": "Check the number or edit the existing vehicle."
+      "plateTakenBody": "Check the number or edit the existing vehicle.",
+      "descriptionPartner": "Новое транспортное средство"
     },
     "vehicleTypes": {
       "back": "Fleet",
@@ -618,7 +622,7 @@
     },
     "driverList": {
       "title": "Drivers",
-      "subtitle": "Accounts with the DRIVER role — sign-in in the mobile app",
+      "subtitle": "Аккаунты с ролью «Водитель» — вход в мобильном приложении",
       "add": "Add driver",
       "label": "Drivers",
       "col": {
@@ -626,7 +630,8 @@
         "phone": "Phone",
         "depot": "Depot",
         "status": "Status",
-        "nextTrip": "Next trip"
+        "nextTrip": "Next trip",
+        "categories": "Categories"
       },
       "openTrip": "Open trip",
       "resend": "Resend invitation",
@@ -876,6 +881,17 @@
             "description": "Проверьте диапазоны значений и сохраните снова."
           }
         }
+      },
+      "subtitlePartner": "Правила планирования вашего автопарка фиксированы; ставки экипажа можно менять здесь",
+      "partner": {
+        "title": "Правила планирования вашего автопарка",
+        "description": "Планирование вы запускаете вручную на экране планирования маршрутов. Параметры оптимизатора платформы к вашему автопарку не относятся.",
+        "mode": "Запуск",
+        "modeValue": "только вручную",
+        "pool": "Размер пула",
+        "poolValue": "до {{n}} отправлений",
+        "rate": "Частота",
+        "rateValue": "один расчёт в {{n}} мин"
       }
     },
     "podPhotos": {

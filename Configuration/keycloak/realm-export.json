@@ -60,6 +60,18 @@
         "clientRole": false
       },
       {
+        "name": "FLEET_MANAGER",
+        "description": "Company role, needs the CARRY capability (WS-6 partner fleet)",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "FLEET_DRIVER",
+        "description": "Company role, needs the CARRY capability (WS-6 partner fleet)",
+        "composite": false,
+        "clientRole": false
+      },
+      {
         "name": "PLATFORM_ADMIN",
         "description": "Canonical role (vault 03 §2)",
         "composite": false,
@@ -853,7 +865,8 @@
         ],
         "company_capabilities": [
           "BUY",
-          "SELL"
+          "SELL",
+          "CARRY"
         ]
       }
     },
@@ -883,7 +896,8 @@
         ],
         "company_capabilities": [
           "BUY",
-          "SELL"
+          "SELL",
+          "CARRY"
         ]
       }
     },
@@ -913,7 +927,8 @@
         ],
         "company_capabilities": [
           "BUY",
-          "SELL"
+          "SELL",
+          "CARRY"
         ]
       }
     },
@@ -943,7 +958,101 @@
         ],
         "company_capabilities": [
           "BUY",
-          "SELL"
+          "SELL",
+          "CARRY"
+        ]
+      }
+    },
+    {
+      "username": "transport@megatrade.pl",
+      "email": "transport@megatrade.pl",
+      "firstName": "Ireneusz",
+      "lastName": "Flota",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "FLEET_MANAGER"
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000035"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000030"
+        ],
+        "company_capabilities": [
+          "BUY",
+          "SELL",
+          "CARRY"
+        ]
+      }
+    },
+    {
+      "username": "kierowca1@megatrade.pl",
+      "email": "kierowca1@megatrade.pl",
+      "firstName": "Andrzej",
+      "lastName": "Furman",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "FLEET_DRIVER"
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000036"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000030"
+        ],
+        "company_capabilities": [
+          "BUY",
+          "SELL",
+          "CARRY"
+        ]
+      }
+    },
+    {
+      "username": "kierowca2@megatrade.pl",
+      "email": "kierowca2@megatrade.pl",
+      "firstName": "Bartosz",
+      "lastName": "Szlak",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "FLEET_DRIVER"
+      ],
+      "attributes": {
+        "nexlify_user_id": [
+          "10000000-0000-0000-0000-000000000037"
+        ],
+        "company_id": [
+          "00000000-0000-0000-0000-000000000030"
+        ],
+        "company_capabilities": [
+          "BUY",
+          "SELL",
+          "CARRY"
         ]
       }
     },

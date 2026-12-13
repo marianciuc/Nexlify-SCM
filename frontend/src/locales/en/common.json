@@ -1,6 +1,12 @@
 {
   "common": {
-    "success": "Success"
+    "success": "Success",
+    "deliveryCarrier": {
+      "label": "Carrier",
+      "platform": "Nexlify transport",
+      "seller": "Seller transport ({{name}})",
+      "sellerAnonymous": "Seller transport"
+    }
   },
   "status": {
     "order": {
@@ -167,12 +173,14 @@
       "AVAILABLE": "Available",
       "ON_ROUTE": "On route",
       "SERVICE": "Service",
-      "serviceUntil": "Service until {{date}}"
+      "serviceUntil": "Service until {{date}}",
+      "RETIRED": "Retired"
     },
     "fleetDriver": {
       "ACTIVE": "Active",
       "ON_ROUTE": "On route",
-      "INVITED": "Invited"
+      "INVITED": "Invited",
+      "INACTIVE": "Inactive"
     },
     "transportDocument": {
       "ISSUED": "Issued",
@@ -562,7 +570,9 @@
       },
       "change": "Change plan",
       "askAdmin": "Ask your company administrator to change the plan",
-      "close": "Close"
+      "close": "Close",
+      "moduleTitle": "This module is not switched on",
+      "enableModule": "Switch on the {{module}} module"
     }
   }
 }

@@ -3,7 +3,7 @@ import { Bell, Search, Settings, UserRound } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useMarketEnabled } from '@/api/company';
+import { useMarketEnabled, useTransportEnabled } from '@/api/company';
 import {
   CommandDialog,
   CommandEmpty,
@@ -30,6 +30,7 @@ export function GlobalSearch({ className }: { className?: string }) {
   const navigate = useNavigate();
   const subject = useAccessSubject();
   const marketEnabled = useMarketEnabled();
+  const transportEnabled = useTransportEnabled();
   const [open, setOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -71,7 +72,7 @@ export function GlobalSearch({ className }: { className?: string }) {
         <CommandList>
           <CommandEmpty>{t('shell.search.empty')}</CommandEmpty>
           {accessibleWorkspaces(subject).map((ws) => {
-            const items = flatten(filterMenu(WORKSPACE_MENUS[ws], subject, { marketEnabled }));
+            const items = flatten(filterMenu(WORKSPACE_MENUS[ws], subject, { marketEnabled, transportEnabled }));
             if (!items.length) return null;
             const wsTitle = t(`${WORKSPACES[ws].i18nKey}.title`);
             return (

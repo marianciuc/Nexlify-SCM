@@ -66,8 +66,12 @@ public class DomainEventHandler {
         if (webhookEvent == null) {
             return 0;
         }
+        if ("ShipmentDelivered".equals(eventType) && "DIRECT".equals(payload.path("kind").asString(""))) {
+            return 0; // a partner's direct-sale delivery has no marketplace party (WS-6 §5.10)
+        }
         Set<UUID> companies = involvedCompanies(payload);
-        if (companies.isEmpty()) {
+        // The envelope tenant of logistics events is the carrier, not a party: never a fallback recipient there.
+        if (companies.isEmpty() && !"ShipmentDelivered".equals(eventType)) {
             UUID tenant = uuid(envelope.path("tenantId"));
             if (tenant != null) {
                 companies.add(tenant);
@@ -83,11 +87,14 @@ public class DomainEventHandler {
         return webhooks.enqueue(companies, webhookEvent, eventId, occurredAt, data);
     }
 
-    /** Every {@code *CompanyId} field (buyer, seller, issuer…) plus the order parties for order-scoped events. */
+    /**
+     * Every {@code *CompanyId} field (buyer, seller, issuer…) except the carrier, plus the order parties for
+     * order-scoped events. The carrier is a service provider, not a party to the order (WS-6 §5.10).
+     */
     Set<UUID> involvedCompanies(JsonNode payload) {
         Set<UUID> companies = new LinkedHashSet<>();
         for (Map.Entry<String, JsonNode> e : payload.properties()) {
-            if (e.getKey().endsWith("CompanyId")) {
+            if (e.getKey().endsWith("CompanyId") && !"carrierCompanyId".equals(e.getKey())) {
                 UUID id = uuid(e.getValue());
                 if (id != null) {
                     companies.add(id);

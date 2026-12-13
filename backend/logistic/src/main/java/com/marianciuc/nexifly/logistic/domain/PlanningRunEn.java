@@ -80,6 +80,12 @@ public class PlanningRunEn {
     private Instant computedAt;
     @Column(name = "decided_at")
     private Instant decidedAt;
+    @Column(name = "requested_by_id")
+    private UUID requestedById;
+    @Column(name = "requested_by_email")
+    private String requestedByEmail;
+    @Column(name = "decided_by_email")
+    private String decidedByEmail;
     @Version
     private Long version;
 

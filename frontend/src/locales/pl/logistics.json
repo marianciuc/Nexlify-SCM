@@ -103,7 +103,8 @@
         "open": "Otwórz",
         "poolEmpty": "Brak przesyłek do zaplanowania",
         "poolEmptyBody": "Wybierz inny dzień planowania."
-      }
+      },
+      "tooSoonHint": "Kolejne planowanie możliwe od {{time}}"
     },
     "params": {
       "title": "Parametry przebiegu",
@@ -324,7 +325,8 @@
         "status": "Status: {{value}}",
         "date": "Data: {{value}}",
         "depot": "Baza: {{value}}"
-      }
+      },
+      "subtitlePartner": "Wszystkie kursy Twojej floty"
     },
     "kurs": {
       "back": "Trasy",
@@ -499,7 +501,8 @@
       "collapse": "Ukryj HU",
       "showAtRisk": "Przesyłki zagrożone",
       "empty": "Pula jest pusta",
-      "emptyFiltered": "Brak przesyłek dla wybranych filtrów"
+      "emptyFiltered": "Brak przesyłek dla wybranych filtrów",
+      "subtitlePartner": "Przesyłki gotowe do planowania · planowanie uruchamiasz ręcznie"
     },
     "live": {
       "title": "Mapa na żywo",
@@ -597,7 +600,8 @@
       "typeRequired": "Wybierz typ pojazdu",
       "depotRequired": "Wybierz bazę",
       "plateTaken": "Pojazd {{plate}} jest już we flocie",
-      "plateTakenBody": "Sprawdź numer albo edytuj istniejący pojazd."
+      "plateTakenBody": "Sprawdź numer albo edytuj istniejący pojazd.",
+      "descriptionPartner": "Nowy pojazd"
     },
     "vehicleTypes": {
       "back": "Flota",
@@ -636,7 +640,7 @@
     },
     "driverList": {
       "title": "Kierowcy",
-      "subtitle": "Konta z rolą DRIVER — logowanie w aplikacji mobilnej",
+      "subtitle": "Konta z rolą Kierowca — logowanie w aplikacji mobilnej",
       "add": "Dodaj kierowcę",
       "label": "Kierowcy",
       "col": {
@@ -644,7 +648,8 @@
         "phone": "Telefon",
         "depot": "Baza",
         "status": "Status",
-        "nextTrip": "Najbliższy kurs"
+        "nextTrip": "Najbliższy kurs",
+        "categories": "Kategorie"
       },
       "openTrip": "Otwórz kurs",
       "resend": "Wyślij zaproszenie ponownie",
@@ -894,6 +899,17 @@
             "description": "Sprawdź zakresy wartości i zapisz ponownie."
           }
         }
+      },
+      "subtitlePartner": "Zasady planowania Twojej floty są stałe; stawki załogi można zmieniać tutaj",
+      "partner": {
+        "title": "Zasady planowania Twojej floty",
+        "description": "Planowanie uruchamiasz ręcznie z ekranu Planowanie tras. Parametry optymalizatora platformy nie dotyczą Twojej floty.",
+        "mode": "Uruchamianie",
+        "modeValue": "tylko ręcznie",
+        "pool": "Rozmiar puli",
+        "poolValue": "do {{n}} przesyłek",
+        "rate": "Częstotliwość",
+        "rateValue": "jeden przebieg na {{n}} min"
       }
     },
     "podPhotos": {

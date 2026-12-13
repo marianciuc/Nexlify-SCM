@@ -5,6 +5,7 @@ import { fixtureScenario, isScenario } from '@/api/fixture-scenario';
 import { fixtureId, fixtureResponse } from '@/api/fixture-store';
 import { fixturesEnabled } from '@/api/fixtures-mode';
 import { ApiError, http } from '@/api/http';
+import { driversFixtures } from '@/api/logistics/ops-fixtures';
 import useAuthStore from '@/service/auth/auth-store';
 
 import {
@@ -281,6 +282,25 @@ export function useInviteEmployeeMutation() {
           activeSessions: 0,
           openCarts: 0,
         };
+        // The logistic service learns of a FLEET_DRIVER account from the user event: the profile shows up a moment later.
+        if (input.roles.includes('FLEET_DRIVER')) {
+          window.setTimeout(() => {
+            if (driversFixtures.find((d) => d.email.toLowerCase() === email)) return;
+            driversFixtures.set([
+              ...driversFixtures.all(),
+              {
+                id: `drv-${email.split('@')[0]!.replace(/[^a-z0-9]/g, '')}`,
+                name: input.name.trim() || email,
+                phone: input.phone?.trim() ?? '',
+                email,
+                depot: null,
+                status: 'INVITED',
+                nextTripId: null,
+                categories: [],
+              },
+            ]);
+          }, 1_500);
+        }
         // New invitations are listed after the existing team.
         employeesFixtures.set([...employeesFixtures.all().filter((e) => e.email.toLowerCase() !== email), employee]);
         return employee;
@@ -900,6 +920,12 @@ export function useSubscription() {
 export function useMarketEnabled(): boolean {
   const { data } = useSubscription();
   return data ? data.modules.includes('MARKET') : true;
+}
+
+/** TRANSPORT module of the company (partner fleet, WS-6); `true` while unknown. */
+export function useTransportEnabled(): boolean {
+  const { data } = useSubscription();
+  return data ? data.modules.includes('TRANSPORT') : true;
 }
 
 /** A plan feature of the company; `true` while the subscription is loading (like `useMarketEnabled`). */

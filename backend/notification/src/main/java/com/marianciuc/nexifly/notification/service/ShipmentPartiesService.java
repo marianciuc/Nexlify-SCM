@@ -37,6 +37,9 @@ public class ShipmentPartiesService implements ShipmentPartyLookup {
         if (!"ShipmentPlanned".equals(e.eventType())) {
             return;
         }
+        if ("DIRECT".equals(e.text("kind"))) {
+            return; // a partner's own sale has no marketplace party (WS-6 §5.10)
+        }
         UUID shipmentId = e.uuid("shipmentId");
         UUID tripId = e.uuid("tripId");
         if (shipmentId == null || tripId == null) {

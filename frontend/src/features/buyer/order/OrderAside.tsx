@@ -2,6 +2,7 @@ import { FileText, Map as MapIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { PurchaseOrder } from '@/api/orders/purchase-types';
+import { deliveryCarrierLabel, tripDriverLabel } from '@/components/domain/orders/delivery-carrier';
 import { KeyValueList } from '@/components/layout/KeyValueList';
 import { Section } from '@/components/layout/Section';
 import { Button } from '@/components/ui/button';
@@ -43,11 +44,12 @@ export function OrderAside({ order, onTrack, onTransportDoc }: OrderAsideProps) 
       <Section title={t('buyer.order.delivery')}>
         <div className='flex flex-col gap-3'>
           <KeyValueList
-            items={
-              order.shipment
+            items={[
+              { id: 'carrier', label: t('common.deliveryCarrier.label'), value: deliveryCarrierLabel(t, order.delivery) },
+              ...(order.shipment
                 ? [
                     { id: 'shipment', label: t('buyer.order.shipment'), value: order.shipment.number, mono: true },
-                    { id: 'trip', label: t('buyer.order.trip'), value: `${order.shipment.trip} · ${order.shipment.driver}` },
+                    { id: 'trip', label: t('buyer.order.trip'), value: tripDriverLabel(order.shipment.trip, order.shipment.driver) },
                     ...(order.shipment.deliveredAt
                       ? [
                           { id: 'delivered', label: t('buyer.order.deliveredAt'), value: formatDateTime(order.shipment.deliveredAt) },
@@ -58,8 +60,8 @@ export function OrderAside({ order, onTrack, onTransportDoc }: OrderAsideProps) 
                 : [
                     { id: 'window', label: t('buyer.order.window'), value: orderWindowLabel(order) },
                     { id: 'address', label: t('buyer.order.address'), value: `${order.location.name}, ${order.location.address}` },
-                  ]
-            }
+                  ]),
+            ]}
           />
           {order.shipment ? (
             <div className='flex flex-wrap gap-2'>

@@ -70,7 +70,7 @@ class PlanningRunWorkerCostBasisTest {
                 mock(SoloCostEstimator.class), mock(NumberSequences.class),
                 new LogisticsProperties(null, null, null, null, null, null), mock(Json.class), Clock.systemUTC(),
                 mock(PlatformTransactionManager.class));
-        when(crewRates.current()).thenReturn(TestTypes.crewRates());
+        when(crewRates.current(org.mockito.ArgumentMatchers.any())).thenReturn(TestTypes.crewRates());
         worker.setCrewRates(crewRates);
     }
 
@@ -110,7 +110,7 @@ class PlanningRunWorkerCostBasisTest {
                 "truck", new HaversineMatrixProvider().matrix("truck", POINTS));
         List<VrpModel.Vehicle> vehicles = fleet.stream().map(v -> vrp(v, types.get(v.getTypeCode()))).toList();
         VrpModel.Problem problem = new VrpModel.Problem(vehicles, jobs, matrices, 2_000, 200);
-        return new PlanningRunWorker.Prepared(LocalDate.of(2026, 11, 27), List.of(), Map.of(), fleet, types, depots,
+        return new PlanningRunWorker.Prepared(null, LocalDate.of(2026, 11, 27), List.of(), Map.of(), fleet, types, depots,
                 POINTS, matrices, MatrixSource.FALLBACK, problem, Map.of(), 2);
     }
 

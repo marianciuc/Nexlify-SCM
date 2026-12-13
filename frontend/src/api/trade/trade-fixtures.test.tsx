@@ -34,7 +34,8 @@ const BACKEND = {
   CounterpartySummary: ['counterpartyId', 'openSalesOrders', 'openPurchaseOrders', 'turnoverNet12m', 'lastDocuments', 'lastOrders'],
   DocRef: ['id', 'number', 'type', 'status', 'docDate'],
   OrderRef: ['id', 'number', 'kind', 'status', 'orderDate'],
-  SalesOrderView: ['id', 'number', 'status', 'counterpartyId', 'counterpartyName', 'warehouseId', 'warehouseCode', 'orderDate', 'dueDate', 'paymentTermDays', 'customerRef', 'note', 'totalNet', 'totalVat', 'totalGross', 'invoiceStatus', 'advanceGross', 'lines', 'documents'],
+  SalesOrderView: ['id', 'number', 'status', 'counterpartyId', 'counterpartyName', 'warehouseId', 'warehouseCode', 'orderDate', 'dueDate', 'paymentTermDays', 'customerRef', 'note', 'totalNet', 'totalVat', 'totalGross', 'invoiceStatus', 'advanceGross', 'lines', 'documents', 'delivery'],
+  DeliveryView: ['mode', 'street', 'postalCode', 'city', 'lat', 'lng', 'date', 'windowFrom', 'windowTo', 'note', 'status', 'shipmentNumber', 'deliveredAt'],
   SalesLineView: ['id', 'lineNo', 'productId', 'sku', 'name', 'unit', 'quantity', 'baseQuantity', 'issuedBase', 'invoicedBase', 'netPrice', 'discountPct', 'priceSource', 'vatRate', 'lineNet', 'lineVat', 'lineGross', 'unitCost', 'marginPct', 'belowCost', 'availableNow', 'availableAfterOtherOrders', 'shortage'],
   PurchaseOrderView: ['id', 'number', 'status', 'counterpartyId', 'counterpartyName', 'warehouseId', 'warehouseCode', 'orderDate', 'expectedDate', 'supplierRef', 'note', 'totalNet', 'totalVat', 'totalGross', 'lines', 'documents'],
   PurchaseLineView: ['id', 'lineNo', 'productId', 'sku', 'name', 'unit', 'quantity', 'baseQuantity', 'receivedBase', 'overReceivedBase', 'netPrice', 'vatRate', 'lineNet', 'lineVat', 'lineGross'],
@@ -59,6 +60,7 @@ describe('trade fixtures', () => {
       expect(keysOf(order), order.id).toEqual(expected('SalesOrderView'));
       for (const line of order.lines) expect(keysOf(line), line.id).toEqual(expected('SalesLineView'));
       for (const doc of order.documents) expect(keysOf(doc)).toEqual(expected('OrderDocRef'));
+      expect(keysOf(order.delivery), order.id).toEqual(expected('DeliveryView'));
     }
     for (const order of purchaseOrderFixtures.all()) {
       expect(keysOf(order), order.id).toEqual(expected('PurchaseOrderView'));

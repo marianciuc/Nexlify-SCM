@@ -6,3 +6,6 @@ export * from './ops-fixtures';
 export type * from './ops-types';
 export { LIVE_SIGNAL_LOST_MS } from './ops-types';
 export * from './pod-photos';
+export * from './scope';
+export * from './audit';
+export * from './self-delivery';

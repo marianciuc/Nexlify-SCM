@@ -11,18 +11,23 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
+import com.marianciuc.nexifly.logistic.common.CarrierNumbers;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
 import com.marianciuc.nexifly.logistic.common.Sscc;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
+import com.marianciuc.nexifly.logistic.domain.DeliveryQuoteEn;
+import com.marianciuc.nexifly.logistic.domain.Enums.DeliveryMode;
 import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.HuKind;
 import com.marianciuc.nexifly.logistic.domain.HandlingUnitEn;
 import com.marianciuc.nexifly.logistic.domain.PickupPointEn;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
+import com.marianciuc.nexifly.logistic.domain.repo.DeliveryQuoteRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.DepotRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.HandlingUnitRepository;
 import com.marianciuc.nexifly.logistic.domain.repo.PickupPointRepository;
@@ -38,6 +43,7 @@ import com.marianciuc.nexifly.logistic.tariff.SoloCostEstimator;
 import com.marianciuc.nexifly.logistic.trip.TripEditing;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -67,6 +73,8 @@ public class ShipmentService {
     private final LogisticsProperties props;
     private final Json json;
     private final Clock clock;
+    private DeliveryQuoteRepository quotes;
+    private com.marianciuc.nexifly.logistic.carrier.LogisticEntitlements entitlements;
 
     public ShipmentService(ShipmentRepository shipments, HandlingUnitRepository units,
                            PickupPointRepository pickupPoints, VehicleTypeRepository vehicleTypes,
@@ -89,6 +97,17 @@ public class ShipmentService {
         this.props = props;
         this.json = json;
         this.clock = clock;
+    }
+
+    /** Setter-injected: the constructor signature is recorded in the T-ARCH-01 freeze store (WS-6 §5.12). */
+    @Autowired
+    void setQuotes(DeliveryQuoteRepository quotes) {
+        this.quotes = quotes;
+    }
+
+    @Autowired
+    void setEntitlements(com.marianciuc.nexifly.logistic.carrier.LogisticEntitlements entitlements) {
+        this.entitlements = entitlements;
     }
 
     /** {@code CreateShipments} (docs/contracts/events/logistics-commands.md). Replies {@code ShipmentsCreated}. */
@@ -119,6 +138,11 @@ public class ShipmentService {
         JsonNode pickups = p.path("pickups");
         int pickupCount = Math.max(1, pickups.size());
 
+        UUID quoteId = uuid(p, "quoteId");
+        UUID sellerCompanyId = uuid(p, "sellerCompanyId");
+        UUID carrierId = carrierOf(quoteId, sellerCompanyId, text(p, "deliveryMode"), orderId);
+        CarrierScope carrier = CarrierScope.ofCarrier(carrierId, props);
+
         List<ShipmentEn> result = new ArrayList<>();
         for (JsonNode pickup : pickups) {
             UUID warehouseId = uuid(pickup, "warehouseId");
@@ -130,13 +154,13 @@ public class ShipmentService {
             Optional<PickupPointEn> point = warehouseId == null ? Optional.empty() : pickupPoints.findById(warehouseId);
             ShipmentEn s = new ShipmentEn();
             s.setId(UUID.randomUUID());
-            s.setNumber(nextNumber(today));
+            s.setNumber(nextNumber(carrier, today));
             s.setKind(ShipmentKind.ORDER);
             s.setOrderId(orderId);
             s.setOrderNumber(text(p, "orderNumber"));
-            s.setSellerCompanyId(uuid(p, "sellerCompanyId"));
+            s.setSellerCompanyId(sellerCompanyId);
             s.setBuyerCompanyId(uuid(p, "buyerCompanyId"));
-            s.setCarrierCompanyId(props.carrierCompanyId());
+            s.setCarrierCompanyId(carrierId);
             s.setWarehouseId(warehouseId);
             String sender = firstText(p, "sellerName", "senderName");
             s.setSenderName(point.map(PickupPointEn::getCompanyName).orElse(sender != null ? sender : "Magazyn sprzedawcy"));
@@ -155,7 +179,7 @@ public class ShipmentService {
             s.setWindowTo(windowTo);
             s.setPoolDate(poolDate);
             s.setLines(json.write(pickup.path("lines")));
-            s.setQuoteId(uuid(p, "quoteId"));
+            s.setQuoteId(quoteId);
             if (deliveryPrice != null) {
                 s.setDeliveryPriceNet(deliveryPrice.divide(BigDecimal.valueOf(pickupCount), 2, java.math.RoundingMode.HALF_UP));
             }
@@ -164,7 +188,7 @@ public class ShipmentService {
             try {
                 s.setSoloCost(soloCost.estimate(load, load.units().size(), pickupGeo, dropPoint,
                         vehicleTypes.findAllByOrderBySortOrder(),
-                        depots.findByCarrierCompanyIdOrderByCode(props.carrierCompanyId())).cost());
+                        depots.findByCarrierCompanyIdOrderByCode(carrierId)).cost());
             } catch (RuntimeException e) {
                 log.warn("No solo cost for {}: {}", s.getNumber(), e.getMessage());
             }
@@ -178,6 +202,35 @@ public class ShipmentService {
         }
         publishCreated(orderId, text(p, "orderNumber"), result);
         return result;
+    }
+
+    /**
+     * The carrier is the one of the quote row (WS-6 §5.12); no quote, an unknown one or one without a carrier keeps the
+     * order on the platform fleet. The quote wins over the command's {@code deliveryMode}; a mismatch is logged.
+     */
+    private UUID carrierOf(UUID quoteId, UUID sellerCompanyId, String commandMode, UUID orderId) {
+        UUID platform = props.platformCarrierId();
+        DeliveryQuoteEn quote = quoteId == null || quotes == null ? null : quotes.findById(quoteId).orElse(null);
+        UUID carrier = platform;
+        if (quote != null && quote.getDeliveryMode() == DeliveryMode.SELLER && quote.getCarrierCompanyId() != null) {
+            if (sellerCompanyId != null && sellerCompanyId.equals(quote.getCarrierCompanyId())) {
+                if (entitlements == null || entitlements.transportEnabled(sellerCompanyId)) {
+                    carrier = quote.getCarrierCompanyId();
+                } else {
+                    log.warn("Quote {} of order {} names seller {} but its TRANSPORT module is off; platform fleet used",
+                            quoteId, orderId, sellerCompanyId);
+                }
+            } else {
+                log.warn("Quote {} of order {} names carrier {} that is not the seller {}; platform fleet used", quoteId,
+                        orderId, quote.getCarrierCompanyId(), sellerCompanyId);
+            }
+        }
+        DeliveryMode mode = platform.equals(carrier) ? DeliveryMode.PLATFORM : DeliveryMode.SELLER;
+        if (commandMode != null && !commandMode.isBlank() && !mode.name().equalsIgnoreCase(commandMode)) {
+            log.warn("CreateShipments of order {} says deliveryMode {}, quote {} says {}; the quote wins", orderId,
+                    commandMode, quoteId, mode);
+        }
+        return carrier;
     }
 
     private void publishCreated(UUID orderId, String orderNumber, List<ShipmentEn> created) {
@@ -200,6 +253,9 @@ public class ShipmentService {
             payload.put("sellerCompanyId", created.get(0).getSellerCompanyId());
         }
         payload.put("shipments", list);
+        if (!created.isEmpty() && created.get(0).getCarrierCompanyId() != null) {
+            payload.put("carrierCompanyId", created.get(0).getCarrierCompanyId());
+        }
         events.publish("ShipmentsCreated", "Order", orderId, payload);
     }
 
@@ -220,7 +276,7 @@ public class ShipmentService {
             hu.setId(UUID.randomUUID());
             hu.setShipmentId(s.getId());
             hu.setSeq(seq++);
-            hu.setSscc(Sscc.of(sequences.next("sscc", 1000)));
+            hu.setSscc(Sscc.of(sequences.nextGlobal("sscc", 1000)));
             hu.setKind(spec.kind());
             hu.setLengthMm(spec.lengthMm());
             hu.setWidthMm(spec.widthMm());
@@ -329,9 +385,10 @@ public class ShipmentService {
         }
     }
 
-    public String nextNumber(LocalDate date) {
-        String prefix = String.format("DST/%d/%02d", date.getYear(), date.getMonthValue());
-        return prefix + "/" + String.format("%04d", sequences.next(prefix, 100));
+    public String nextNumber(CarrierScope scope, LocalDate date) {
+        String prefix = String.format("%s/%d/%02d", CarrierNumbers.shipmentPrefix(scope), date.getYear(), date.getMonthValue());
+        long serial = sequences.next(scope, prefix, scope.isPlatform() ? 100 : 0);
+        return prefix + "/" + String.format("%04d", serial);
     }
 
     private GeoPoint sellerFallback(UUID sellerCompanyId) {

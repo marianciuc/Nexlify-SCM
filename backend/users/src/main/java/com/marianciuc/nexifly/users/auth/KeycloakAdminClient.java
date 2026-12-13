@@ -26,6 +26,8 @@ import org.springframework.web.client.RestClient;
 @Component
 public class KeycloakAdminClient {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(KeycloakAdminClient.class);
+
     /** Realm roles owned by Nexlify (upper-case, note 27 §6); Keycloak's own roles are left untouched. */
     private static final Pattern NEXLIFY_ROLE = Pattern.compile("[A-Z][A-Z0-9_]*");
     private static final ParameterizedTypeReference<List<Map<String, Object>>> LIST =
@@ -109,11 +111,18 @@ public class KeycloakAdminClient {
         List<Map<String, Object>> add = new ArrayList<>();
         for (String name : desired) {
             if (!present.contains(name)) {
-                add.add(http.get().uri(admin("/roles/{name}"), name)
-                        .headers(h -> h.setBearerAuth(token()))
-                        .retrieve()
-                        .body(new ParameterizedTypeReference<Map<String, Object>>() {
-                        }));
+                try {
+                    add.add(http.get().uri(admin("/roles/{name}"), name)
+                            .headers(h -> h.setBearerAuth(token()))
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<Map<String, Object>>() {
+                            }));
+                } catch (org.springframework.web.client.HttpClientErrorException.NotFound e) {
+                    // the service account has no manage-realm, so it cannot create the role: say what to do
+                    log.error("Keycloak realm role {} does not exist: a realm imported before it was added needs it "
+                            + "created once (backend/README.md, 'Realm roles of an existing realm')", name);
+                    throw new IllegalStateException("Keycloak realm role " + name + " is missing in the realm");
+                }
             }
         }
         if (!remove.isEmpty()) {

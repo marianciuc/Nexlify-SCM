@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { CircleDot, Eye, FileSearch, Plus, Users } from 'lucide-react';
+import { CircleDot, Eye, FileSearch, Plus, Truck, Users } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -38,7 +38,13 @@ export interface OrderRow {
   lineCount: number;
   /** Sales orders only: NOT_INVOICED, PARTIALLY_INVOICED, INVOICED. */
   invoiceStatus?: string | null;
+  /** Sales orders: own-fleet delivery (WS-6). */
+  deliveryMode?: string | null;
+  deliveryStatus?: string | null;
 }
+
+/** The statuses of an own-fleet delivery that still wait for the truck (the "Do dostawy" filter). */
+export const TO_DELIVER = 'REQUESTED,READY,PLANNED,IN_TRANSIT';
 
 export interface OrdersListProps<R extends OrderRow> {
   /** i18n scope: `trade.sales` or `trade.purchase`. */
@@ -49,9 +55,11 @@ export interface OrdersListProps<R extends OrderRow> {
   canCreate: boolean;
   /** Sales orders: a column with the invoicing status (for those who read invoices). */
   showInvoiceStatus?: boolean;
+  /** Sales orders: the delivery column and the "Do dostawy" filter (the Transport module is on). */
+  showDelivery?: boolean;
   /** The expected issue / receipt date of the row. */
   expectedOf: (row: R) => string | null;
-  useRows: (params: { status: string; counterpartyId: string; page: number; size: number }) => {
+  useRows: (params: { status: string; counterpartyId: string; page: number; size: number; deliveryStatus?: string }) => {
     data?: PageResponse<R>;
     isLoading: boolean;
     isError: boolean;
@@ -68,6 +76,7 @@ export function OrdersList<R extends OrderRow>({
   kind,
   canCreate,
   showInvoiceStatus = false,
+  showDelivery = false,
   expectedOf,
   useRows,
   openPath,
@@ -81,7 +90,14 @@ export function OrdersList<R extends OrderRow>({
   const [counterpartyId, setCounterpartyId] = React.useState('');
   const [counterpartyName, setCounterpartyName] = React.useState('');
   const [page, setPage] = React.useState(1);
-  const query = useRows({ status, counterpartyId, page: page - 1, size: ORDERS_PAGE_SIZE });
+  const [toDeliver, setToDeliver] = React.useState('');
+  const query = useRows({
+    status,
+    counterpartyId,
+    page: page - 1,
+    size: ORDERS_PAGE_SIZE,
+    ...(showDelivery && toDeliver ? { deliveryStatus: toDeliver } : {}),
+  });
   const rows = React.useMemo(() => query.data?.content ?? [], [query.data]);
   const total = query.data?.totalElements ?? 0;
   const col = React.useMemo(() => createColumnHelper<R>(), []);
@@ -168,6 +184,24 @@ export function OrdersList<R extends OrderRow>({
           }),
         ]
       : []),
+    ...(showDelivery
+      ? [
+          col.display({
+            id: 'delivery',
+            header: t('trade.delivery.column'),
+            meta: { type: 'status', label: t('trade.delivery.column'), width: '150px' },
+            cell: ({ row }) =>
+              row.original.deliveryMode === 'OWN_FLEET' ? (
+                <StatusCell>
+                  <span className='inline-flex items-center gap-1.5 type-caption'>
+                    <Truck className='size-3.5 text-muted-foreground' aria-hidden />
+                    {t(`trade.delivery.status.${row.original.deliveryStatus ?? 'REQUESTED'}`)}
+                  </span>
+                </StatusCell>
+              ) : null,
+          }),
+        ]
+      : []),
     col.display({
       id: 'actions',
       header: '',
@@ -205,11 +239,12 @@ export function OrdersList<R extends OrderRow>({
         ]
       : []),
   ];
-  const hasFilters = activeFilters.length > 0;
+  const hasFilters = activeFilters.length > 0 || Boolean(showDelivery && toDeliver);
   const clearAll = () => {
     setStatus('');
     setCounterpartyId('');
     setCounterpartyName('');
+    setToDeliver('');
     setPage(1);
   };
   const add = (
@@ -241,6 +276,19 @@ export function OrdersList<R extends OrderRow>({
                 setPage(1);
               }}
             />
+            {showDelivery ? (
+              <FacetMenu
+                label={t('trade.delivery.column')}
+                icon={Truck}
+                value={toDeliver}
+                allLabel={t('trade.delivery.filterAll')}
+                options={[{ value: TO_DELIVER, label: t('trade.delivery.filter') }]}
+                onValueChange={next => {
+                  setToDeliver(next);
+                  setPage(1);
+                }}
+              />
+            ) : null}
             <div className='flex min-w-64 max-w-sm items-center gap-2' role='group' aria-label={t(`${scope}.filters.counterparty`)}>
               <Users className='size-4 shrink-0 text-muted-foreground' aria-hidden />
               <div className='min-w-0 flex-1'>

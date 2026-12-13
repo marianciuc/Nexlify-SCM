@@ -11,8 +11,10 @@ import {
 import { KpiCard } from '@/components/data/KpiCard';
 import { useUrlDialog } from '@/components/overlays';
 import { Button } from '@/components/ui/button';
-import { formatDelta, formatNumber } from '@/lib/format';
+import { PartnerSetupChecklist } from '@/features/transport/SetupChecklist';
+import { formatDelta, formatNumber, formatTime } from '@/lib/format';
 import { DashboardPage } from '@/patterns';
+
 
 import { useLogisticsFormat } from '../shared/format';
 
@@ -37,7 +39,7 @@ export function PlannerScreen({ date, onDateChange }: PlannerScreenProps) {
   const runs = usePlanningRunsQuery();
   const fleet = usePlanningFleetQuery(date);
   const paramsDialog = useUrlDialog('DLG-401');
-  const { start, pending } = useStartRun();
+  const { start, pending, blocked, blockedUntil } = useStartRun();
 
   const shipments = pool.data ?? [];
   const warehouses = new Set(shipments.map(s => s.sender)).size;
@@ -75,7 +77,12 @@ export function PlannerScreen({ date, onDateChange }: PlannerScreenProps) {
                 <SlidersHorizontal aria-hidden />
                 {t('logistics.planner.params')}
               </Button>
-              <Button onClick={() => void start(date)} loading={pending} disabled={poolEmpty}>
+              {blocked && blockedUntil ? (
+                <span role='status' data-testid='run-too-soon-hint' className='type-caption self-center text-muted-foreground'>
+                  {t('logistics.planner.tooSoonHint', { time: formatTime(blockedUntil) })}
+                </span>
+              ) : null}
+              <Button onClick={() => void start(date)} loading={pending} disabled={poolEmpty || blocked}>
                 <RouteIcon aria-hidden />
                 {t('logistics.planner.run')}
               </Button>
@@ -133,6 +140,7 @@ export function PlannerScreen({ date, onDateChange }: PlannerScreenProps) {
           </>
         }
       >
+        <PartnerSetupChecklist />
         <PoolSection
           shipments={shipments}
           loading={pool.isLoading}

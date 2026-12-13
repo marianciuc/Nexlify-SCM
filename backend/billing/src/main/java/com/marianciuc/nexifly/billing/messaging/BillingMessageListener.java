@@ -59,6 +59,8 @@ public class BillingMessageListener {
         return switch (type) {
             case BillingTopics.ISSUE_INVOICES, BillingTopics.CANCEL_INVOICES, BillingTopics.ISSUE_CREDIT_NOTE,
                  BillingTopics.REFUND_PAYMENT, BillingTopics.ORDER_COMPLETED -> true;
+            // Only warehouse transfers are billed. ORDER shipments (platform or partner carried) and DIRECT ones
+            // (WS-6: a partner's own sales, invoiced by the partner) change nothing here.
             case BillingTopics.SHIPMENT_DELIVERED -> "TRANSFER".equals(payload.path("kind").asString());
             default -> false;
         };

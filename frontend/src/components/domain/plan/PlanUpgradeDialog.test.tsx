@@ -43,6 +43,17 @@ describe('PlanUpgradeDialog', () => {
     expect(screen.queryByRole('link', { name: 'Zmień plan' })).toBeNull();
   });
 
+  it('offers to switch the Transport module on after 402 MODULE_NOT_ENABLED', () => {
+    signIn(['COMPANY_ADMIN']);
+    render(<PlanUpgradeDialog />);
+    act(() =>
+      openPlanUpgradeOnError(new ApiError({ status: 402, code: 'MODULE_NOT_ENABLED', detail: 'x', extra: { module: 'TRANSPORT' } }))
+    );
+    expect(screen.getByText('Ten moduł nie jest włączony')).toBeTruthy();
+    expect(screen.getByText('Moduł „Transport” nie jest włączony w Twojej firmie.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Włącz moduł Transport' }).getAttribute('href')).toBe('/company/subscription');
+  });
+
   it('ignores other errors', () => {
     signIn(['COMPANY_ADMIN']);
     render(<PlanUpgradeDialog />);

@@ -11,13 +11,18 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 
+import com.marianciuc.nexifly.logistic.carrier.FleetAudit;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.money.Money;
 import com.marianciuc.nexifly.logistic.MutableClock;
 import com.marianciuc.nexifly.logistic.TestTypes;
+import com.marianciuc.nexifly.logistic.carrier.CarrierKind;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
+import com.marianciuc.nexifly.logistic.domain.DepotEn;
+import com.marianciuc.nexifly.logistic.domain.DirectDeliveryEvents;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentStatus;
@@ -56,6 +61,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -80,6 +86,7 @@ import static org.mockito.Mockito.when;
 class PlanningRunServiceTest {
 
     private static final UUID CARRIER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final CarrierScope SCOPE = new CarrierScope(CARRIER, CarrierKind.PLATFORM, null, null);
     private static final LocalDate DATE = LocalDate.of(2026, 11, 27);
     private static final Instant NOW = Instant.parse("2026-11-26T14:05:00Z");
 
@@ -91,6 +98,7 @@ class PlanningRunServiceTest {
     private final VehicleRepository vehicles = mock(VehicleRepository.class);
     private final VehicleTypeRepository types = mock(VehicleTypeRepository.class);
     private final DriverRepository drivers = mock(DriverRepository.class);
+    private final DepotRepository depots = mock(DepotRepository.class);
     private final PlanningRunWorker worker = mock(PlanningRunWorker.class);
     private final TripEditing editing = mock(TripEditing.class);
     private final DockService docks = mock(DockService.class);
@@ -108,10 +116,13 @@ class PlanningRunServiceTest {
         LogisticsProperties props = new LogisticsProperties(CARRIER, null,
                 new LogisticsProperties.Planning("15:30", null, 45, 0, 0, null, 0, 0, schedulerEnabled), null, null,
                 null);
-        PlanningViews views = new PlanningViews(trips, stops, shipments, types, vehicles,
-                mock(DepotRepository.class), json);
-        return new PlanningRunService(runs, paramsRepo, shipments, trips, stops, vehicles, types, drivers, worker, views,
-                editing, docks, documents, events, props, executor, jdbc, json, clock);
+        PlanningViews views = new PlanningViews(trips, stops, shipments, types, vehicles, depots, json);
+        PlanningRunService created = new PlanningRunService(runs, paramsRepo, shipments, trips, stops, vehicles, types,
+                drivers, worker, views, editing, docks, documents, events, props, executor, jdbc, json, clock);
+        created.setAudit(mock(FleetAudit.class));
+        created.setDepots(depots);
+        created.setTransactions(org.springframework.transaction.support.TransactionOperations.withoutTransaction());
+        return created;
     }
 
     private PlanningRunService service;
@@ -155,7 +166,8 @@ class PlanningRunServiceTest {
         t.setVehicleTypeCode(van.getCode());
         t.setVehicleDescription("Van");
         t.setDepotCode("SZC1");
-        when(trips.findByNumber(number)).thenReturn(Optional.of(t));
+        when(trips.findByCarrierCompanyIdAndNumber(CARRIER, number)).thenReturn(Optional.of(t));
+        when(trips.findById(t.getId())).thenReturn(Optional.of(t));
         return t;
     }
 
@@ -177,7 +189,7 @@ class PlanningRunServiceTest {
         s.setLdm(0.8);
         s.setHuCount(2);
         s.setStatus(status);
-        when(shipments.findByNumber(number)).thenReturn(Optional.of(s));
+        when(shipments.findByCarrierCompanyIdAndNumber(CARRIER, number)).thenReturn(Optional.of(s));
         return s;
     }
 
@@ -229,7 +241,7 @@ class PlanningRunServiceTest {
             when(shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(CARRIER,
                     ShipmentStatus.READY_FOR_PLANNING, DATE)).thenReturn(List.of(a, b));
 
-            List<PlanningDtos.PoolShipment> pool = service.pool(DATE);
+            List<PlanningDtos.PoolShipment> pool = service.pool(SCOPE, DATE);
 
             assertThat(pool).extracting(PlanningDtos.PoolShipment::lane)
                     .containsExactly("Police → Gryfino", "Sender → Receiver");
@@ -251,11 +263,11 @@ class PlanningRunServiceTest {
             foreign.setCarrierCompanyId(UUID.randomUUID());
             when(runs.findByCarrierCompanyIdOrderByIdDesc(CARRIER)).thenReturn(List.of(own));
 
-            assertThat(service.run("5").id()).isEqualTo("5");
-            assertThat(service.runs()).extracting(PlanningDtos.PlanningRun::status).containsExactly("PROPOSED");
-            assertThatThrownBy(() -> service.run("6")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
-            assertThatThrownBy(() -> service.run("7")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
-            assertThatThrownBy(() -> service.run("abc")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
+            assertThat(service.run(SCOPE, "5").id()).isEqualTo("5");
+            assertThat(service.runs(SCOPE)).extracting(PlanningDtos.PlanningRun::status).containsExactly("PROPOSED");
+            assertThatThrownBy(() -> service.run(SCOPE, "6")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
+            assertThatThrownBy(() -> service.run(SCOPE, "7")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
+            assertThatThrownBy(() -> service.run(SCOPE, "abc")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
         }
 
         @Test
@@ -285,7 +297,7 @@ class PlanningRunServiceTest {
             when(vehicles.findByCarrierCompanyIdOrderByPlate(CARRIER)).thenReturn(List.of(busy, free));
             when(drivers.findByCarrierCompanyIdOrderByName(CARRIER)).thenReturn(List.of(onTrip, idle));
 
-            PlanningDtos.PlanningFleet fleet = service.fleet(DATE);
+            PlanningDtos.PlanningFleet fleet = service.fleet(SCOPE, DATE);
 
             assertThat(fleet.vehicles()).extracting(PlanningDtos.FleetVehicleOption::plate,
                             PlanningDtos.FleetVehicleOption::type, PlanningDtos.FleetVehicleOption::busyTripId)
@@ -299,7 +311,7 @@ class PlanningRunServiceTest {
         @Test
         @DisplayName("params: defaults until the carrier saves its own; run time from the configuration")
         void params() {
-            assertThat(service.params()).isEqualTo(new PlanningDtos.PlanningParams(45, "SZC1+WAW1+POZ1+GDA1",
+            assertThat(service.params(SCOPE)).isEqualTo(new PlanningDtos.PlanningParams(45, "SZC1+WAW1+POZ1+GDA1",
                     List.of("SEMI", "TRUCK", "VAN"), true));
             PlanningParamsEn stored = new PlanningParamsEn();
             stored.setCarrierCompanyId(CARRIER);
@@ -308,15 +320,40 @@ class PlanningRunServiceTest {
             stored.setVehicleTypes("VAN,TRUCK");
             when(paramsRepo.findById(CARRIER)).thenReturn(Optional.of(stored));
 
-            assertThat(service.params()).isEqualTo(new PlanningDtos.PlanningParams(20, "WAW1", List.of("VAN", "TRUCK"),
+            assertThat(service.params(SCOPE)).isEqualTo(new PlanningDtos.PlanningParams(20, "WAW1", List.of("VAN", "TRUCK"),
                     false));
             assertThat(service.runTime()).isEqualTo(LocalTime.of(15, 30));
         }
 
         @Test
+        @DisplayName("saveParams: every depot code must be one of the carrier's depots → else 422 DEPOT_UNKNOWN")
+        void saveParamsRejectsForeignDepots() {
+            when(depots.findByCarrierCompanyIdOrderByCode(CARRIER)).thenReturn(List.of(depot("SZC1"), depot("WAW1")));
+
+            assertThatThrownBy(() -> service.saveParams(SCOPE, new PlanningDtos.PlanningParams(25, "KRK",
+                    List.of("VAN"), true))).satisfies(e -> assertThat(code(e)).isEqualTo("DEPOT_UNKNOWN"));
+            assertThatThrownBy(() -> service.saveParams(SCOPE, new PlanningDtos.PlanningParams(25, "SZC1+KRK",
+                    List.of("VAN"), true))).satisfies(e -> assertThat(code(e)).isEqualTo("DEPOT_UNKNOWN"));
+            assertThatThrownBy(() -> service.saveParams(SCOPE, new PlanningDtos.PlanningParams(25, null,
+                    List.of("VAN"), true))).satisfies(e -> assertThat(code(e)).isEqualTo("DEPOT_UNKNOWN"));
+            verify(paramsRepo, never()).save(any());
+
+            assertThat(service.saveParams(SCOPE, new PlanningDtos.PlanningParams(25, "SZC1+WAW1", List.of("VAN"), true))
+                    .depot()).isEqualTo("SZC1+WAW1");
+        }
+
+        private DepotEn depot(String code) {
+            DepotEn d = new DepotEn();
+            d.setCarrierCompanyId(CARRIER);
+            d.setCode(code);
+            return d;
+        }
+
+        @Test
         @DisplayName("saveParams keeps only known vehicle classes; none → 422 VEHICLE_TYPES_REQUIRED")
         void saveParams() {
-            PlanningDtos.PlanningParams saved = service.saveParams(new PlanningDtos.PlanningParams(25, "SZC1",
+            when(depots.findByCarrierCompanyIdOrderByCode(CARRIER)).thenReturn(List.of(depot("SZC1")));
+            PlanningDtos.PlanningParams saved = service.saveParams(SCOPE, new PlanningDtos.PlanningParams(25, "SZC1",
                     List.of("VAN", "BUS", "SEMI"), true));
 
             assertThat(saved).isEqualTo(new PlanningDtos.PlanningParams(25, "SZC1", List.of("VAN", "SEMI"), true));
@@ -325,7 +362,7 @@ class PlanningRunServiceTest {
             assertThat(captor.getValue().getCarrierCompanyId()).isEqualTo(CARRIER);
             assertThat(captor.getValue().getVehicleTypes()).isEqualTo("VAN,SEMI");
 
-            assertThatThrownBy(() -> service.saveParams(new PlanningDtos.PlanningParams(25, "SZC1", List.of("BUS"),
+            assertThatThrownBy(() -> service.saveParams(SCOPE, new PlanningDtos.PlanningParams(25, "SZC1", List.of("BUS"),
                     true))).satisfies(e -> assertThat(code(e)).isEqualTo("VEHICLE_TYPES_REQUIRED"));
             verify(paramsRepo, times(1)).save(any());
         }
@@ -343,7 +380,7 @@ class PlanningRunServiceTest {
             when(runs.findByCarrierCompanyIdAndDeliveryDateAndStatusIn(eq(CARRIER), eq(DATE), any()))
                     .thenReturn(List.of(open));
 
-            assertThatThrownBy(() -> service.start(DATE, RunTrigger.MANUAL)).satisfies(e -> {
+            assertThatThrownBy(() -> service.start(SCOPE, DATE, RunTrigger.MANUAL)).satisfies(e -> {
                 assertThat(code(e)).isEqualTo("PLANNING_RUN_EXISTS");
                 assertThat(((DomainException) e).getDetail()).isEqualTo("9");
             });
@@ -365,7 +402,7 @@ class PlanningRunServiceTest {
             when(shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(CARRIER,
                     ShipmentStatus.READY_FOR_PLANNING, DATE)).thenReturn(List.of(transfer));
 
-            assertThatThrownBy(() -> service.start(DATE, RunTrigger.MANUAL)).satisfies(e -> {
+            assertThatThrownBy(() -> service.start(SCOPE, DATE, RunTrigger.MANUAL)).satisfies(e -> {
                 assertThat(code(e)).isEqualTo("POOL_EMPTY");
                 assertThat(((DomainException) e).getDetail()).isEqualTo("2026-11-27");
             });
@@ -382,7 +419,7 @@ class PlanningRunServiceTest {
             when(runs.nextId()).thenReturn(1201L);
             TransactionSynchronizationManager.initSynchronization();
 
-            PlanningDtos.PlanningRun view = service.start(DATE, RunTrigger.MANUAL);
+            PlanningDtos.PlanningRun view = service.start(SCOPE, DATE, RunTrigger.MANUAL);
 
             ArgumentCaptor<PlanningRunEn> captor = ArgumentCaptor.forClass(PlanningRunEn.class);
             verify(runs).save(captor.capture());
@@ -405,6 +442,25 @@ class PlanningRunServiceTest {
             assertThat(executed).hasSize(1);
             executed.get(0).run();
             verify(worker).execute(1201L);
+        }
+
+        @Test
+        @DisplayName("a rejected executor marks the run FAILED instead of leaving it QUEUED")
+        void rejectedExecutorFailsTheRun() {
+            ShipmentEn order = shipment("DST/2026/11/0001", ShipmentStatus.READY_FOR_PLANNING);
+            when(shipments.findByCarrierCompanyIdAndStatusAndPoolDateOrderByNumber(CARRIER,
+                    ShipmentStatus.READY_FOR_PLANNING, DATE)).thenReturn(List.of(order));
+            when(runs.nextId()).thenReturn(1301L);
+            PlanningRunService full = service(false);
+            ReflectionTestUtils.setField(full, "executor", (Executor) r -> {
+                throw new java.util.concurrent.RejectedExecutionException("full");
+            });
+            TransactionSynchronizationManager.initSynchronization();
+
+            full.start(SCOPE, DATE, RunTrigger.MANUAL);
+            TransactionSynchronizationManager.getSynchronizations().get(0).afterCommit();
+
+            verify(worker).markFailed(eq(1301L), anyString());
         }
 
         @Test
@@ -434,9 +490,9 @@ class PlanningRunServiceTest {
         void notProposed() {
             run(3, RunStatus.SOLVING);
 
-            assertThatThrownBy(() -> service.approve("3"))
+            assertThatThrownBy(() -> service.approve(SCOPE, "3"))
                     .satisfies(e -> assertThat(code(e)).isEqualTo("PLANNING_RUN_NOT_PROPOSED"));
-            assertThatThrownBy(() -> service.reject("3", "COST", null))
+            assertThatThrownBy(() -> service.reject(SCOPE, "3", "COST", null))
                     .satisfies(e -> assertThat(code(e)).isEqualTo("PLANNING_RUN_NOT_PROPOSED"));
         }
 
@@ -472,7 +528,7 @@ class PlanningRunServiceTest {
                     stop(t, 2, StopKind.DELIVERY, "09:30", a), stop(t, 3, StopKind.DELIVERY, "10:45", b));
             stopsOf(t, list, a, b);
 
-            PlanningDtos.ApproveResult result = service.approve("4");
+            PlanningDtos.ApproveResult result = service.approve(SCOPE, "4");
 
             assertThat(result).isEqualTo(new PlanningDtos.ApproveResult("4", 1));
             assertThat(r.getStatus()).isEqualTo(RunStatus.APPROVED);
@@ -529,7 +585,7 @@ class PlanningRunServiceTest {
             stopsOf(t, List.of(stop(t, 1, StopKind.PICKUP, "08:00", a, b), stop(t, 2, StopKind.DELIVERY, "09:00", a)),
                     a, b);
 
-            service.approve("8");
+            service.approve(SCOPE, "8");
 
             assertThat(a.getAllocatedCost().add(b.getAllocatedCost())).isEqualByComparingTo("100.01");
             assertThat(b.getDeliveryEta()).isNull();
@@ -544,7 +600,7 @@ class PlanningRunServiceTest {
             TripEn approved = trip("TR-0442", 5L, TripStatus.APPROVED);
             when(trips.findByRunIdOrderByRouteSlot(5L)).thenReturn(List.of(draft, approved));
 
-            PlanningDtos.PlanningRun view = service.reject("5", "TOO_EXPENSIVE", "jutro");
+            PlanningDtos.PlanningRun view = service.reject(SCOPE, "5", "TOO_EXPENSIVE", "jutro");
 
             assertThat(r.getStatus()).isEqualTo(RunStatus.REJECTED);
             assertThat(r.getRejectReason()).isEqualTo("TOO_EXPENSIVE");
@@ -577,9 +633,9 @@ class PlanningRunServiceTest {
             when(trips.findByCarrierCompanyIdAndStatusNotOrderByTripDateDescNumberAsc(CARRIER, TripStatus.DRAFT))
                     .thenReturn(List.of(manual, ofRejected, cancelledAfterApproval, running, orphan));
 
-            assertThat(service.trips()).extracting(PlanningDtos.Trip::id)
+            assertThat(service.trips(SCOPE)).extracting(PlanningDtos.Trip::id)
                     .containsExactly("TR-0001", "TR-0003", "TR-0004", "TR-0005");
-            assertThat(service.tripView("TR-0004").runId()).isEqualTo("12");
+            assertThat(service.tripView(SCOPE, "TR-0004").runId()).isEqualTo("12");
         }
 
         @Test
@@ -588,8 +644,8 @@ class PlanningRunServiceTest {
             TripEn t = trip("TR-0009", null, TripStatus.APPROVED);
             t.setCarrierCompanyId(UUID.randomUUID());
 
-            assertThatThrownBy(() -> service.trip("TR-0009")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
-            assertThatThrownBy(() -> service.trip("TR-9999")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
+            assertThatThrownBy(() -> service.trip(SCOPE, "TR-0009")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
+            assertThatThrownBy(() -> service.trip(SCOPE, "TR-9999")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
         }
 
         private VehicleEn vehicle(String plate) {
@@ -599,7 +655,7 @@ class PlanningRunServiceTest {
             v.setPlate(plate);
             v.setTypeCode(truck.getCode());
             v.setDescription("MAN TGL");
-            when(vehicles.findByPlate(plate)).thenReturn(Optional.of(v));
+            when(vehicles.findByCarrierCompanyIdAndPlate(CARRIER, plate)).thenReturn(Optional.of(v));
             return v;
         }
 
@@ -619,7 +675,7 @@ class PlanningRunServiceTest {
             when(trips.findByCarrierCompanyIdAndTripDateAndStatusIn(eq(CARRIER), eq(DATE), any()))
                     .thenReturn(List.of(t, otherRunDraft));
 
-            PlanningDtos.AssignTripResult result = service.assign("TR-0421",
+            PlanningDtos.AssignTripResult result = service.assign(SCOPE, "TR-0421",
                     new PlanningDtos.AssignTripRequest("4", "  jan KOWALSKI ", "  zs   2002t "));
 
             assertThat(result).isEqualTo(new PlanningDtos.AssignTripResult("TR-0421", "Jan Kowalski", "ZS 2002T"));
@@ -628,12 +684,12 @@ class PlanningRunServiceTest {
             assertThat(t.getVehicleDescription()).isEqualTo("MAN TGL");
             assertThat(t.getDriverId()).isEqualTo(jan.getId());
 
-            service.assign("TR-0421", new PlanningDtos.AssignTripRequest("4", "jan-kowalski", "ZS 2002T"));
+            service.assign(SCOPE, "TR-0421", new PlanningDtos.AssignTripRequest("4", "jan-kowalski", "ZS 2002T"));
             assertThat(t.getDriverName()).isEqualTo("Jan Kowalski");
-            service.assign("TR-0421", new PlanningDtos.AssignTripRequest("4", " ", "ZS 2002T"));
+            service.assign(SCOPE, "TR-0421", new PlanningDtos.AssignTripRequest("4", " ", "ZS 2002T"));
             assertThat(t.getDriverId()).isEqualTo(jan.getId());           // blank driver keeps the current one
 
-            assertThatThrownBy(() -> service.assign("TR-0421", new PlanningDtos.AssignTripRequest("4", "Nobody",
+            assertThatThrownBy(() -> service.assign(SCOPE, "TR-0421", new PlanningDtos.AssignTripRequest("4", "Nobody",
                     "ZS 2002T"))).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
         }
 
@@ -647,7 +703,7 @@ class PlanningRunServiceTest {
             when(trips.findByCarrierCompanyIdAndTripDateAndStatusIn(eq(CARRIER), eq(DATE), any()))
                     .thenReturn(List.of(t, clash));
 
-            assertThatThrownBy(() -> service.assign("TR-0421", new PlanningDtos.AssignTripRequest(null, null,
+            assertThatThrownBy(() -> service.assign(SCOPE, "TR-0421", new PlanningDtos.AssignTripRequest(null, null,
                     "ZS 2002T"))).satisfies(e -> {
                 assertThat(code(e)).isEqualTo("VEHICLE_ALREADY_ASSIGNED");
                 assertThat(json.tree(((DomainException) e).getDetail()).path("trip").asString()).isEqualTo("TR-0300");
@@ -657,11 +713,11 @@ class PlanningRunServiceTest {
 
             VehicleEn foreign = vehicle("WA 0001X");
             foreign.setCarrierCompanyId(UUID.randomUUID());
-            assertThatThrownBy(() -> service.assign("TR-0421", new PlanningDtos.AssignTripRequest(null, null,
+            assertThatThrownBy(() -> service.assign(SCOPE, "TR-0421", new PlanningDtos.AssignTripRequest(null, null,
                     "WA 0001X"))).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
 
             t.setStatus(TripStatus.IN_PROGRESS);
-            assertThatThrownBy(() -> service.assign("TR-0421", new PlanningDtos.AssignTripRequest(null, null,
+            assertThatThrownBy(() -> service.assign(SCOPE, "TR-0421", new PlanningDtos.AssignTripRequest(null, null,
                     "ZS 2002T"))).satisfies(e -> {
                 assertThat(code(e)).isEqualTo("TRIP_NOT_ASSIGNABLE");
                 assertThat(((DomainException) e).getDetail()).isEqualTo("IN_PROGRESS");
@@ -678,7 +734,7 @@ class PlanningRunServiceTest {
             when(trips.findByCarrierCompanyIdAndTripDateAndStatusIn(eq(CARRIER), eq(DATE), any()))
                     .thenReturn(List.of(t, sibling));
 
-            assertThatThrownBy(() -> service.assign("TR-0421", new PlanningDtos.AssignTripRequest(null, null,
+            assertThatThrownBy(() -> service.assign(SCOPE, "TR-0421", new PlanningDtos.AssignTripRequest(null, null,
                     "ZS 2002T"))).satisfies(e -> assertThat(code(e)).isEqualTo("VEHICLE_ALREADY_ASSIGNED"));
         }
 
@@ -704,7 +760,7 @@ class PlanningRunServiceTest {
                 return Optional.empty();
             });
 
-            PlanningDtos.PlanTrip view = service.reorder("4", "TR-0421", 2, "up");
+            PlanningDtos.PlanTrip view = service.reorder(SCOPE, "4", "TR-0421", 2, "up");
 
             assertThat(d2.getSeq()).isEqualTo(2);
             assertThat(d1.getSeq()).isEqualTo(3);
@@ -713,8 +769,8 @@ class PlanningRunServiceTest {
             assertThat(r.getPlanCost()).isEqualByComparingTo("730.00");
 
             // Out of range: nothing moves and retime is not called again.
-            service.reorder("4", "TR-0421", 2, "down");
-            service.reorder("4", "TR-0421", 0, "up");
+            service.reorder(SCOPE, "4", "TR-0421", 2, "down");
+            service.reorder(SCOPE, "4", "TR-0421", 0, "up");
             verify(editing, times(1)).retime(any(), any(), anyBoolean());
         }
 
@@ -730,7 +786,7 @@ class PlanningRunServiceTest {
             when(editing.retime(eq(t), any(), eq(true))).thenReturn(Optional.of(new PlanningDtos.ConstraintViolation(
                     1, "Receiver 2", null, "Receiver 2", "07:40", "08:00", "16:00", 25)));
 
-            assertThatThrownBy(() -> service.reorder("4", "TR-0421", 0, "down"))
+            assertThatThrownBy(() -> service.reorder(SCOPE, "4", "TR-0421", 0, "down"))
                     .isInstanceOfSatisfying(ConstraintViolationException.class, e -> {
                         assertThat(e.getViolation().position()).isEqualTo(1);
                         assertThat(e.getViolation().movedCompany()).isEqualTo("Receiver 2");
@@ -746,7 +802,7 @@ class PlanningRunServiceTest {
             run(4, RunStatus.PROPOSED);
             trip("TR-0421", 5L, TripStatus.DRAFT);
 
-            assertThatThrownBy(() -> service.reorder("4", "TR-0421", 1, "up"))
+            assertThatThrownBy(() -> service.reorder(SCOPE, "4", "TR-0421", 1, "up"))
                     .satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
         }
 
@@ -764,7 +820,7 @@ class PlanningRunServiceTest {
             delivered.setTripId(t.getId());
             when(shipments.findByTripId(t.getId())).thenReturn(List.of(planned, future, delivered));
 
-            PlanningDtos.Trip view = service.cancel("TR-0421");
+            PlanningDtos.Trip view = service.cancel(SCOPE, "TR-0421");
 
             assertThat(view.status()).isEqualTo("CANCELLED");
             assertThat(planned.getStatus()).isEqualTo(ShipmentStatus.READY_FOR_PLANNING);
@@ -777,11 +833,31 @@ class PlanningRunServiceTest {
             verify(docks).cancelForTrip(t.getId());
 
             TripEn done = trip("TR-0400", null, TripStatus.COMPLETED);
-            assertThatThrownBy(() -> service.cancel("TR-0400"))
+            assertThatThrownBy(() -> service.cancel(SCOPE, "TR-0400"))
                     .satisfies(e -> assertThat(code(e)).isEqualTo("TRIP_NOT_CANCELLABLE"));
             verify(docks, never()).cancelForTrip(done.getId());
             verify(docks, never()).createForTrip(any(), any(), anyMap());
             verify(documents, never()).issue(any(), any(), any(), isNull(), any());
+        }
+
+        @Test
+        @DisplayName("WS-6 §5.11: a cancelled trip reports its DIRECT shipments back to the pool; ORDER ones stay silent")
+        void cancelReportsDirectShipmentsBackToThePool() {
+            DirectDeliveryEvents direct = mock(DirectDeliveryEvents.class);
+            service.setDirectDeliveries(direct);
+            TripEn t = trip("TR-0422", 4L, TripStatus.APPROVED);
+            ShipmentEn sale = shipment("DW/2026/12/0001", ShipmentStatus.PLANNED);
+            sale.setKind(ShipmentKind.DIRECT);
+            sale.setTripId(t.getId());
+            ShipmentEn order = shipment("DST/2026/12/0002", ShipmentStatus.PLANNED);
+            order.setTripId(t.getId());
+            when(shipments.findByTripId(t.getId())).thenReturn(List.of(sale, order));
+
+            service.cancel(SCOPE, "TR-0422");
+
+            verify(direct).returnedToPool(sale, t.getId());
+            verify(direct, never()).returnedToPool(org.mockito.ArgumentMatchers.same(order), any());
+            assertThat(sale.getStatus()).isEqualTo(ShipmentStatus.READY_FOR_PLANNING);
         }
     }
 }

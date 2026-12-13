@@ -109,6 +109,13 @@ public class QuoteService {
             }
         }
 
+        // WS-6 §5.12: "Dostawa własna" - the seller's own fleet, when the cart allows it and the addresses are known.
+        if (!estimated && sellerOffers != null && seller != null && req.path("allowSellerCarrier").asBoolean(false)) {
+            java.util.Optional<Map<String, Object>> own = sellerOffers.quote(seller, warehouseId, to.lat(), to.lng());
+            if (own.isPresent()) {
+                return own.get();
+            }
+        }
         double weight = req.path("totalWeightKg").asDouble(0);
         if (weight <= 0) {
             for (JsonNode line : req.path("lines")) {
@@ -117,8 +124,8 @@ public class QuoteService {
         }
         LoadResult load = loadByWeight(Math.max(1, weight));
         var est = estimator.estimate(load, load.units().size(), from, to, types.findAllByOrderBySortOrder(),
-                depots.findByCarrierCompanyIdOrderByCode(props.carrierCompanyId()));
-        BigDecimal s = tariff.forecastFill(props.carrierCompanyId());
+                depots.findByCarrierCompanyIdOrderByCode(props.platformCarrierId()));
+        BigDecimal s = tariff.forecastFill(props.platformCarrierId());
         BigDecimal price = TariffCalculator.price(est.cost(), tariff.margin(), tariff.dShare(), s);
         Instant now = clock.instant();
         Map<String, Object> breakdown = breakdown(est, load.units().size(), weight, tariff.margin(), tariff.dShare(), s,
@@ -127,6 +134,8 @@ public class QuoteService {
         DeliveryQuoteEn q = new DeliveryQuoteEn();
         q.setId(UUID.randomUUID());
         q.setSellerCompanyId(seller);
+        q.setCarrierCompanyId(props.platformCarrierId());
+        q.setDeliveryMode(com.marianciuc.nexifly.logistic.domain.Enums.DeliveryMode.PLATFORM);
         q.setVehicleTypeCode(est.type().getCode());
         q.setDepotCode(est.depot().getCode());
         q.setKm(est.km());
@@ -158,6 +167,7 @@ public class QuoteService {
         result.put("breakdown", breakdown);
         result.put("validUntil", q.getValidUntil());
         result.put("earliestDeliveryDate", earliest.toString());
+        result.put("carrier", Map.of("mode", "PLATFORM"));
         return result;
     }
 
@@ -228,5 +238,13 @@ public class QuoteService {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    private com.marianciuc.nexifly.logistic.domain.SellerOffers sellerOffers;
+
+    /** Setter-injected: the constructor signature is recorded in the T-ARCH-01 freeze store (WS-6 §5.12). */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setSellerOffers(com.marianciuc.nexifly.logistic.domain.SellerOffers sellerOffers) {
+        this.sellerOffers = sellerOffers;
     }
 }

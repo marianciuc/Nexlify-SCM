@@ -10,8 +10,10 @@ import { MapPanel } from '@/components/domain/logistics';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { useUrlDialog } from '@/components/overlays';
 import { Button } from '@/components/ui/button';
+import { HistoryPanel } from '@/features/transport/history/HistoryPanel';
 import { formatNumber } from '@/lib/format';
 import { DashboardPage } from '@/patterns';
+
 
 import { DepotDialog } from './DepotDialog';
 
@@ -103,6 +105,7 @@ export function DepotsScreen() {
         }}
         depot={editing}
       />
+      <HistoryPanel entityType='DEPOT' />
     </DashboardPage>
   );
 }

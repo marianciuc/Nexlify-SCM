@@ -248,8 +248,8 @@ const MACHINES = {
 const SCREEN_MACHINES = {
     // logistics (SCR-404/407/408/411/414/416)
     deliveryRisk: {LOW: ['success', Check], MEDIUM: ['warning', TriangleAlert], HIGH: ['danger', TriangleAlert]},
-    vehicle: {AVAILABLE: ['success', Check], ON_ROUTE: ['progress', Truck], SERVICE: ['warning', Wrench]},
-    fleetDriver: {ACTIVE: ['success', Check], ON_ROUTE: ['progress', Truck], INVITED: ['info', Mail]},
+    vehicle: {AVAILABLE: ['success', Check], ON_ROUTE: ['progress', Truck], SERVICE: ['warning', Wrench], RETIRED: ['muted', Ban]},
+    fleetDriver: {ACTIVE: ['success', Check], ON_ROUTE: ['progress', Truck], INVITED: ['info', Mail], INACTIVE: ['muted', Pause]},
     transportDocument: {
         ISSUED: ['info', FileText],
         SIGNED: ['success', PenLine],

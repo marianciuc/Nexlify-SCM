@@ -20,6 +20,7 @@ import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.orders.config.OrdersProperties;
 import com.marianciuc.nexifly.orders.domain.OrderStatus;
 import com.marianciuc.nexifly.orders.domain.SagaStep;
+import com.marianciuc.nexifly.orders.domain.entity.DeliveryModes;
 import com.marianciuc.nexifly.orders.domain.entity.DisputeEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderAllocationEn;
 import com.marianciuc.nexifly.orders.domain.entity.OrderEn;
@@ -121,7 +122,12 @@ public class OrderSagaOrchestrator {
             }
         }
         // vault 39 §2.1 step 4: preferred allocation not honoured (ADR-012 fallback) → re-quote before invoicing
-        requote.afterReservation(order);
+        if (requote.afterReservation(order) && DeliveryModes.isSeller(order.getDeliveryMode())) {
+            // the re-quote prices the actual warehouses on the platform fleet (it never asks for the seller's own)
+            log.info("order {}: re-quoted after ADR-012 fallback, delivery moves from the seller to the platform fleet",
+                    order.getOrderNumber());
+            order.setDeliveryMode(DeliveryModes.PLATFORM);
+        }
         Instant now = clock.instant();
         transition(order, order.markReserved(reservationId, now));
         OrderSagaEn saga = saga(order);
@@ -556,7 +562,12 @@ public class OrderSagaOrchestrator {
         return "ZAM/%d/%02d/%04d".formatted(ym.getYear(), ym.getMonthValue(), orders.nextOrderNumber());
     }
 
+    /**
+     * Invoices billing must issue: GOODS always; TRANSPORT (platform → buyer) for a priced platform delivery. A seller
+     * delivery ({@code SELLER}, WS-6 §5.13) is a line of the seller's goods invoice, so no TRANSPORT invoice.
+     */
     public static List<String> expectedInvoiceKinds(OrderEn order) {
+        if (DeliveryModes.isSeller(order.getDeliveryMode())) return List.of("GOODS");
         return order.getDeliveryPriceNet().signum() > 0 ? List.of("GOODS", "TRANSPORT") : List.of("GOODS");
     }
 

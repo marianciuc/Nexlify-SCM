@@ -21,6 +21,8 @@ import { downloadCsv } from '@/lib/csv';
 import { formatDate, formatDayMonth, formatMoney, formatNumber, intlLocale } from '@/lib/format';
 import { DashboardPage, StateFrame } from '@/patterns';
 
+import { useLogisticsPath } from '../shared/base';
+
 /** `76 %`, `96,4 %`, `−32 %` (spaced percent as in Figma and the planner). */
 const pct = (fraction: number, digits = 0) => `${formatNumber(fraction * 100, { maximumFractionDigits: digits })} %`;
 
@@ -49,6 +51,7 @@ const col = createColumnHelper<ReportRun>();
 /** SCR-401 Raporty logistyki (/logistics/reports): KPIs from completed trips only (82; flow 45 §economy). */
 export function ReportsScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const navigate = useNavigate();
   const months = useMonthFormat();
   const monthOptions = React.useMemo(() => reportMonths(), []);
@@ -57,8 +60,8 @@ export function ReportsScreen() {
   const report = query.data;
 
   const openRun = React.useCallback(
-    (run: ReportRun) => void navigate({ to: '/logistics/planner/runs/$runId', params: { runId: run.id } }),
-    [navigate]
+    (run: ReportRun) => void navigate({ to: lp('/planner/runs/$runId'), params: { runId: run.id } }),
+    [navigate, lp]
   );
 
   const columns = React.useMemo(

@@ -30,13 +30,6 @@ export const DEFAULT_PLANNING_PARAMS: PlanningParams = {
   includeBackhauls: true,
 };
 
-export const PLANNING_DEPOTS = [
-  { id: 'SZC1+WAW1+POZ1', label: 'SZC1 · Szczecin + WAW1 · Warszawa + POZ1 · Poznań' },
-  { id: 'SZC1', label: 'SZC1 · Szczecin' },
-  { id: 'WAW1', label: 'WAW1 · Warszawa' },
-  { id: 'POZ1', label: 'POZ1 · Poznań' },
-];
-
 export const PLANNING_TIME_LIMITS = [10, 30, 60, 120];
 
 export const VEHICLE_CAPACITY: Record<
@@ -210,7 +203,7 @@ export const INITIAL_POOL: PoolShipment[] = [
   // 25 seeded + DST/2026/11/0087 after DLG-314 = the 26 shipments of the Figma pool.
   ...pool(PLANNING_DEFAULT_DATE, 25, 101),
   ...pool('2026-11-21', 9, 140),
-];
+].map(s => ({ ...s, kind: 'ORDER' as const }));
 
 // ------------------------------------------------------------------------------------------- trips
 
@@ -966,6 +959,7 @@ onFixtureEvents({
         ldm: hu * 0.4,
         status: 'READY_FOR_PLANNING',
         orderNumber: e.orderNumber,
+        kind: 'ORDER',
       },
       ...poolFixtures.all(),
     ]);

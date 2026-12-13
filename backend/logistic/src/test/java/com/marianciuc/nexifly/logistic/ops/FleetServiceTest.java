@@ -7,9 +7,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.FleetAudit;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.logistic.MutableClock;
 import com.marianciuc.nexifly.logistic.TestTypes;
+import com.marianciuc.nexifly.logistic.carrier.CarrierKind;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
+import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.DepotEn;
 import com.marianciuc.nexifly.logistic.domain.DriverEn;
@@ -50,6 +54,7 @@ class FleetServiceTest {
     static final Instant NOW = Instant.parse("2026-11-27T08:00:00Z");
     static final LocalDate TODAY = LocalDate.of(2026, 11, 27);
     static final UUID CARRIER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final CarrierScope SCOPE = new CarrierScope(CARRIER, CarrierKind.PLATFORM, null, null);
 
     final VehicleTypeRepository types = mock(VehicleTypeRepository.class);
     final VehicleRepository vehicleRepo = mock(VehicleRepository.class);
@@ -57,8 +62,14 @@ class FleetServiceTest {
     final DepotRepository depotRepo = mock(DepotRepository.class);
     final TripRepository tripRepo = mock(TripRepository.class);
     final TripStopRepository stopRepo = mock(TripStopRepository.class);
-    final FleetService service = new FleetService(types, vehicleRepo, driverRepo, depotRepo, tripRepo, stopRepo,
-            new Gazetteer(), new LogisticsProperties(CARRIER, null, null, null, null, null), new MutableClock(NOW));
+    final FleetAudit audit = mock(FleetAudit.class);
+    final FleetService service = withAudit(new FleetService(types, vehicleRepo, driverRepo, depotRepo, tripRepo, stopRepo,
+            new Gazetteer(), new Json(tools.jackson.databind.json.JsonMapper.builder().build()), new MutableClock(NOW)));
+
+    private FleetService withAudit(FleetService created) {
+        created.setAudit(audit);
+        return created;
+    }
 
     final VehicleTypeEn van = TestTypes.van();
     final VehicleTypeEn truck = TestTypes.truck();
@@ -72,8 +83,8 @@ class FleetServiceTest {
         when(types.findById(truck.getCode())).thenReturn(Optional.of(truck));
         when(types.findAllByOrderBySortOrder()).thenReturn(List.of(van, truck));
         when(vehicleRepo.findByCarrierCompanyIdOrderByPlate(CARRIER)).thenReturn(vehicles);
-        when(vehicleRepo.findBySlug(anyString())).thenAnswer(inv ->
-                vehicles.stream().filter(v -> v.getSlug().equals(inv.getArgument(0))).findFirst());
+        when(vehicleRepo.findByCarrierCompanyIdAndSlug(eq(CARRIER), anyString())).thenAnswer(inv ->
+                vehicles.stream().filter(v -> v.getSlug().equals(inv.getArgument(1))).findFirst());
         when(depotRepo.findByCarrierCompanyIdOrderByCode(CARRIER)).thenReturn(depots);
         when(depotRepo.findByCarrierCompanyIdAndCode(eq(CARRIER), anyString())).thenAnswer(inv ->
                 depots.stream().filter(d -> d.getCode().equals(inv.getArgument(1))).findFirst());
@@ -157,7 +168,7 @@ class FleetServiceTest {
                 trip("TR-1", TODAY, TripStatus.IN_PROGRESS, busy.getId()),
                 trip("TR-0", TODAY.minusDays(1), TripStatus.APPROVED, busy.getId())));
 
-        List<OpsDtos.FleetVehicle> list = service.vehicles();
+        List<OpsDtos.FleetVehicle> list = service.vehicles(SCOPE);
 
         assertThat(list.getFirst().status()).isEqualTo("ON_ROUTE");
         assertThat(list.getFirst().nextTrip()).isEqualTo(new OpsDtos.TripRef("TR-1", "2026-11-27"));
@@ -193,7 +204,7 @@ class FleetServiceTest {
         p.setCompany("Agro-Pol");
         when(stopRepo.findByTripIdOrderBySeq(t1.getId())).thenReturn(List.of(p, d1, d2));
 
-        OpsDtos.VehicleDetail d = service.vehicle("zs-1001a");
+        OpsDtos.VehicleDetail d = service.vehicle(SCOPE, "zs-1001a");
 
         assertThat(d.month()).isEqualTo("2026-11");
         assertThat(d.tripsMonth()).isEqualTo(2);
@@ -209,22 +220,22 @@ class FleetServiceTest {
         assertThat(d.recentTrips().get(1).km()).isEqualTo(100.0);
 
         v.setCarrierCompanyId(UUID.randomUUID());
-        assertThatThrownBy(() -> service.vehicle("zs-1001a")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
-        assertThatThrownBy(() -> service.vehicle("zs-none")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
+        assertThatThrownBy(() -> service.vehicle(SCOPE, "zs-1001a")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
+        assertThatThrownBy(() -> service.vehicle(SCOPE, "zs-none")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
     }
 
     @Test
     void newVehicleIsValidatedAndCreatedAvailable() {
         for (String plate : List.of("12345", "ABCD 123", "ZS-12")) {
-            assertThatThrownBy(() -> service.saveVehicle(null, new OpsDtos.VehicleInput(null, plate, "VAN_3_5T", "SZZ")))
+            assertThatThrownBy(() -> service.createVehicle(SCOPE, new OpsDtos.VehicleInput(null, plate, "VAN_3_5T", "SZZ")))
                     .satisfies(e -> assertThat(code(e)).isEqualTo("INVALID_PLATE"));
         }
-        assertThatThrownBy(() -> service.saveVehicle(null, new OpsDtos.VehicleInput(null, "ZS 9999A", "BUS", "SZZ")))
+        assertThatThrownBy(() -> service.createVehicle(SCOPE, new OpsDtos.VehicleInput(null, "ZS 9999A", "BUS", "SZZ")))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("VEHICLE_TYPE_UNKNOWN"));
-        assertThatThrownBy(() -> service.saveVehicle(null, new OpsDtos.VehicleInput(null, "ZS 9999A", "VAN_3_5T", "KRK")))
+        assertThatThrownBy(() -> service.createVehicle(SCOPE, new OpsDtos.VehicleInput(null, "ZS 9999A", "VAN_3_5T", "KRK")))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("DEPOT_UNKNOWN"));
 
-        OpsDtos.FleetVehicle created = service.saveVehicle(null,
+        OpsDtos.FleetVehicle created = service.createVehicle(SCOPE,
                 new OpsDtos.VehicleInput(null, "  zs   9999a ", "VAN_3_5T", "SZZ"));
 
         ArgumentCaptor<VehicleEn> saved = ArgumentCaptor.forClass(VehicleEn.class);
@@ -245,18 +256,18 @@ class FleetServiceTest {
         v.setDescription("Mój bus");
         vehicle("ZS 2002B", truck, "WAW");
 
-        service.saveVehicle("zs-1001a", new OpsDtos.VehicleInput(null, "ZS 1001A", "VAN_3_5T", "WAW"));
+        service.updateVehicle(SCOPE, "zs-1001a", new OpsDtos.VehicleInput(null, "ZS 1001A", "VAN_3_5T", "WAW"));
         assertThat(v.getDepotCode()).isEqualTo("WAW");
         assertThat(v.getDescription()).as("same type keeps the description").isEqualTo("Mój bus");
 
-        service.saveVehicle("zs-1001a", new OpsDtos.VehicleInput(null, "ZS 1001A", "TRUCK_12T", "WAW"));
+        service.updateVehicle(SCOPE, "zs-1001a", new OpsDtos.VehicleInput(null, "ZS 1001A", "TRUCK_12T", "WAW"));
         assertThat(v.getDescription()).isEqualTo(truck.getLabel());
 
-        assertThatThrownBy(() -> service.saveVehicle("zs-1001a", new OpsDtos.VehicleInput(null, "ZS 2002B", "VAN_3_5T", "SZZ")))
+        assertThatThrownBy(() -> service.updateVehicle(SCOPE, "zs-1001a", new OpsDtos.VehicleInput(null, "ZS 2002B", "VAN_3_5T", "SZZ")))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("PLATE_TAKEN"));
-        assertThatThrownBy(() -> service.saveVehicle(null, new OpsDtos.VehicleInput(null, "ZS 2002B", "VAN_3_5T", "SZZ")))
+        assertThatThrownBy(() -> service.createVehicle(SCOPE, new OpsDtos.VehicleInput(null, "ZS 2002B", "VAN_3_5T", "SZZ")))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("PLATE_TAKEN"));
-        assertThatThrownBy(() -> service.saveVehicle("zs-none", new OpsDtos.VehicleInput(null, "ZS 3003C", "VAN_3_5T", "SZZ")))
+        assertThatThrownBy(() -> service.updateVehicle(SCOPE, "zs-none", new OpsDtos.VehicleInput(null, "ZS 3003C", "VAN_3_5T", "SZZ")))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
     }
 
@@ -288,7 +299,7 @@ class FleetServiceTest {
         draft.setDriverId(waiting.getId());
         when(tripRepo.findByCarrierCompanyIdAndStatusIn(eq(CARRIER), any())).thenReturn(List.of(onRoute, later, tomorrow, draft));
 
-        List<OpsDtos.FleetDriver> list = service.drivers();
+        List<OpsDtos.FleetDriver> list = service.drivers(SCOPE);
 
         assertThat(list).extracting(OpsDtos.FleetDriver::status).containsExactly("INVITED", "ON_ROUTE", "ACTIVE");
         assertThat(list).extracting(OpsDtos.FleetDriver::nextTripId).containsExactly(null, "TR-7", "TR-8");
@@ -296,12 +307,12 @@ class FleetServiceTest {
 
     @Test
     void inviteRecordsAnInvitedDriverWithAUniqueSlug() {
-        when(driverRepo.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
-        when(driverRepo.findBySlug(anyString())).thenReturn(Optional.empty());
-        when(driverRepo.findBySlug("drv-annanowak")).thenReturn(Optional.of(new DriverEn()));
-        when(driverRepo.findBySlug("drv-annanowak2")).thenReturn(Optional.of(new DriverEn()));
+        when(driverRepo.findByCarrierCompanyIdAndEmailIgnoreCase(eq(CARRIER), anyString())).thenReturn(Optional.empty());
+        when(driverRepo.findByCarrierCompanyIdAndSlug(eq(CARRIER), anyString())).thenReturn(Optional.empty());
+        when(driverRepo.findByCarrierCompanyIdAndSlug(CARRIER, "drv-annanowak")).thenReturn(Optional.of(new DriverEn()));
+        when(driverRepo.findByCarrierCompanyIdAndSlug(CARRIER, "drv-annanowak2")).thenReturn(Optional.of(new DriverEn()));
 
-        OpsDtos.FleetDriver d = service.inviteDriver(new OpsDtos.DriverInviteInput(" Anna Nowak ", " 600 100 200 ",
+        OpsDtos.FleetDriver d = service.inviteDriver(SCOPE, new OpsDtos.DriverInviteInput(" Anna Nowak ", " 600 100 200 ",
                 " Anna.Nowak@Nexlify.PL ", "SZZ"));
 
         assertThat(d).isEqualTo(new OpsDtos.FleetDriver("drv-annanowak3", "Anna Nowak", "600 100 200",
@@ -311,8 +322,8 @@ class FleetServiceTest {
         assertThat(saved.getValue().getStatus()).isEqualTo(DriverStatus.INVITED);
         assertThat(saved.getValue().getCarrierCompanyId()).isEqualTo(CARRIER);
 
-        when(driverRepo.findByEmailIgnoreCase("anna.nowak@nexlify.pl")).thenReturn(Optional.of(new DriverEn()));
-        assertThatThrownBy(() -> service.inviteDriver(new OpsDtos.DriverInviteInput("A", "1", "anna.nowak@nexlify.pl", null)))
+        when(driverRepo.findByCarrierCompanyIdAndEmailIgnoreCase(CARRIER, "anna.nowak@nexlify.pl")).thenReturn(Optional.of(new DriverEn()));
+        assertThatThrownBy(() -> service.inviteDriver(SCOPE, new OpsDtos.DriverInviteInput("A", "1", "anna.nowak@nexlify.pl", null)))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("EMAIL_TAKEN"));
     }
 
@@ -323,31 +334,31 @@ class FleetServiceTest {
         vehicle("ZS 1001A", van, "SZZ");
         vehicle("ZS 1002A", van, "SZZ");
         vehicle("WA 1003A", van, "WAW");
-        assertThat(service.depots()).extracting(OpsDtos.DepotWithVehicles::vehicles).containsExactly(2, 1);
+        assertThat(service.depots(SCOPE)).extracting(OpsDtos.DepotWithVehicles::vehicles).containsExactly(2, 1);
     }
 
     @Test
     void newDepotGetsItsCodeFromTheNameAndParsedCoordinates() {
-        OpsDtos.Depot d = service.saveDepot(null, new OpsDtos.DepotInput(null, " krk · Kraków Południe ",
+        OpsDtos.Depot d = service.saveDepot(SCOPE, null, new OpsDtos.DepotInput(null, " krk · Kraków Południe ",
                 " ul. Nowa 1, 30-001 Kraków ", "50,06; 19,94"));
         assertThat(d).isEqualTo(new OpsDtos.Depot("KRK", "krk · Kraków Południe", "ul. Nowa 1, 30-001 Kraków", 50.06, 19.94));
 
-        OpsDtos.Depot geocoded = service.saveDepot(null, new OpsDtos.DepotInput(null, "GDA", "Gdańsk", "  "));
+        OpsDtos.Depot geocoded = service.saveDepot(SCOPE, null, new OpsDtos.DepotInput(null, "GDA", "Gdańsk", "  "));
         assertThat(geocoded.lat()).isEqualTo(54.3520);
 
-        OpsDtos.Depot centre = service.saveDepot(null, new OpsDtos.DepotInput(null, "XYZ", "Nigdzie", ""));
+        OpsDtos.Depot centre = service.saveDepot(SCOPE, null, new OpsDtos.DepotInput(null, "XYZ", "Nigdzie", ""));
         assertThat(centre.lat()).isEqualTo(Gazetteer.POLAND_CENTRE.lat());
     }
 
     @Test
     void depotRulesTakenCodeInvalidCoordinatesAndUnknownDepot() {
-        assertThatThrownBy(() -> service.saveDepot(null, new OpsDtos.DepotInput(null, "SZZ · Druga", "x", "")))
+        assertThatThrownBy(() -> service.saveDepot(SCOPE, null, new OpsDtos.DepotInput(null, "SZZ · Druga", "x", "")))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("DEPOT_CODE_TAKEN"));
         for (String coords : List.of("95, 10", "50, 190", "abc")) {
-            assertThatThrownBy(() -> service.saveDepot(null, new OpsDtos.DepotInput(null, "NEW", "x", coords)))
+            assertThatThrownBy(() -> service.saveDepot(SCOPE, null, new OpsDtos.DepotInput(null, "NEW", "x", coords)))
                     .satisfies(e -> assertThat(code(e)).isEqualTo("INVALID_COORDINATES"));
         }
-        assertThatThrownBy(() -> service.saveDepot("KRK", new OpsDtos.DepotInput(null, "KRK", "x", "50.1, 19.9")))
+        assertThatThrownBy(() -> service.saveDepot(SCOPE, "KRK", new OpsDtos.DepotInput(null, "KRK", "x", "50.1, 19.9")))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
         verify(depotRepo, never()).save(any());
     }
@@ -358,13 +369,13 @@ class FleetServiceTest {
         VehicleEn other = vehicle("WA 1003A", van, "WAW");
         DepotEn szz = depots.getFirst();
 
-        service.saveDepot("SZZ", new OpsDtos.DepotInput("SZZ", "SZC · Szczecin", "ul. Portowa 1", "53.4, 14.5"));
+        service.saveDepot(SCOPE, "SZZ", new OpsDtos.DepotInput("SZZ", "SZC · Szczecin", "ul. Portowa 1", "53.4, 14.5"));
 
         assertThat(szz.getCode()).isEqualTo("SZC");
         assertThat(moved.getDepotCode()).isEqualTo("SZC");
         assertThat(other.getDepotCode()).isEqualTo("WAW");
 
-        service.saveDepot("WAW", new OpsDtos.DepotInput("WAW", "WAW · Warszawa", "ul. Nowa", "52.2, 21.0"));
+        service.saveDepot(SCOPE, "WAW", new OpsDtos.DepotInput("WAW", "WAW · Warszawa", "ul. Nowa", "52.2, 21.0"));
         assertThat(depots.get(1).getName()).isEqualTo("WAW · Warszawa");
         assertThat(other.getDepotCode()).isEqualTo("WAW");
         assertThat(FleetService.sameCarrier(CARRIER, CARRIER)).isTrue();

@@ -24,6 +24,7 @@ import { formatDelta, formatQuantity } from '@/lib/format';
 import { DetailPage, StateFrame } from '@/patterns';
 
 import { useStartRun } from '../planner/useStartRun';
+import { useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
 import { applyTripGeometry, straightFallbackRoads, tripsToMapRoutes } from '../shared/map-route';
 
@@ -56,6 +57,7 @@ export function RunResultScreen({
   onViewChange,
 }: RunResultScreenProps) {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const fmt = useLogisticsFormat();
   const navigate = useNavigate();
   const query = usePlanningRunQuery(runId);
@@ -78,7 +80,7 @@ export function RunResultScreen({
     return applyTripGeometry(base, geometry.data);
   }, [run?.trips, fmt, geometry.data, geometry.isError]);
 
-  const backLink = <BackLink to='/logistics/planner'>{t('logistics.run.back')}</BackLink>;
+  const backLink = <BackLink to={lp('/planner')}>{t('logistics.run.back')}</BackLink>;
 
   if (query.isLoading || query.isError || !run) {
     return (
@@ -93,7 +95,7 @@ export function RunResultScreen({
                   type: 'notFound',
                   title: t('logistics.run.notFoundTitle'),
                   description: t('logistics.run.notFoundBody', { id: runId }),
-                  onBack: () => void navigate({ to: '/logistics/planner' }),
+                  onBack: () => void navigate({ to: lp('/planner') }),
                 }
         }
       >
@@ -109,7 +111,11 @@ export function RunResultScreen({
   const pct = (value: number, base: number) =>
     formatDelta(((value - base) / base) * 100, { maximumFractionDigits: 0 });
   const shipments = t('logistics.common.shipments', { count: run.shipmentsCount });
-  const meta = running
+  const authors = [
+    run.requestedByEmail ? t('transport.runs.requestedBy', { email: run.requestedByEmail }) : null,
+    run.decidedByEmail ? t('transport.runs.decidedBy', { email: run.decidedByEmail }) : null,
+  ].filter(Boolean);
+  const baseMeta = running
     ? t('logistics.run.metaPending', {
         date: fmt.planDateTitle(run.date),
         shipments,
@@ -121,6 +127,7 @@ export function RunResultScreen({
         trips: t('logistics.common.trips', { count: run.trips.length }),
         computed: run.computedAt ? fmt.runTime(run.computedAt) : '—',
       });
+  const meta = [baseMeta, ...authors].join(' · ');
 
   const header = {
     eyebrow: backLink,

@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
 /**
@@ -63,17 +64,24 @@ public class KeycloakSync {
     public String syncUser(AppUser user) {
         Company company = user.getCompanyId() == null ? null : companies.findById(user.getCompanyId()).orElse(null);
         boolean market = company != null && subscriptions.marketEnabled(company.getId());
-        Map<String, Object> rep = representation(user, company, market);
+        boolean transport = company != null && subscriptions.transportEnabled(company.getId());
+        Map<String, Object> rep = representation(user, company, market, transport);
         String id = admin.findUserIdByEmail(user.getEmail()).orElse(null);
         if (id == null) {
-            id = admin.createUser(rep);
-            log.info("Keycloak sync: created {} ({})", user.getEmail(), user.getId());
+            try {
+                id = admin.createUser(rep);
+                log.info("Keycloak sync: created {} ({})", user.getEmail(), user.getId());
+            } catch (HttpClientErrorException.Conflict e) {
+                // the invitation event and the activation sync a new user at the same time: the other one created it
+                id = admin.findUserIdByEmail(user.getEmail()).orElseThrow(() -> e);
+                admin.updateUser(id, rep);
+            }
         } else {
             admin.updateUser(id, rep);
         }
         admin.setRealmRoles(id, roles(user));
         log.debug("Keycloak sync: {} → roles {}, capabilities {}", user.getEmail(), roles(user),
-                CompanyCapabilities.effective(company, market));
+                CompanyCapabilities.effective(company, market, transport));
         return id;
     }
 
@@ -96,11 +104,12 @@ public class KeycloakSync {
         return roles;
     }
 
-    static Map<String, Object> representation(AppUser user, Company company, boolean marketEnabled) {
+    static Map<String, Object> representation(AppUser user, Company company, boolean marketEnabled,
+                                              boolean transportEnabled) {
         Map<String, Object> attributes = new LinkedHashMap<>();
         attributes.put("nexlify_user_id", List.of(user.getId().toString()));
         attributes.put("company_id", user.getCompanyId() == null ? List.of() : List.of(user.getCompanyId().toString()));
-        attributes.put("company_capabilities", CompanyCapabilities.effective(company, marketEnabled));
+        attributes.put("company_capabilities", CompanyCapabilities.effective(company, marketEnabled, transportEnabled));
         Map<String, Object> rep = new LinkedHashMap<>();
         rep.put("username", user.getEmail());
         rep.put("email", user.getEmail());

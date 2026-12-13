@@ -146,8 +146,8 @@ class PlanningRunWorkerExecuteTest {
         when(units.findByShipmentIdOrderBySeq(any())).thenAnswer(inv ->
                 husByShipment.getOrDefault(inv.<UUID>getArgument(0), List.of()));
         AtomicLong tripSeq = new AtomicLong(420);
-        when(sequences.next(eq("TR"), anyLong())).thenAnswer(inv -> tripSeq.incrementAndGet());
-        when(sequences.next(eq("seal"), anyLong())).thenReturn(4_402_001L);
+        when(sequences.next(any(), eq("TR"), anyLong())).thenAnswer(inv -> tripSeq.incrementAndGet());
+        when(sequences.nextGlobal(eq("seal"), anyLong())).thenReturn(4_402_001L);
         when(trips.save(any())).thenAnswer(inv -> {
             savedTrips.add(inv.getArgument(0));
             return inv.getArgument(0);
@@ -158,7 +158,7 @@ class PlanningRunWorkerExecuteTest {
             savedStops.put(list.get(0).getTripId(), list);
             return list;
         });
-        when(crewRates.current()).thenReturn(TestTypes.crewRates());
+        when(crewRates.current(org.mockito.ArgumentMatchers.any())).thenReturn(TestTypes.crewRates());
         when(runs.findById(RUN_ID)).thenAnswer(inv -> Optional.ofNullable(run));
         run = newRun(new PlanningDtos.PlanningParams(10, "SZC1", List.of("VAN", "TRUCK"), false));
     }

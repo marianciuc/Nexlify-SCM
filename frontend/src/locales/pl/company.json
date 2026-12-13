@@ -392,7 +392,9 @@
         "FINANCE": "Finanse",
         "SALES": "Sprzedawca",
         "WAREHOUSE_OPERATOR": "Magazynier",
-        "WAREHOUSE_SUPERVISOR": "Kierownik magazynu"
+        "WAREHOUSE_SUPERVISOR": "Kierownik magazynu",
+        "FLEET_MANAGER": "Kierownik transportu",
+        "FLEET_DRIVER": "Kierowca"
       },
       "roleHint": {
         "COMPANY_ADMIN": "użytkownicy, integracje, dane firmy",
@@ -400,7 +402,9 @@
         "FINANCE": "faktury, płatności, ceny zakupu",
         "SALES": "oferty i cenniki",
         "WAREHOUSE_OPERATOR": "przyjęcia, wydania, inwentaryzacja",
-        "WAREHOUSE_SUPERVISOR": "dokumenty magazynowe, rampy, korekty"
+        "WAREHOUSE_SUPERVISOR": "dokumenty magazynowe, rampy, korekty",
+        "FLEET_MANAGER": "flota, kierowcy, bazy, planowanie i kursy własne",
+        "FLEET_DRIVER": "kurs dnia, odbiory i doręczenia"
       },
       "financeBadge": "dostęp do danych finansowych",
       "actions": {

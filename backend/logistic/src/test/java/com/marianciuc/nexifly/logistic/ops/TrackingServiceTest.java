@@ -62,6 +62,7 @@ class TrackingServiceTest {
 
     @BeforeEach
     void setUp() {
+        s.setCarrierCompanyId(CARRIER);
         s.setId(UUID.randomUUID());
         s.setNumber("DST/2026/11/0042");
         s.setOrderId(orderId);
@@ -81,6 +82,7 @@ class TrackingServiceTest {
         ShipmentEn older = new ShipmentEn();
         older.setId(UUID.randomUUID());
         older.setBuyerCompanyId(BUYER);
+        older.setCarrierCompanyId(CARRIER);
         older.setStatus(ShipmentStatus.DELIVERED);
         older.setCreatedAt(NOW.minusSeconds(3600));
         ShipmentEn cancelled = new ShipmentEn();

@@ -19,6 +19,8 @@ import { Button } from '@/components/ui/button';
 import { formatDate, formatTime } from '@/lib/format';
 import { DashboardPage, StateFrame } from '@/patterns';
 
+import { useLogisticsPath } from '../shared/base';
+
 const col = createColumnHelper<DockConfirmation>();
 const range = (start: string, end: string) => `${formatTime(start)}–${formatTime(end)}`;
 
@@ -28,6 +30,7 @@ const range = (start: string, end: string) => `${formatTime(start)}–${formatTi
  */
 export function DocksScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const navigate = useNavigate();
   const query = useDockBoardQuery();
   const remind = useRemindDockSlotsMutation();
@@ -106,14 +109,14 @@ export function DocksScreen() {
                 label: t('logistics.docks.openTrip'),
                 icon: Eye,
                 onSelect: () =>
-                  void navigate({ to: '/logistics/routes/$routeId', params: { routeId: c.row.original.tripId } }),
+                  void navigate({ to: lp('/routes/$routeId'), params: { routeId: c.row.original.tripId } }),
               },
             ]}
           />
         ),
       }),
     ],
-    [t, navigate, board?.deadline]
+    [t, navigate, lp, board?.deadline]
   );
 
   const sendReminder = async () => {

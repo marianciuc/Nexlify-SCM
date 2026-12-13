@@ -39,7 +39,24 @@ def prim(tok):
     raise ValueError(tok)
 
 
+class D:
+    """spec with a `description` (emitted after the spec's own keys)."""
+    def __init__(self, spec, description=None, example=True):
+        self.spec, self.description, self.example = spec, description, example
+
+
+class Raw:
+    """literal JSON-schema fragment (not synthesized into examples)."""
+    def __init__(self, schema, example=False):
+        self.schema, self.example = schema, example
+
+
 def conv(spec):
+    if isinstance(spec, Raw):
+        return spec.schema
+    if isinstance(spec, D):
+        c = conv(spec.spec)
+        return {**c, "description": spec.description} if spec.description else c
     if isinstance(spec, str):
         return prim(spec)
     if isinstance(spec, list):
@@ -63,12 +80,15 @@ def conv(spec):
 
 # ------------------------------------------------------------------------------ example synthesis
 def example(spec, key=""):
+    if isinstance(spec, (D, Raw)):  # example=True: synthesized; a literal value: used as is
+        return example(spec.spec, key) if spec.example is True else spec.example
     if isinstance(spec, list):
         return [example(spec[0], key)]
     if isinstance(spec, tuple):
         return example(spec[0], key)
     if isinstance(spec, dict):
-        return {k.rstrip("*"): example(v, k.rstrip("*")) for k, v in spec.items()}
+        return {k.rstrip("*"): example(v, k.rstrip("*")) for k, v in spec.items()
+                if not (isinstance(v, (D, Raw)) and v.example is False)}
     t = spec.rstrip("?")
     if t.startswith("enum:"):
         return t[5:].split("|")[0]
@@ -81,7 +101,8 @@ def example(spec, key=""):
 
 
 # ------------------------------------------------------------------------------ catalogue
-ORDER_BASE = {"orderId*": "uuid", "orderNumber*": "str", "buyerCompanyId*": "uuid", "sellerCompanyId*": "uuid"}
+ORDER_BASE = {"orderId*": "uuid", "orderNumber*": "str", "buyerCompanyId*": "uuid", "sellerCompanyId*": "uuid",
+              "deliveryMode": "enum:PLATFORM|SELLER"}
 ORDER_LINE = {"offerId*": "id", "productId": "id?", "sku": "str?", "name": "str?", "qty*": "int",
               "unitPriceNet*": "money", "vatRate*": "num", "lineNet*": "money", "priceSource": "str?",
               "masterProductId": "id?", "categoryId": "id?", "unit": "str?", "commissionRatePct": "num?",
@@ -89,11 +110,20 @@ ORDER_LINE = {"offerId*": "id", "productId": "id?", "sku": "str?", "name": "str?
 WINDOW = {"from": "ts?", "to": "ts?"}
 
 SHIP_BASE = {"orderId": "uuid?", "orderNumber": "str?", "shipmentId*": "uuid", "shipmentNumber*": "str",
-             "kind*": "enum:ORDER|TRANSFER", "transferId": "uuid", "warehouseId": "uuid?",
+             "kind*": "enum:ORDER|TRANSFER|DIRECT", "transferId": "uuid", "warehouseId": "uuid?",
              "buyerCompanyId": "uuid?", "sellerCompanyId": "uuid?"}
+# WS-6 fields: in the schemas, not in the synthesized examples
+CARRIER = {"carrierCompanyId": D("uuid", example=False), "carrierKind": D("enum:PLATFORM|PARTNER",
+           "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform",
+           example=False)}
+DIRECT_SALE = {"salesOrderId": D("uuid?", "kind = DIRECT only (WS-6)", example=False),
+               "salesOrderNumber": D("str?", "kind = DIRECT only (WS-6)", example=False)}
+SHIP_TAIL = {**CARRIER, **DIRECT_SALE}
 RFQ_BASE = {"rfqId*": "uuid", "rfqNumber*": "str", "buyerCompanyId*": "uuid"}
 COMPANY_BASE = {"companyId*": "uuid", "name*": "str", "city": "str?", "capabilities*": ["str"], "taxId*": "str?"}
-USER_BASE = {"userId*": "uuid", "companyId*": "uuid?", "email*": "str", "roles*": ["str"], "active*": "bool"}
+USER_BASE = {"userId*": "uuid", "companyId*": "uuid?", "email*": "str", "roles*": ["str"], "active*": "bool",
+             "status": Raw({"enum": ["INVITED", "ACTIVE", "DEACTIVATED"]}), "changedByEmail": Raw({"type": "string"}),
+             "name": Raw({"type": "string"}), "phone": Raw({"type": "string"})}
 TRANSFER_BASE = {"transferId*": "uuid", "number*": "str", "ownerCompanyId*": "uuid", "offerId*": "uuid",
                  "fromWarehouseId*": "uuid", "toWarehouseId*": "uuid", "qty*": "int", "documentNo*": "str"}
 PRICE_CONTRACT = {"contractId*": "uuid", "number*": "str", "sellerCompanyId*": "uuid", "buyerCompanyId": "uuid?",
@@ -104,6 +134,9 @@ PACK_LEVEL = {"level*": "enum:UNIT|CARTON|PALLET", "unitsPerLevel*": "int", "pal
               "maxStackLayers": "int?", "thisSideUp*": "bool", "fragile*": "bool"}
 STOCK_LINE = {"offerId*": "uuid", "masterProductId": "uuid?", "batchNumber*": "str?", "expiryDate": "date?",
               "qty*": "int", "unitCostNet*": "dec", "reason": "str?"}
+
+UUID_EX = "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
+PARTNER = "Hurtownia Północ"
 
 # topic -> (title, producer service, file in docs, events{eventType: (aggregateTypes, version, where, payload)})
 TOPICS = {
@@ -162,7 +195,8 @@ TOPICS = {
             "pickups*": [{"warehouseId*": "id", "lines*": [{"offerId*": "id", "productId": "id?", "sku": "str?",
                                                            "name": "str?", "qty*": "dec"}]}],
             "dropOff*": {"locationId*": "id?", "lat": "num?", "lon": "num?", "address": "str"},
-            "window*": WINDOW, "quoteId": "str?", "deliveryPriceNet*": "money"}),
+            "window*": WINDOW, "quoteId": "str?", "deliveryMode": "enum:PLATFORM|SELLER?",
+            "deliveryPriceNet*": "money"}),
         "CancelShipments": (["Order"], 1, "SagaMessages.cancelShipments", {"orderId*": "uuid", "reason*": "str"}),
     }),
     "inventory-events": ("inventory-service", "inventory-events.md", {
@@ -196,11 +230,13 @@ TOPICS = {
             "lines*": [STOCK_LINE], "valueNet": "dec?"}),
         "DirectSaleIssued": (["StockDocument"], 1, "TradeEvents.directSaleIssued (SalesDocumentListener: WZ posted / cancelled)", {
             "salesOrderId*": "uuid", "salesOrderNumber*": "str", "counterpartyId*": "uuid", "companyId*": "uuid",
-            "warehouseId*": "uuid", "documentId*": "uuid", "documentNumber*": "str", "reversal*": "bool", "postedAt*": "ts",
+            "counterpartyName": D("str", example=PARTNER), "warehouseId*": "uuid", "documentId*": "uuid", "documentNumber*": "str", "reversal*": "bool", "postedAt*": "ts",
             "lines*": [{"productId*": "uuid", "quantity*": "int", "revenueNet*": "dec", "costNet*": "dec?"}]}),
         "DirectPurchaseReceived": (["StockDocument"], 1, "TradeEvents.directPurchaseReceived (PurchaseDocumentListener: PZ posted / cancelled)", {
             "purchaseOrderId*": "uuid", "purchaseOrderNumber*": "str", "counterpartyId*": "uuid", "companyId*": "uuid",
-            "warehouseId*": "uuid", "documentId*": "uuid", "documentNumber*": "str", "reversal*": "bool", "postedAt*": "ts",
+            "counterpartyName": D("str", example=PARTNER), "purchaseOrderDate": D("date", example="2026-11-12"),
+            "purchaseOrderSentAt": D("ts?", example="2026-11-13T09:00:00Z"),
+            "expectedDate": D("date?", example="2026-11-20"), "warehouseId*": "uuid", "documentId*": "uuid", "documentNumber*": "str", "reversal*": "bool", "postedAt*": "ts",
             "lines*": [{"productId*": "uuid", "quantity*": "int", "amountNet*": "dec"}]}),
         "CostAdjusted": (["StockDocument"], 1, "StockDocumentService.emitCostAdjusted (PZK)", {"documentId*": "uuid",
             "number*": "str", "refDocNo*": "str", "offerId*": "uuid", "batchNumber*": "str?", "deltaUnitCostNet*": "dec",
@@ -260,6 +296,22 @@ TOPICS = {
             "brand": "str?", "status*": "str", "published*": "bool"}),
         "PriceContractSaved": (["PriceContract"], 1, "ContractService.publish", PRICE_CONTRACT),
         "PriceContractEnded": (["PriceContract"], 1, "ContractService.publish", PRICE_CONTRACT),
+        "DirectDeliveryRequested": (["SalesOrder"], 1, "TradeEvents.directDeliveryRequested (SalesOrderService.confirm / changeDelivery); aggregateType SalesOrder, key salesOrderId, tenantId = companyId", {
+            "salesOrderId*": "uuid", "number": "str?", "companyId*": "uuid", "warehouseId*": "uuid",
+            "receiverName": "str?", "street*": "str", "postalCode*": "str", "city*": "str", "lat*": "num", "lng*": "num",
+            "date": "date?", "windowFrom*": "str", "windowTo*": "str", "note": "str?",
+            "lines*": [{"productId*": "uuid", "quantity*": "int"}]}, {"branch_after": "DirectPurchaseReceived", "example": {
+                "salesOrderId": UUID_EX, "number": "ZS/2026/12/0007", "companyId": UUID_EX, "warehouseId": UUID_EX,
+                "receiverName": PARTNER, "street": "ul. Długa 5", "postalCode": "31-147", "city": "Kraków",
+                "lat": 50.0647, "lng": 19.945, "date": "2026-12-15", "windowFrom": "08:00", "windowTo": "16:00",
+                "note": None, "lines": [{"productId": UUID_EX, "quantity": 24}]}}),
+        "DirectDeliveryReady": (["SalesOrder"], 1, "TradeEvents.directDeliveryReady (SalesDocumentListener: the order became ISSUED)", {
+            "salesOrderId*": "uuid", "number": "str?", "companyId*": "uuid", "warehouseId*": "uuid"}, {"branch_after": "DirectPurchaseReceived", "example": {
+                "salesOrderId": UUID_EX, "number": "ZS/2026/12/0007", "companyId": UUID_EX, "warehouseId": UUID_EX}}),
+        "DirectDeliveryCancelled": (["SalesOrder"], 1, "TradeEvents.directDeliveryCancelled (SalesOrderService.cancel / changeDelivery to PICKUP)", {
+            "salesOrderId*": "uuid", "number": "str?", "companyId*": "uuid",
+            "reason": "enum:ORDER_CANCELLED|MODE_CHANGED?"}, {"branch_after": "DirectPurchaseReceived", "example": {
+                "salesOrderId": UUID_EX, "number": "ZS/2026/12/0007", "companyId": UUID_EX, "reason": "ORDER_CANCELLED"}}),
     }),
     "billing-events": ("billing-service", "billing-commands.md", {
         "InvoiceIssued": (["Order", "Invoice"], 1, "BillingEventPublisher.invoiceIssued", {"orderId*": "uuid?",
@@ -308,27 +360,36 @@ TOPICS = {
         "ShipmentsCreated": (["Order"], 1, "ShipmentService.publishCreated", {"orderId*": "uuid", "orderNumber*": "str?",
             "buyerCompanyId": "uuid?", "sellerCompanyId": "uuid?",
             "shipments*": [{"shipmentId*": "uuid", "shipmentNumber*": "str", "warehouseId*": "uuid?", "status*": "str",
-                            "load*": {"weightKg": "num", "volumeM3": "num", "palletPlaces": "num", "ldm": "num"}}]}),
+                            "load*": {"weightKg": "num", "volumeM3": "num", "palletPlaces": "num", "ldm": "num"}}], **CARRIER}),
         "ShipmentPlanned": (["Order", "Shipment"], 1, "PlanningRunService (approve)", {**SHIP_BASE, "tripId*": "uuid",
             "tripNumber*": "str", "planningRunId*": "str", "deliveryDate*": "date", "pickupEta": "ts?",
-            "deliveryEta": "ts?", "allocatedCostNet": "money?", "soloCostNet": "money?"}),
+            "deliveryEta": "ts?", "allocatedCostNet": "money?", "soloCostNet": "money?", **SHIP_TAIL}),
         "ShipmentPickedUp": (["Order", "Shipment"], 1, "DriverService.pickup", {**SHIP_BASE, "tripId*": "uuid",
             "tripNumber*": "str", "pickedUpAt*": "ts", "handlingUnits*": ["str"], "sealNumber": "str?",
-            "partial*": "bool", "missingHu*": ["str"]}),
+            "partial*": "bool", "missingHu*": ["str"], **SHIP_TAIL}),
         "SealMismatchDetected": (["Order", "Shipment"], 1, "DriverService.sealCheck", {**SHIP_BASE, "tripId*": "uuid",
-            "tripNumber*": "str", "expectedSeal": "str?", "foundSeal*": "str", "comment*": "str", "photos*": "int"}),
+            "tripNumber*": "str", "expectedSeal": "str?", "foundSeal*": "str", "comment*": "str", "photos*": "int", **SHIP_TAIL}),
         "ShipmentDeliveryFailed": (["Order", "Shipment"], 1, "DriverService.failDelivery", {**SHIP_BASE, "tripId*": "uuid",
-            "tripNumber*": "str", "stage*": "enum:PICKUP|DELIVERY", "reason*": "str", "attempt*": "int", "willRetry*": "bool"}),
+            "tripNumber*": "str", "stage*": "enum:PICKUP|DELIVERY", "reason*": "str", "attempt*": "int", "willRetry*": "bool", **SHIP_TAIL}),
         "ShipmentDelivered": (["Order", "Shipment"], 1, "DriverService.deliver", {**SHIP_BASE, "tripId*": "uuid",
             "tripNumber*": "str", "deliveredAt*": "ts", "podId": "any", "receivedBy": "str?", "inFull*": "bool",
-            "shortages*": [{"sscc": "any", "offerId": "id?", "qty": "any", "kind": "any"}], "withinWindow*": "bool"}),
+            "shortages*": [{"sscc": "any", "offerId": "id?", "qty": "any", "kind": "any"}], "withinWindow*": "bool", **SHIP_TAIL}),
         "ShipmentCancelled": (["Order", "Shipment"], 1, "ShipmentService.cancelShipments", {**SHIP_BASE,
             "previousStatus*": "enum:AWAITING_READINESS|READY_FOR_PLANNING|PLANNED|PICKED_UP|DELIVERED|DELIVERY_FAILED|CANCELLED",
-            "removedFromTripId": "uuid?", "reason*": "str?"}),
+            "removedFromTripId": "uuid?", "reason*": "str?", **SHIP_TAIL}),
+        "ShipmentUnplanned": (["Shipment"], 1, "DirectShipments.returnedToPool", {**SHIP_BASE,
+            "previousStatus": "enum:PLANNED", "removedFromTripId": "uuid?", "reason": "enum:TRIP_CANCELLED",
+            **SHIP_TAIL}, {
+            "required": ["shipmentId", "shipmentNumber", "kind", "previousStatus", "reason", "removedFromTripId"],
+            "desc": "DirectShipments.returnedToPool (PlanningRunService trip cancel; kind DIRECT only): the shipment is back in READY_FOR_PLANNING",
+            "example": {"orderId": None, "orderNumber": None, "shipmentId": UUID_EX, "shipmentNumber": "shipmentNumber",
+                        "kind": "DIRECT", "warehouseId": UUID_EX, "buyerCompanyId": None, "sellerCompanyId": UUID_EX,
+                        "previousStatus": "PLANNED", "removedFromTripId": UUID_EX, "reason": "TRIP_CANCELLED",
+                        "salesOrderId": UUID_EX}}),
         "DeliveryRiskChanged": (["Order", "Shipment"], 1, "OperationsService (risk job / at-risk action)", {**SHIP_BASE,
             "previousRisk": "enum:LOW|MEDIUM|HIGH", "risk*": "enum:LOW|MEDIUM|HIGH", "slackMin*": "num", "cause": "str?",
             "tripNumber": "str?", "deliveryEta": "ts?", "action": "str", "message": "str?", "windowFrom": "ts?",
-            "windowTo": "ts?", "poolDate": "date"}),
+            "windowTo": "ts?", "poolDate": "date", **SHIP_TAIL}),
         "PlanningRunCompleted": (["PlanningRun"], 1, "PlanningRunService (approve)", {"planningRunId*": "str",
             "deliveryDate*": "date", "shipments*": "int", "trips*": "int", "unassigned*": "int",
             "soloCostTotal*": "money?", "planCostTotal*": "money?", "savings*": "money?", "savingsPct*": "num?",
@@ -337,14 +398,14 @@ TOPICS = {
             "tripsDetail*": [{"tripId*": "uuid", "tripNumber*": "str", "vehicleType*": "str", "depotId": "str?",
                               "shipments*": "int", "sellers*": "int", "plannedKm*": "num", "emptyKm": "num",
                               "plannedCost": "money?", "peakFill": {"weight": "num", "floor": "num", "volume": "num"},
-                              "co2Kg": "num"}]}),
+                              "co2Kg": "num"}], **CARRIER}),
         "TripCompleted": (["Trip"], 1, "DriverService.finishTrip", {"tripId*": "uuid", "tripNumber*": "str",
             "vehicleId*": "uuid?", "plannedKm*": "num", "actualKm*": "num", "plannedCost*": "money?",
-            "actualCost*": "money?", "stopsDone*": "int", "stopsFailed*": "int"}),
+            "actualCost*": "money?", "stopsDone*": "int", "stopsFailed*": "int", **CARRIER}),
         "TransportDocumentIssued": (["Trip"], 1, "DocumentService.issue", {"documentId*": "uuid", "number*": "str",
             "kind*": "enum:CMR|LOAD_PLAN|WZ|PACKING_LIST|POD", "tripId*": "uuid", "tripNumber*": "str", "stop": "int?",
             "shipmentId": "uuid?", "shipmentNumber*": "str?", "sellerCompanyIds*": ["uuid"],
-            "buyerCompanyIds*": ["uuid"]}),
+            "buyerCompanyIds*": ["uuid"], **CARRIER}),
         "DockSlotsAssigned": (["DockSlot"], 1, "DockService.publishAssigned", {"sellerCompanyId*": "uuid?",
             "warehouseId*": "uuid?", "warehouse": "str?", "date*": "date", "confirmBy*": "str", "reminder*": "bool",
             "slots*": [{"slotId*": "uuid", "dock*": "str", "start*": "str", "end*": "str", "tripNumber*": "str"}]}),
@@ -485,21 +546,30 @@ def envelope():
 
 
 def topic_schema(topic, producer, doc, events):
-    defs, branches, examples = {}, [], []
-    for et, (aggs, ver, where, payload) in events.items():
+    defs, branches, examples, moved = {}, [], [], []
+    for et, (aggs, ver, where, payload, *opt) in events.items():
+        opt = opt[0] if opt else {}
         ps = conv(payload)
-        ps["description"] = f"Producer: {where}"
+        if "required" in opt:
+            ps["required"] = opt["required"]
+        ps["description"] = opt.get("desc", f"Producer: {where}")
         defs[et] = ps
         then = {"properties": {"eventVersion": {"const": ver},
                                "aggregateType": {"enum": aggs},
                                "payload": {"$ref": f"#/$defs/{et}"}}}
-        branches.append({"if": {"properties": {"eventType": {"const": et}}, "required": ["eventType"]}, "then": then})
+        branch = {"if": {"properties": {"eventType": {"const": et}}, "required": ["eventType"]}, "then": then}
+        if "branch_after" in opt:  # the committed schema lists this branch earlier than the event's other sections
+            at = next(i for i, b in enumerate(branches) if b["if"]["properties"]["eventType"]["const"] == opt["branch_after"])
+            branches.insert(at + 1 + len(moved), branch)
+            moved.append(et)
+        else:
+            branches.append(branch)
         examples.append({
             "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10", "eventType": et, "eventVersion": ver,
             "occurredAt": "2026-11-26T09:30:00Z", "producer": producer, "aggregateType": aggs[0],
             "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
             "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f", "causationId": None,
-            "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162", "payload": example(payload)})
+            "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162", "payload": opt.get("example") or example(payload)})
     desc = f"Kafka topic `{topic}`; producer `{producer}`; value = EventEnvelope JSON, key = aggregateId."
     if doc:
         desc += f" Prose contract: docs/contracts/events/{doc}."
@@ -516,10 +586,15 @@ def topic_schema(topic, producer, doc, events):
     }
 
 
+# the committed inventory schema ends without a newline (hand-edited in WS-6); kept byte-identical
+NO_FINAL_NEWLINE = {"inventory-events.schema.json"}
+
+
 def dump(name, obj):
     with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
         json.dump(obj, f, indent=2, ensure_ascii=False)
-        f.write("\n")
+        if name not in NO_FINAL_NEWLINE:
+            f.write("\n")
 
 
 os.makedirs(OUT, exist_ok=True)

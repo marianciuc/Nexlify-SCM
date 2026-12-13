@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.marianciuc.nexifly.logistic.carrier.FleetAudit;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.domain.DepotEn;
@@ -31,6 +32,7 @@ import com.marianciuc.nexifly.logistic.routing.GeoPoint;
 import com.marianciuc.nexifly.logistic.routing.RoutingService;
 import com.marianciuc.nexifly.logistic.tariff.TariffCalculator;
 import com.marianciuc.nexifly.logistic.web.dto.PlanningDtos.ConstraintViolation;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /** Stop list edits: removing a shipment from a trip and re-timing a sequence (ETA, km, cost, time windows). */
@@ -57,6 +59,14 @@ public class TripEditing {
         this.types = types;
         this.routing = routing;
         this.json = json;
+    }
+
+    private FleetAudit audit;
+
+    /** Setter-injected: the constructor signature is recorded in the T-ARCH-01 freeze store. */
+    @Autowired
+    void setAudit(FleetAudit audit) {
+        this.audit = audit;
     }
 
     /** Takes a shipment off a trip; empty stops disappear (not started) or become SKIPPED (started). */
@@ -98,7 +108,15 @@ public class TripEditing {
             }
             if (keep.stream().noneMatch(s -> s.getKind() == StopKind.DELIVERY)
                     && TripEn.canTransition(trip.getStatus(), TripStatus.CANCELLED)) {
+                TripStatus was = trip.getStatus();
                 trip.setStatus(TripStatus.CANCELLED);
+                // The last shipment left: the trip cancels itself (system action, the carrier comes from the trip row).
+                Map<String, Object> after = new java.util.LinkedHashMap<>();
+                after.put("status", TripStatus.CANCELLED.name());
+                after.put("previousStatus", was.name());
+                after.put("reason", "NO_SHIPMENTS_LEFT");
+                audit.recordSystem(trip.getCarrierCompanyId(), "TRIP_CANCELLED", "TRIP", trip.getNumber(),
+                        trip.getNumber(), after);
             } else {
                 retime(trip, keep, false);
             }

@@ -28,9 +28,9 @@ import org.testcontainers.containers.wait.strategy.Wait;
         "logistics.graphhopper.enabled=false",
         "logistics.planning.scheduler-enabled=false"})
 @Tag("integration")
-abstract class LogisticIntegrationTestBase {
+public abstract class LogisticIntegrationTestBase {
 
-    static final UUID CARRIER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    protected static final UUID CARRIER = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     /** Plain container (the service has no testcontainers-postgresql module); started once per test JVM. */
     static final GenericContainer<?> POSTGRES = new GenericContainer<>("postgres:16-alpine")
@@ -54,23 +54,23 @@ abstract class LogisticIntegrationTestBase {
     }
 
     @Autowired
-    JdbcTemplate jdbc;
+    protected JdbcTemplate jdbc;
     @Autowired
-    TransactionTemplate tx;
+    protected TransactionTemplate tx;
 
     /** Event types written to the outbox for an aggregate, in publish order. */
-    List<String> outboxTypes(UUID aggregateId) {
+    protected List<String> outboxTypes(UUID aggregateId) {
         return jdbc.queryForList("SELECT event_type FROM outbox_events WHERE aggregate_id = ? ORDER BY seq", String.class,
                 aggregateId);
     }
 
-    List<Map<String, Object>> outbox(UUID aggregateId, String eventType) {
+    protected List<Map<String, Object>> outbox(UUID aggregateId, String eventType) {
         return jdbc.queryForList("""
                 SELECT aggregate_type, topic, message_key, tenant_id, payload::text AS payload
                 FROM outbox_events WHERE aggregate_id = ? AND event_type = ? ORDER BY seq""", aggregateId, eventType);
     }
 
-    static String suffix() {
+    protected static String suffix() {
         return UUID.randomUUID().toString().substring(0, 6).toUpperCase();
     }
 }

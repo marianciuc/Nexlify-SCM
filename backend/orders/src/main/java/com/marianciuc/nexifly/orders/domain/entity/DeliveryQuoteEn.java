@@ -36,5 +36,9 @@ public class DeliveryQuoteEn {
     private String preferredAllocation;
     /** JSON of the ranked {@code Views.SourcingOption}s shown in the quote; null without sourcing. */
     private String sourcingOptions;
+    /** WS-6 §5.13: {@code PLATFORM} (default) or {@code SELLER} ("Dostawa własna", cart-group quotes only). */
+    private String deliveryMode = DeliveryModes.PLATFORM;
+    /** The seller when {@code deliveryMode = SELLER}; null for the platform fleet. */
+    private UUID carrierCompanyId;
     private Instant createdAt;
 }

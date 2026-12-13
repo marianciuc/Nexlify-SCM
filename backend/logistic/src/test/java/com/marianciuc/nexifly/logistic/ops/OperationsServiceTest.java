@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -14,6 +15,8 @@ import java.util.UUID;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.logistic.MutableClock;
 import com.marianciuc.nexifly.logistic.TestTypes;
+import com.marianciuc.nexifly.logistic.carrier.CarrierKind;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
@@ -66,6 +69,7 @@ class OperationsServiceTest {
     static final Instant NOW = Instant.parse("2026-11-27T08:00:00Z");
     static final LocalDate TODAY = LocalDate.of(2026, 11, 27);
     static final UUID CARRIER = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final CarrierScope SCOPE = new CarrierScope(CARRIER, CarrierKind.PLATFORM, null, null);
 
     final Json json = new Json(JsonMapper.builder().build());
     final ShipmentRepository shipmentRepo = mock(ShipmentRepository.class);
@@ -187,11 +191,11 @@ class OperationsServiceTest {
         hu.setSscc("359012340000000017");
         hu.setKind(HuKind.EUR);
         hu.setWeightKg(320);
-        when(shipmentRepo.findByCarrierCompanyIdAndKindAndStatusInOrderByPoolDateAscNumberAsc(eq(CARRIER),
-                eq(ShipmentKind.ORDER), any())).thenReturn(List.of(s));
+        when(shipmentRepo.findByCarrierCompanyIdAndKindInAndStatusInOrderByPoolDateAscNumberAsc(eq(CARRIER),
+                eq(EnumSet.of(ShipmentKind.ORDER, ShipmentKind.DIRECT)), any())).thenReturn(List.of(s));
         when(units.findByShipmentIdOrderBySeq(s.getId())).thenReturn(List.of(hu));
 
-        List<OpsDtos.PoolListShipment> pool = service.poolList();
+        List<OpsDtos.PoolListShipment> pool = service.poolList(SCOPE);
 
         assertThat(pool).hasSize(1);
         OpsDtos.PoolListShipment p = pool.getFirst();
@@ -200,6 +204,7 @@ class OperationsServiceTest {
         assertThat(p.status()).isEqualTo("READY_FOR_PLANNING");
         assertThat(p.risk()).isEqualTo("MEDIUM");
         assertThat(p.units()).containsExactly(new OpsDtos.PoolHandlingUnit("359012340000000017", hu.kindLabel(), 320));
+        assertThat(p.kind()).isEqualTo("ORDER");
     }
 
     @Test
@@ -233,7 +238,7 @@ class OperationsServiceTest {
         last.setId(1200L);
         when(runRepo.findByCarrierCompanyIdOrderByIdDesc(CARRIER)).thenReturn(List.of(last));
 
-        OpsDtos.TransfersOverview o = service.transfers();
+        OpsDtos.TransfersOverview o = service.transfers(SCOPE);
 
         assertThat(o.transfers()).extracting(OpsDtos.PoolTransfer::number)
                 .containsExactly("PRZ/7", "TRF-2", "TRF-3", "TRF-4", "TRF-5");
@@ -254,7 +259,7 @@ class OperationsServiceTest {
         assertThat(o.nextRun()).isEqualTo(new OpsDtos.NextRun(1201, "15:00"));
 
         when(runRepo.findByCarrierCompanyIdOrderByIdDesc(CARRIER)).thenReturn(List.of());
-        assertThat(service.transfers().nextRun().number()).isEqualTo(1188);
+        assertThat(service.transfers(SCOPE).nextRun().number()).isEqualTo(1188);
     }
 
     ShipmentEn transfer(String number, ShipmentStatus status) {
@@ -289,7 +294,7 @@ class OperationsServiceTest {
         when(shipmentRepo.findByTripId(c1.getId())).thenReturn(List.of(new ShipmentEn(), new ShipmentEn(),
                 new ShipmentEn(), new ShipmentEn(), new ShipmentEn(), new ShipmentEn()));
 
-        OpsDtos.LogisticsReport r = service.report(YearMonth.of(2026, 11));
+        OpsDtos.LogisticsReport r = service.report(SCOPE, YearMonth.of(2026, 11));
 
         assertThat(r.month()).isEqualTo("2026-11");
         assertThat(r.to()).isEqualTo("2026-11-10");
@@ -315,7 +320,7 @@ class OperationsServiceTest {
 
     @Test
     void reportOfAnEmptyMonthHasNoKpis() {
-        OpsDtos.LogisticsReport r = service.report(YearMonth.of(2026, 5));
+        OpsDtos.LogisticsReport r = service.report(SCOPE, YearMonth.of(2026, 5));
         assertThat(r.to()).isNull();
         assertThat(r.savings()).isNull();
         assertThat(r.savingsShare()).isNull();
@@ -333,7 +338,7 @@ class OperationsServiceTest {
         run(1300, LocalDate.of(2026, 12, 3), MatrixSource.FALLBACK, "500.00", "400.00", 0, 0);
         when(tripRepo.findByRunIdOrderByRouteSlot(1300L)).thenReturn(List.of());
 
-        OpsDtos.LogisticsReport r = service.report(YearMonth.of(2026, 12));
+        OpsDtos.LogisticsReport r = service.report(SCOPE, YearMonth.of(2026, 12));
 
         assertThat(r.runs()).isEqualTo(1);
         assertThat(r.to()).isEqualTo("2026-12-03");
@@ -375,7 +380,7 @@ class OperationsServiceTest {
 
         when(tripRepo.findByCarrierCompanyIdAndStatusIn(eq(CARRIER), any())).thenReturn(List.of(gps, noGps, fresh, notStarted));
 
-        List<OpsDtos.LiveVehicle> live = service.live();
+        List<OpsDtos.LiveVehicle> live = service.live(SCOPE);
 
         OpsDtos.LiveVehicle a = live.get(0);
         assertThat(a.lat()).isEqualTo(53.5);
@@ -475,7 +480,7 @@ class OperationsServiceTest {
         shipments.get(4).setRisk(Risk.MEDIUM);
         shipments.get(4).setNotifiedAt(NOW);
 
-        List<OpsDtos.AtRiskShipment> list = service.atRisk();
+        List<OpsDtos.AtRiskShipment> list = service.atRisk(SCOPE);
 
         assertThat(list).extracting(OpsDtos.AtRiskShipment::number).containsExactly("S3", "S2", "S4", "S5");
         OpsDtos.AtRiskShipment s3 = list.getFirst();
@@ -500,14 +505,14 @@ class OperationsServiceTest {
         Instant from = s3.getWindowFrom();
         Instant to = s3.getWindowTo();
 
-        OpsDtos.AtRiskActionResult notified = service.atRiskAction(s3.getId().toString(),
+        OpsDtos.AtRiskActionResult notified = service.atRiskAction(SCOPE, s3.getId().toString(),
                 new OpsDtos.AtRiskActionInput(null, "NOTIFY", "Opóźnienie"));
         assertThat(notified.action()).isEqualTo("NOTIFY");
         assertThat(notified.shipment().slackMin()).isZero();
         assertThat(s3.getNotifiedAt()).isEqualTo(NOW);
         assertThat(s3.getRisk()).isEqualTo(Risk.HIGH);
 
-        service.atRiskAction(s3.getId().toString(), new OpsDtos.AtRiskActionInput(null, "SHIFT_WINDOW", null));
+        service.atRiskAction(SCOPE, s3.getId().toString(), new OpsDtos.AtRiskActionInput(null, "SHIFT_WINDOW", null));
         assertThat(s3.getWindowFrom()).isEqualTo(from.plus(Duration.ofMinutes(60)));
         assertThat(s3.getWindowTo()).isEqualTo(to.plus(Duration.ofMinutes(60)));
         assertThat(s3.getRisk()).isEqualTo(Risk.MEDIUM);
@@ -528,7 +533,7 @@ class OperationsServiceTest {
         Instant from = s4.getWindowFrom();
         s4.setPickupEta(NOW);
 
-        service.atRiskAction(s4.getId().toString(), new OpsDtos.AtRiskActionInput(null, "REPLAN", null));
+        service.atRiskAction(SCOPE, s4.getId().toString(), new OpsDtos.AtRiskActionInput(null, "REPLAN", null));
 
         verify(editing).detachShipment(tripId, s4.getId());
         assertThat(s4.getTripId()).isNull();
@@ -540,7 +545,7 @@ class OperationsServiceTest {
         assertThat(s4.getRisk()).isEqualTo(Risk.LOW);
 
         ShipmentEn s2 = shipments.get(1);
-        service.atRiskAction(s2.getId().toString(), new OpsDtos.AtRiskActionInput(null, "REPLAN", null));
+        service.atRiskAction(SCOPE, s2.getId().toString(), new OpsDtos.AtRiskActionInput(null, "REPLAN", null));
         assertThat(s2.getStatus()).as("not planned yet: stays").isEqualTo(ShipmentStatus.AWAITING_READINESS);
         verify(editing, times(1)).detachShipment(any(), any());
     }
@@ -549,14 +554,14 @@ class OperationsServiceTest {
     void invalidActionsAreRejected() {
         riskWorld();
         ShipmentEn s3 = shipments.get(2);
-        assertThatThrownBy(() -> service.atRiskAction(s3.getId().toString(), new OpsDtos.AtRiskActionInput(null, "REPLAN", null)))
+        assertThatThrownBy(() -> service.atRiskAction(SCOPE, s3.getId().toString(), new OpsDtos.AtRiskActionInput(null, "REPLAN", null)))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("SHIPMENT_ALREADY_PICKED_UP"));
-        assertThatThrownBy(() -> service.atRiskAction(s3.getId().toString(), new OpsDtos.AtRiskActionInput(null, "PRAY", null)))
+        assertThatThrownBy(() -> service.atRiskAction(SCOPE, s3.getId().toString(), new OpsDtos.AtRiskActionInput(null, "PRAY", null)))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("AT_RISK_ACTION_UNKNOWN"));
-        assertThatThrownBy(() -> service.atRiskAction("nope", new OpsDtos.AtRiskActionInput(null, "NOTIFY", null)))
+        assertThatThrownBy(() -> service.atRiskAction(SCOPE, "nope", new OpsDtos.AtRiskActionInput(null, "NOTIFY", null)))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
         s3.setCarrierCompanyId(UUID.randomUUID());
-        assertThatThrownBy(() -> service.atRiskAction(s3.getId().toString(), new OpsDtos.AtRiskActionInput(null, "NOTIFY", null)))
+        assertThatThrownBy(() -> service.atRiskAction(SCOPE, s3.getId().toString(), new OpsDtos.AtRiskActionInput(null, "NOTIFY", null)))
                 .satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
         verify(events, never()).shipmentEvent(any(), any(), any());
     }
@@ -568,6 +573,6 @@ class OperationsServiceTest {
         when(tariff.margin()).thenReturn(new BigDecimal("0.10"));
         when(tariff.dShare()).thenReturn(new BigDecimal("0.5"));
         when(tariff.forecastFill(CARRIER)).thenReturn(new BigDecimal("0.25"));
-        assertThat(service.settings()).isEqualTo(new OpsDtos.PlanningSettings("15:00", "14:00", 0.10, 0.5, 0.25, 60));
+        assertThat(service.settings(SCOPE)).isEqualTo(new OpsDtos.PlanningSettings("15:00", "14:00", 0.10, 0.5, 0.25, 60));
     }
 }

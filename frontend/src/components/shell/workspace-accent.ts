@@ -37,6 +37,15 @@ export const WORKSPACE_ACCENT: Record<WorkspaceId, WorkspaceAccent> = {
     ral: '6024',
     swatch: 'var(--ws-logistics)',
   },
+  // Same enamel as the platform logistics: one product, another carrier (WS-6).
+  transport: {
+    bg: 'bg-ws-logistics',
+    text: 'text-ws-logistics',
+    bar: 'before:bg-ws-logistics',
+    fg: 'text-primary-foreground',
+    ral: '6024',
+    swatch: 'var(--ws-logistics)',
+  },
   driver: { bg: 'bg-ws-driver', text: 'text-ws-driver', bar: 'before:bg-ws-driver', fg: 'text-primary-foreground', ral: '2009', swatch: 'var(--ws-driver)' },
   platform: {
     bg: 'bg-ws-platform',
@@ -55,4 +64,4 @@ export const WORKSPACE_RAL: Record<WorkspaceId, string> = Object.fromEntries(
 ) as Record<WorkspaceId, string>;
 
 /** Chain order of the workspaces (fan decks, pickers). */
-export const WORKSPACE_ORDER: WorkspaceId[] = ['buyer', 'supplier', 'warehouse', 'logistics', 'driver', 'platform', 'company'];
+export const WORKSPACE_ORDER: WorkspaceId[] = ['buyer', 'supplier', 'warehouse', 'logistics', 'transport', 'driver', 'platform', 'company'];

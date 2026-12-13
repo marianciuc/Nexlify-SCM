@@ -31,6 +31,7 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { formatDelta } from '@/lib/format';
 import { DetailPage } from '@/patterns';
 
+import { useIsPartnerWorkspace, useLogisticsPath } from '../shared/base';
 import { CrewHos } from '../shared/CrewHos';
 import { useLogisticsFormat } from '../shared/format';
 
@@ -43,6 +44,8 @@ const inWindow = (s: TripStop) => s.actual !== null && s.actual <= s.windowTo;
 /** SCR-406 Kurs — szczegóły (/logistics/routes/$routeId): stops with actual time, PoD per delivery, map (82). */
 export function TripDetailScreen({ tripId }: { tripId: string }) {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
+  const partner = useIsPartnerWorkspace();
   const fmt = useLogisticsFormat();
   const navigate = useNavigate();
   const query = useKursQuery(tripId);
@@ -116,7 +119,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
     [t, fmt]
   );
 
-  const backLink = <BackLink to='/logistics/routes'>{t('logistics.kurs.back')}</BackLink>;
+  const backLink = <BackLink to={lp('/routes')}>{partner ? t('transport.nav.routes') : t('logistics.kurs.back')}</BackLink>;
 
   if (query.isLoading || query.isError || !trip) {
     return (
@@ -131,7 +134,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
                   type: 'notFound',
                   title: t('logistics.kurs.notFoundTitle'),
                   description: t('logistics.kurs.notFoundBody', { id: tripId }),
-                  onBack: () => void navigate({ to: '/logistics/routes' }),
+                  onBack: () => void navigate({ to: lp('/routes') }),
                 }
         }
       >
@@ -176,11 +179,12 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
             trip.plate,
             `${trip.vehicleDescription} (${t(`logistics.common.vehicleType.${trip.vehicleType}`)})`,
             trip.driver ?? t('logistics.kursy.noDriver'),
+            ...(trip.driverInactive ? [t('transport.trips.driverInactive')] : []),
           ].join(' · '),
           actions: (
             <>
               <Link
-                to='/logistics/documents'
+                to={lp('/documents')}
                 search={{ trip: trip.id }}
                 className={buttonVariants({ variant: 'outline' })}
               >

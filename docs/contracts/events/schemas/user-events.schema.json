@@ -606,6 +606,22 @@
         },
         "active": {
           "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "INVITED",
+            "ACTIVE",
+            "DEACTIVATED"
+          ]
+        },
+        "changedByEmail": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
         }
       },
       "required": [
@@ -644,6 +660,22 @@
         },
         "active": {
           "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "INVITED",
+            "ACTIVE",
+            "DEACTIVATED"
+          ]
+        },
+        "changedByEmail": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
         }
       },
       "required": [

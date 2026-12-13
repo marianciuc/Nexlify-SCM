@@ -67,7 +67,7 @@ public class OrderViewMapper {
                 money(o.getDeliveryPriceNet()), money(o.getVatAmount()), money(o.getTotalGross()),
                 money(o.getPaidGross()), o.getPaymentDueAt(), p.invoices, history(o), p.shipment, p.dispute,
                 cancelReason(o), o.getStatus() == OrderStatus.PAYMENT_FAILED ? o.getPaymentFailure() : null,
-                importFlags(o));
+                importFlags(o), Views.Delivery.of(o.getDeliveryMode(), o.getSellerName()));
     }
 
     private static List<String> importFlags(OrderEn o) {
@@ -112,7 +112,8 @@ public class OrderViewMapper {
                         o.getBuyerNip(), o.getBuyerAddress()),
                 stage, riskOrCancelled ? null : readyBy(o),
                 riskOrCancelled || "new".equals(stage) ? null : trip.map(OrderShipmentEn::getTripNumber).orElse(null),
-                null, commissionPct(o), null, claim, response, sellerCancel);
+                null, commissionPct(o), null, claim, response, sellerCancel,
+                Views.Delivery.of(o.getDeliveryMode(), o.getSellerName()));
     }
 
     /** Seller stage (frontend sales-fixtures stageOf): derived from status and warehouse progress. */

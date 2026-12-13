@@ -63,6 +63,12 @@
       "title": "Company",
       "shortTitle": "Company",
       "subtitle": "Profile, verification, users and integrations"
+    },
+    "transport": {
+      "title": "Transport",
+      "shortTitle": "Transport",
+      "subtitle": "Own fleet, drivers, depots and trips",
+      "role": "Transport manager"
     }
   },
   "components": {
@@ -184,7 +190,9 @@
         "HUB": "Hub operator",
         "DRV": "Driver",
         "FIN": "Platform finance",
-        "MOD": "Moderator"
+        "MOD": "Moderator",
+        "FLM": "Transport manager",
+        "FDR": "Driver"
       },
       "long": {
         "OWN": "Company administrator",
@@ -201,7 +209,9 @@
         "HUB": "Hub operator",
         "DRV": "Driver",
         "FIN": "Finance officer",
-        "MOD": "Platform moderator"
+        "MOD": "Platform moderator",
+        "FLM": "Transport manager",
+        "FDR": "Driver"
       }
     },
     "companyBanner": {
@@ -380,7 +390,8 @@
       "logistics": "Route planning, trips, fleet, docks",
       "driver": "Today's trip, pickups and deliveries",
       "platform": "Company verification, catalog, risk, settlements",
-      "company": "Profile, users, roles, integrations"
+      "company": "Profile, users, roles, integrations",
+      "transport": "Fleet, drivers, depots, planning and own trips"
     },
     "workspacePicker": {
       "title": "Choose a workspace",

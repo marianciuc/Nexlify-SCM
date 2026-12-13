@@ -63,6 +63,12 @@
       "title": "Firma",
       "shortTitle": "Firma",
       "subtitle": "Profil, weryfikacja, pracownicy i integracje"
+    },
+    "transport": {
+      "title": "Transport",
+      "shortTitle": "Transport",
+      "subtitle": "Flota, kierowcy, bazy i kursy własnego transportu",
+      "role": "Kierownik transportu"
     }
   },
   "components": {
@@ -188,7 +194,9 @@
         "HUB": "Operator hubu",
         "DRV": "Kierowca",
         "FIN": "Finanse platformy",
-        "MOD": "Moderator"
+        "MOD": "Moderator",
+        "FLM": "Kierownik transportu",
+        "FDR": "Kierowca"
       },
       "long": {
         "OWN": "Administrator firmy",
@@ -205,7 +213,9 @@
         "HUB": "Operator hubu",
         "DRV": "Kierowca",
         "FIN": "Finanse platformy",
-        "MOD": "Moderator platformy"
+        "MOD": "Moderator platformy",
+        "FLM": "Kierownik transportu",
+        "FDR": "Kierowca"
       }
     },
     "companyBanner": {
@@ -388,7 +398,8 @@
       "logistics": "Planowanie tras, kursy, flota, rampy",
       "driver": "Kurs dnia, odbiory i doręczenia",
       "platform": "Weryfikacja firm, katalog, ryzyko, rozliczenia",
-      "company": "Profil, użytkownicy, role, integracje"
+      "company": "Profil, użytkownicy, role, integracje",
+      "transport": "Flota, kierowcy, bazy, planowanie i kursy własne"
     },
     "workspacePicker": {
       "title": "Wybierz przestrzeń roboczą",

@@ -29,9 +29,18 @@ public class FactsDao {
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final UUID platformCompanyId;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public FactsDao(NamedParameterJdbcTemplate jdbc,
+                    @org.springframework.beans.factory.annotation.Value("${nexlify.analytics.platform-company-id:00000000-0000-0000-0000-000000000001}")
+                    UUID platformCompanyId) {
+        this.jdbc = jdbc;
+        this.platformCompanyId = platformCompanyId;
+    }
 
     public FactsDao(NamedParameterJdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+        this(jdbc, UUID.fromString("00000000-0000-0000-0000-000000000001"));
     }
 
     public List<OrderRow> ordersByBuyer(UUID buyer, Instant from, Instant to) {
@@ -97,13 +106,18 @@ public class FactsDao {
                          BigDecimal fillWeight) {
     }
 
-    /** Planning runs with GRAPHHOPPER matrices only: FALLBACK runs are excluded from savings KPIs (T-AN-02). */
+    /**
+     * Planning runs of the platform carrier with GRAPHHOPPER matrices only: FALLBACK runs are excluded from savings
+     * KPIs (T-AN-02), partner fleets' runs from platform logistics KPIs (WS-6 §5.10).
+     */
     public List<RunRow> planningRuns(LocalDate from, LocalDate toExclusive) {
         return jdbc.query("""
                 SELECT * FROM planning_run_facts
                 WHERE delivery_date >= :from AND delivery_date < :to
                   AND COALESCE(matrix_source, 'GRAPHHOPPER') <> 'FALLBACK'
-                """, new MapSqlParameterSource("from", from).addValue("to", toExclusive), (rs, i) -> new RunRow(
+                  AND carrier_company_id = :platform
+                """, new MapSqlParameterSource("from", from).addValue("to", toExclusive)
+                .addValue("platform", platformCompanyId), (rs, i) -> new RunRow(
                 rs.getObject("delivery_date", LocalDate.class), rs.getBigDecimal("solo_cost_total"),
                 rs.getBigDecimal("plan_cost_total"), rs.getBigDecimal("km_total"), rs.getBigDecimal("km_solo"),
                 rs.getBigDecimal("co2_kg_total"), rs.getBigDecimal("co2_kg_solo"), rs.getBigDecimal("avg_fill_floor"),

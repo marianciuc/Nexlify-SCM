@@ -39,6 +39,7 @@ import {
 } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
+import { useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
 
 const col = createColumnHelper<PoolTransfer>();
@@ -50,6 +51,7 @@ const col = createColumnHelper<PoolTransfer>();
  */
 export function TransfersScreen() {
   const { t, i18n } = useTranslation();
+  const lp = useLogisticsPath();
   const fmt = useLogisticsFormat();
   const query = usePoolTransfersQuery();
   const [expanded, setExpanded] = React.useState<Set<string>>(() => new Set());
@@ -163,7 +165,7 @@ export function TransfersScreen() {
     <div className='flex min-w-0 flex-col gap-4'>
       <ListPage
         header={{
-          eyebrow: <BackLink to='/logistics/planner'>{t('logistics.transfers.back')}</BackLink>,
+          eyebrow: <BackLink to={lp('/planner')}>{t('logistics.transfers.back')}</BackLink>,
           title: t('logistics.transfers.title'),
           subtitle: data
             ? t('logistics.transfers.subtitle', { number: data.nextRun.number, time: data.nextRun.time })

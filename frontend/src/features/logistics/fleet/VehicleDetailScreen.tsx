@@ -17,9 +17,11 @@ import { BackLink } from '@/components/navigation/BackLink';
 import { useCrumbLabel } from '@/components/navigation/crumb-label';
 import { useUrlDialog } from '@/components/overlays';
 import { Button } from '@/components/ui/button';
+import { HistoryPanel } from '@/features/transport/history/HistoryPanel';
 import { formatMoney, formatNumber, formatQuantity, intlLocale } from '@/lib/format';
 import { DetailPage } from '@/patterns';
 
+import { useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
 import { VehicleStatusChip } from '../shared/OpsStatusChip';
 
@@ -30,6 +32,7 @@ const col = createColumnHelper<VehicleTripRow>();
 /** SCR-409 Pojazd — szczegóły (/logistics/fleet/$vehicleId): type parameters, trips, mileage, CO₂ (82). */
 export function VehicleDetailScreen({ vehicleId }: { vehicleId: string }) {
   const { t, i18n } = useTranslation();
+  const lp = useLogisticsPath();
   const fmt = useLogisticsFormat();
   const navigate = useNavigate();
   const query = useVehicleQuery(vehicleId);
@@ -72,7 +75,7 @@ export function VehicleDetailScreen({ vehicleId }: { vehicleId: string }) {
     [t, fmt]
   );
 
-  const back = <BackLink to='/logistics/fleet'>{t('logistics.vehicle.back')}</BackLink>;
+  const back = <BackLink to={lp('/fleet')}>{t('logistics.vehicle.back')}</BackLink>;
 
   if (!v) {
     const notFound = query.error instanceof ApiError && query.error.status === 404;
@@ -87,7 +90,7 @@ export function VehicleDetailScreen({ vehicleId }: { vehicleId: string }) {
                   type: 'notFound',
                   title: t('logistics.vehicle.notFoundTitle'),
                   description: t('logistics.vehicle.notFoundBody', { id: vehicleId }),
-                  onBack: () => void navigate({ to: '/logistics/fleet' }),
+                  onBack: () => void navigate({ to: lp('/fleet') }),
                 }
               : { type: 'error', onRetry: () => void query.refetch() }
         }
@@ -183,10 +186,13 @@ export function VehicleDetailScreen({ vehicleId }: { vehicleId: string }) {
             columns={columns}
             data={v.recentTrips}
             getRowId={r => r.id}
-            onRowClick={r => void navigate({ to: '/logistics/routes/$routeId', params: { routeId: r.id } })}
+            onRowClick={r => void navigate({ to: lp('/routes/$routeId'), params: { routeId: r.id } })}
             empty={<EmptyState size='inline' icon={Inbox} title={t('logistics.vehicle.recentEmpty')} />}
           />
         </Section>
+        <div className='mt-5'>
+          <HistoryPanel entityType='VEHICLE' entityId={v.id} />
+        </div>
       </DetailPage>
       <VehicleDialog
         open={dialog.open}
@@ -194,7 +200,7 @@ export function VehicleDetailScreen({ vehicleId }: { vehicleId: string }) {
         vehicle={v}
         onSaved={saved => {
           if (saved.id !== v.id)
-            void navigate({ to: '/logistics/fleet/$vehicleId', params: { vehicleId: saved.id }, replace: true });
+            void navigate({ to: lp('/fleet/$vehicleId'), params: { vehicleId: saved.id }, replace: true });
         }}
       />
     </>

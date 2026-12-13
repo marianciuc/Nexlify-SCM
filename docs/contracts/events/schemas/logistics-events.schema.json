@@ -18,6 +18,7 @@
             "ShipmentDeliveryFailed",
             "ShipmentDelivered",
             "ShipmentCancelled",
+            "ShipmentUnplanned",
             "DeliveryRiskChanged",
             "PlanningRunCompleted",
             "TripCompleted",
@@ -222,6 +223,33 @@
           },
           "payload": {
             "$ref": "#/$defs/ShipmentCancelled"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ShipmentUnplanned"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eventVersion": {
+            "const": 1
+          },
+          "aggregateType": {
+            "enum": [
+              "Shipment"
+            ]
+          },
+          "payload": {
+            "$ref": "#/$defs/ShipmentUnplanned"
           }
         }
       }
@@ -473,6 +501,17 @@
               "load"
             ]
           }
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
         }
       },
       "required": [
@@ -511,7 +550,8 @@
           "type": "string",
           "enum": [
             "ORDER",
-            "TRANSFER"
+            "TRANSFER",
+            "DIRECT"
           ]
         },
         "transferId": {
@@ -598,6 +638,35 @@
               "type": "null"
             }
           ]
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
+        },
+        "salesOrderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "kind = DIRECT only (WS-6)"
+        },
+        "salesOrderNumber": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "kind = DIRECT only (WS-6)"
         }
       },
       "required": [
@@ -640,7 +709,8 @@
           "type": "string",
           "enum": [
             "ORDER",
-            "TRANSFER"
+            "TRANSFER",
+            "DIRECT"
           ]
         },
         "transferId": {
@@ -705,6 +775,35 @@
           "items": {
             "type": "string"
           }
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
+        },
+        "salesOrderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "kind = DIRECT only (WS-6)"
+        },
+        "salesOrderNumber": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "kind = DIRECT only (WS-6)"
         }
       },
       "required": [
@@ -749,7 +848,8 @@
           "type": "string",
           "enum": [
             "ORDER",
-            "TRANSFER"
+            "TRANSFER",
+            "DIRECT"
           ]
         },
         "transferId": {
@@ -805,6 +905,35 @@
         },
         "photos": {
           "type": "integer"
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
+        },
+        "salesOrderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "kind = DIRECT only (WS-6)"
+        },
+        "salesOrderNumber": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "kind = DIRECT only (WS-6)"
         }
       },
       "required": [
@@ -848,7 +977,8 @@
           "type": "string",
           "enum": [
             "ORDER",
-            "TRANSFER"
+            "TRANSFER",
+            "DIRECT"
           ]
         },
         "transferId": {
@@ -905,6 +1035,35 @@
         },
         "willRetry": {
           "type": "boolean"
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
+        },
+        "salesOrderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "kind = DIRECT only (WS-6)"
+        },
+        "salesOrderNumber": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "kind = DIRECT only (WS-6)"
         }
       },
       "required": [
@@ -949,7 +1108,8 @@
           "type": "string",
           "enum": [
             "ORDER",
-            "TRANSFER"
+            "TRANSFER",
+            "DIRECT"
           ]
         },
         "transferId": {
@@ -1027,6 +1187,35 @@
         },
         "withinWindow": {
           "type": "boolean"
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
+        },
+        "salesOrderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "kind = DIRECT only (WS-6)"
+        },
+        "salesOrderNumber": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "kind = DIRECT only (WS-6)"
         }
       },
       "required": [
@@ -1071,7 +1260,8 @@
           "type": "string",
           "enum": [
             "ORDER",
-            "TRANSFER"
+            "TRANSFER",
+            "DIRECT"
           ]
         },
         "transferId": {
@@ -1134,6 +1324,35 @@
             "string",
             "null"
           ]
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
+        },
+        "salesOrderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "kind = DIRECT only (WS-6)"
+        },
+        "salesOrderNumber": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "kind = DIRECT only (WS-6)"
         }
       },
       "required": [
@@ -1144,6 +1363,134 @@
         "reason"
       ],
       "description": "Producer: ShipmentService.cancelShipments"
+    },
+    "ShipmentUnplanned": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "orderNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shipmentId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "shipmentNumber": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ORDER",
+            "TRANSFER",
+            "DIRECT"
+          ]
+        },
+        "transferId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "warehouseId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buyerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sellerCompanyId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previousStatus": {
+          "type": "string",
+          "enum": [
+            "PLANNED"
+          ]
+        },
+        "removedFromTripId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "TRIP_CANCELLED"
+          ]
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
+        },
+        "salesOrderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "kind = DIRECT only (WS-6)"
+        },
+        "salesOrderNumber": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "kind = DIRECT only (WS-6)"
+        }
+      },
+      "required": [
+        "shipmentId",
+        "shipmentNumber",
+        "kind",
+        "previousStatus",
+        "reason",
+        "removedFromTripId"
+      ],
+      "description": "DirectShipments.returnedToPool (PlanningRunService trip cancel; kind DIRECT only): the shipment is back in READY_FOR_PLANNING"
     },
     "DeliveryRiskChanged": {
       "type": "object",
@@ -1174,7 +1521,8 @@
           "type": "string",
           "enum": [
             "ORDER",
-            "TRANSFER"
+            "TRANSFER",
+            "DIRECT"
           ]
         },
         "transferId": {
@@ -1282,6 +1630,35 @@
         },
         "poolDate": {
           "$ref": "common.schema.json#/$defs/date"
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
+        },
+        "salesOrderId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "kind = DIRECT only (WS-6)"
+        },
+        "salesOrderNumber": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "kind = DIRECT only (WS-6)"
         }
       },
       "required": [
@@ -1444,6 +1821,17 @@
               "plannedKm"
             ]
           }
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
         }
       },
       "required": [
@@ -1516,6 +1904,17 @@
         },
         "stopsFailed": {
           "type": "integer"
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
         }
       },
       "required": [
@@ -1589,6 +1988,17 @@
           "items": {
             "$ref": "common.schema.json#/$defs/uuid"
           }
+        },
+        "carrierCompanyId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "carrierKind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM",
+            "PARTNER"
+          ],
+          "description": "PLATFORM when carrierCompanyId is the platform carrier, else PARTNER; absent in events before WS-6 = platform"
         }
       },
       "required": [
@@ -1959,6 +2369,32 @@
         "previousStatus": "AWAITING_READINESS",
         "removedFromTripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
         "reason": "reason"
+      }
+    },
+    {
+      "eventId": "0b6a4f0e-6f2c-4d0e-9a51-3f5d1e2c7a10",
+      "eventType": "ShipmentUnplanned",
+      "eventVersion": 1,
+      "occurredAt": "2026-11-26T09:30:00Z",
+      "producer": "logistic",
+      "aggregateType": "Shipment",
+      "aggregateId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "correlationId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "causationId": null,
+      "tenantId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+      "payload": {
+        "orderId": null,
+        "orderNumber": null,
+        "shipmentId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "shipmentNumber": "shipmentNumber",
+        "kind": "DIRECT",
+        "warehouseId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "buyerCompanyId": null,
+        "sellerCompanyId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "previousStatus": "PLANNED",
+        "removedFromTripId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162",
+        "reason": "TRIP_CANCELLED",
+        "salesOrderId": "3f2b8c1e-0a4d-4c6e-9b7a-1d2e3f405162"
       }
     },
     {

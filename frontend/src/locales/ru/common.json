@@ -1,6 +1,12 @@
 {
   "common": {
-    "success": "Успешно"
+    "success": "Успешно",
+    "deliveryCarrier": {
+      "label": "Перевозчик",
+      "platform": "Транспорт Nexlify",
+      "seller": "Транспорт продавца ({{name}})",
+      "sellerAnonymous": "Транспорт продавца"
+    }
   },
   "status": {
     "order": {
@@ -167,12 +173,14 @@
       "AVAILABLE": "Available",
       "ON_ROUTE": "On route",
       "SERVICE": "Service",
-      "serviceUntil": "Service until {{date}}"
+      "serviceUntil": "Service until {{date}}",
+      "RETIRED": "Retired"
     },
     "fleetDriver": {
       "ACTIVE": "Active",
       "ON_ROUTE": "On route",
-      "INVITED": "Invited"
+      "INVITED": "Invited",
+      "INACTIVE": "Inactive"
     },
     "transportDocument": {
       "ISSUED": "Issued",
@@ -566,7 +574,9 @@
       },
       "change": "Сменить план",
       "askAdmin": "Попросите администратора компании сменить план",
-      "close": "Закрыть"
+      "close": "Закрыть",
+      "moduleTitle": "This module is not switched on",
+      "enableModule": "Switch on the {{module}} module"
     }
   }
 }

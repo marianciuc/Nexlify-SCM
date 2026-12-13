@@ -15,6 +15,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierGuard;
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.Json;
 import com.marianciuc.nexifly.logistic.common.LogisticsErrors;
 import com.marianciuc.nexifly.logistic.common.TimeSupport;
@@ -96,34 +98,32 @@ public class OperationsService {
         this.includeFallbackRuns = includeFallbackRuns;
     }
 
-    private UUID carrier() {
-        return props.carrierCompanyId();
-    }
-
     // ------------------------------------------------------------------------------------------- pool (SCR-404)
 
     @Transactional(readOnly = true)
-    public List<OpsDtos.PoolListShipment> poolList() {
-        return shipments.findByCarrierCompanyIdAndKindAndStatusInOrderByPoolDateAscNumberAsc(carrier(),
-                        ShipmentKind.ORDER, POOL).stream()
+    public List<OpsDtos.PoolListShipment> poolList(CarrierScope scope) {
+        return shipments.findByCarrierCompanyIdAndKindInAndStatusInOrderByPoolDateAscNumberAsc(scope.carrierId(),
+                        EnumSet.of(ShipmentKind.ORDER, ShipmentKind.DIRECT), POOL).stream()
                 .map(s -> new OpsDtos.PoolListShipment(s.getId().toString(), s.getNumber(), s.getSenderName(),
                         s.getReceiverName(), s.getPoolDate().toString(), s.getWindowFrom().toString(),
                         s.getWindowTo().toString(), s.getHuCount(), s.getWeightKg(), s.getStatus().name(),
                         s.getRisk().name(),
                         units.findByShipmentIdOrderBySeq(s.getId()).stream()
                                 .map(h -> new OpsDtos.PoolHandlingUnit(h.getSscc(), h.kindLabel(), h.getWeightKg()))
-                                .toList()))
+                                .toList(),
+                        s.getOrderNumber() != null ? s.getOrderNumber() : s.getSalesOrderNumber(),
+                        s.getKind().name()))
                 .toList();
     }
 
     // ------------------------------------------------------------------------------------------- transfers (SCR-414)
 
     @Transactional(readOnly = true)
-    public OpsDtos.TransfersOverview transfers() {
+    public OpsDtos.TransfersOverview transfers(CarrierScope scope) {
         YearMonth month = YearMonth.from(TimeSupport.today(clock));
         List<OpsDtos.PoolTransfer> list = new ArrayList<>();
         double revenue = 0;
-        for (ShipmentEn s : shipments.findByCarrierCompanyIdAndKindOrderByPoolDateDescNumberAsc(carrier(), ShipmentKind.TRANSFER)) {
+        for (ShipmentEn s : shipments.findByCarrierCompanyIdAndKindOrderByPoolDateDescNumberAsc(scope.carrierId(), ShipmentKind.TRANSFER)) {
             if (s.getStatus() == ShipmentStatus.CANCELLED) {
                 continue;
             }
@@ -144,7 +144,7 @@ public class OperationsService {
             }
             BigDecimal price = "NOT_INSERTABLE".equals(status) ? null
                     : s.getTransferPrice() != null ? s.getTransferPrice()
-                    : s.getSoloCost() == null ? null : tariff.price(carrier(), s.getSoloCost());
+                    : s.getSoloCost() == null ? null : tariff.price(scope.carrierId(), s.getSoloCost());
             if (trip != null && price != null && YearMonth.from(trip.getTripDate()).equals(month)) {
                 revenue += price.doubleValue();
             }
@@ -154,7 +154,7 @@ public class OperationsService {
                     trip == null ? null : trip.getNumber(), from, to, price == null ? null : price.doubleValue(),
                     trip == null ? null : s.getUpdatedAt().toString()));
         }
-        long next = runs.findByCarrierCompanyIdOrderByIdDesc(carrier()).stream().findFirst().map(PlanningRunEn::getId)
+        long next = runs.findByCarrierCompanyIdOrderByIdDesc(scope.carrierId()).stream().findFirst().map(PlanningRunEn::getId)
                 .map(id -> id + 1).orElse(1188L);
         return new OpsDtos.TransfersOverview(list, Math.round(revenue * 100) / 100.0,
                 new OpsDtos.NextRun((int) next, props.planning().runTime()));
@@ -163,9 +163,9 @@ public class OperationsService {
     // ------------------------------------------------------------------------------------------- reports (SCR-401)
 
     @Transactional(readOnly = true)
-    public OpsDtos.LogisticsReport report(YearMonth month) {
-        List<PlanningRunEn> monthRuns = approvedRuns(month);
-        List<TripEn> completed = completedTrips(month);
+    public OpsDtos.LogisticsReport report(CarrierScope scope, YearMonth month) {
+        List<PlanningRunEn> monthRuns = approvedRuns(scope, month);
+        List<TripEn> completed = completedTrips(scope, month);
         Map<String, VehicleTypeEn> typeByCode = new LinkedHashMap<>();
         types.findAll().forEach(t -> typeByCode.put(t.getCode(), t));
 
@@ -173,11 +173,12 @@ public class OperationsService {
         BigDecimal plan = monthRuns.stream().map(PlanningRunEn::getPlanCost).reduce(BigDecimal.ZERO, BigDecimal::add);
         double naiveKm = monthRuns.stream().mapToDouble(PlanningRunEn::getNaiveKm).sum();
         double planKm = monthRuns.stream().mapToDouble(PlanningRunEn::getPlanKm).sum();
-        boolean data = !monthRuns.isEmpty() && solo.signum() > 0;
+        // Savings against the platform tariff (solo cost) are the platform's business: a partner sees its own costs only.
+        boolean data = scope.isPlatform() && !monthRuns.isEmpty() && solo.signum() > 0;
         Double fill = fill(completed, typeByCode, false);
-        Double prevFill = fill(completedTrips(month.minusMonths(1)), typeByCode, false);
-        Double otif = otif(month);
-        Double prevOtif = otif(month.minusMonths(1));
+        Double prevFill = fill(completedTrips(scope, month.minusMonths(1)), typeByCode, false);
+        Double otif = otif(scope, month);
+        Double prevOtif = otif(scope, month.minusMonths(1));
         String to = completed.stream().map(TripEn::getTripDate).max(LocalDate::compareTo)
                 .or(() -> monthRuns.stream().map(PlanningRunEn::getDeliveryDate).max(LocalDate::compareTo))
                 .map(LocalDate::toString).orElse(null);
@@ -186,12 +187,13 @@ public class OperationsService {
         List<OpsDtos.EmptyPoint> emptySeries = new ArrayList<>();
         for (int i = 5; i >= 0; i--) {
             YearMonth m = month.minusMonths(i);
-            List<PlanningRunEn> r = approvedRuns(m);
+            List<PlanningRunEn> r = approvedRuns(scope, m);
             costSeries.add(new OpsDtos.CostPoint(m.toString(),
                     r.stream().map(PlanningRunEn::getPlanCost).reduce(BigDecimal.ZERO, BigDecimal::add).doubleValue(),
-                    r.stream().map(PlanningRunEn::getSoloCost).reduce(BigDecimal.ZERO, BigDecimal::add).doubleValue()));
-            emptySeries.add(new OpsDtos.EmptyPoint(m.toString(), emptyShare(completedTrips(m)),
-                    emptyShare(completedTrips(m.minusYears(1)))));
+                    !scope.isPlatform() ? 0
+                            : r.stream().map(PlanningRunEn::getSoloCost).reduce(BigDecimal.ZERO, BigDecimal::add).doubleValue()));
+            emptySeries.add(new OpsDtos.EmptyPoint(m.toString(), emptyShare(completedTrips(scope, m)),
+                    emptyShare(completedTrips(scope, m.minusYears(1)))));
         }
         List<OpsDtos.ReportRun> runsList = monthRuns.stream()
                 .sorted(Comparator.comparing(PlanningRunEn::getDeliveryDate).reversed())
@@ -201,7 +203,7 @@ public class OperationsService {
                     long n = rt.stream().mapToLong(t -> shipments.findByTripId(t.getId()).size()).sum();
                     return new OpsDtos.ReportRun(String.valueOf(r.getId()), r.getId().intValue(),
                             r.getDeliveryDate().toString(), rt.size(), (int) Math.max(n, r.getShipmentsCount()),
-                            r.getPlanCost().doubleValue(), TariffCalculator.savings(r.getSoloCost(), r.getPlanCost()).doubleValue());
+                            r.getPlanCost().doubleValue(), !scope.isPlatform() ? 0 : TariffCalculator.savings(r.getSoloCost(), r.getPlanCost()).doubleValue());
                 }).toList();
         return new OpsDtos.LogisticsReport(month.toString(), to,
                 data ? TariffCalculator.savings(solo, plan).doubleValue() : null,
@@ -216,15 +218,15 @@ public class OperationsService {
     }
 
     /** ADR-013: savings of FALLBACK-matrix runs do not count in KPIs (unless enabled for the local stand). */
-    private List<PlanningRunEn> approvedRuns(YearMonth m) {
-        return runs.findByCarrierCompanyIdAndStatusAndDeliveryDateBetweenOrderByDeliveryDate(carrier(),
+    private List<PlanningRunEn> approvedRuns(CarrierScope scope, YearMonth m) {
+        return runs.findByCarrierCompanyIdAndStatusAndDeliveryDateBetweenOrderByDeliveryDate(scope.carrierId(),
                         RunStatus.APPROVED, m.atDay(1), m.atEndOfMonth()).stream()
                 .filter(r -> includeFallbackRuns || r.getMatrixSource() == MatrixSource.GRAPHHOPPER)
                 .toList();
     }
 
-    private List<TripEn> completedTrips(YearMonth m) {
-        return trips.findByCarrierCompanyIdAndStatusAndTripDateBetween(carrier(), TripStatus.COMPLETED, m.atDay(1),
+    private List<TripEn> completedTrips(CarrierScope scope, YearMonth m) {
+        return trips.findByCarrierCompanyIdAndStatusAndTripDateBetween(scope.carrierId(), TripStatus.COMPLETED, m.atDay(1),
                 m.atEndOfMonth());
     }
 
@@ -249,8 +251,8 @@ public class OperationsService {
     }
 
     /** On time in full: delivered inside the window without shortages, share of delivered shipments. */
-    private Double otif(YearMonth m) {
-        List<TripEn> list = completedTrips(m);
+    private Double otif(CarrierScope scope, YearMonth m) {
+        List<TripEn> list = completedTrips(scope, m);
         int delivered = 0;
         int ok = 0;
         for (TripEn t : list) {
@@ -271,10 +273,10 @@ public class OperationsService {
     // ------------------------------------------------------------------------------------------- live map (SCR-407)
 
     @Transactional(readOnly = true)
-    public List<OpsDtos.LiveVehicle> live() {
+    public List<OpsDtos.LiveVehicle> live(CarrierScope scope) {
         Instant now = clock.instant();
         List<OpsDtos.LiveVehicle> result = new ArrayList<>();
-        for (TripEn t : trips.findByCarrierCompanyIdAndStatusIn(carrier(), EnumSet.of(TripStatus.IN_PROGRESS))) {
+        for (TripEn t : trips.findByCarrierCompanyIdAndStatusIn(scope.carrierId(), EnumSet.of(TripStatus.IN_PROGRESS))) {
             List<TripStopEn> list = stops.findByTripIdOrderBySeq(t.getId());
             TripStopEn next = list.stream().filter(TripStopEn::isOpen).findFirst().orElse(null);
             TripStopEn lastDone = list.stream().filter(s -> !s.isOpen()).reduce((a, b) -> b).orElse(null);
@@ -344,14 +346,15 @@ public class OperationsService {
         return new Assessment(s, trip, slack, riskOf(slack), cause);
     }
 
-    /** Recomputes risks every 5 min and publishes {@code DeliveryRiskChanged} on every change. */
+    /** Recomputes the risks of platform shipments every 5 min and publishes {@code DeliveryRiskChanged} on every change. */
     @Scheduled(fixedDelay = 300_000, initialDelay = 60_000)
     @SchedulerLock(name = "logistic-delivery-risk-refresh", lockAtMostFor = "PT4M", lockAtLeastFor = "PT30S")
     @Transactional
     public void refreshRisks() {
         Instant now = clock.instant();
         LocalDate horizon = TimeSupport.today(clock).plusDays(1);
-        for (ShipmentEn s : shipments.findByCarrierCompanyIdAndStatusIn(carrier(), RISK_SCOPE)) {
+        UUID platform = CarrierScope.platformSystem(props).carrierId();
+        for (ShipmentEn s : shipments.findByCarrierCompanyIdAndStatusIn(platform, RISK_SCOPE)) {
             if (s.getPoolDate().isAfter(horizon)) {
                 continue;
             }
@@ -373,10 +376,10 @@ public class OperationsService {
     }
 
     @Transactional(readOnly = true)
-    public List<OpsDtos.AtRiskShipment> atRisk() {
+    public List<OpsDtos.AtRiskShipment> atRisk(CarrierScope scope) {
         Instant now = clock.instant();
         LocalDate horizon = TimeSupport.today(clock).plusDays(1);
-        return shipments.findByCarrierCompanyIdAndStatusIn(carrier(), RISK_SCOPE).stream()
+        return shipments.findByCarrierCompanyIdAndStatusIn(scope.carrierId(), RISK_SCOPE).stream()
                 .filter(s -> !s.getPoolDate().isAfter(horizon))
                 .map(s -> assess(s, now))
                 .filter(a -> a.risk() != Risk.LOW || a.shipment().getRisk() != Risk.LOW)
@@ -403,14 +406,20 @@ public class OperationsService {
      * shipment off its trip and returns it to the pool of the next workday (picked-up shipments cannot be replanned).
      */
     @Transactional
-    public OpsDtos.AtRiskActionResult atRiskAction(String id, OpsDtos.AtRiskActionInput input) {
-        ShipmentEn s;
+    public OpsDtos.AtRiskActionResult atRiskAction(CarrierScope scope, String id, OpsDtos.AtRiskActionInput input) {
+        UUID shipmentId;
         try {
-            s = shipments.findById(UUID.fromString(id)).filter(x -> x.getCarrierCompanyId().equals(carrier()))
-                    .orElseThrow(() -> LogisticsErrors.notFound("Shipment " + id));
+            shipmentId = UUID.fromString(id);
         } catch (IllegalArgumentException e) {
-            throw LogisticsErrors.notFound("Shipment " + id);
+            throw LogisticsErrors.notFound("Shipment");
         }
+        ShipmentEn own = CarrierGuard.load(shipments, shipmentId, scope, ShipmentEn::getCarrierCompanyId, "Shipment");
+        return atRiskAction(own.getId().toString(), input);
+    }
+
+    /** The shipment is checked by the caller; signature recorded in the T-ARCH-01 freeze store. */
+    private OpsDtos.AtRiskActionResult atRiskAction(String id, OpsDtos.AtRiskActionInput input) {
+        ShipmentEn s = shipments.findById(UUID.fromString(id)).orElseThrow(() -> LogisticsErrors.notFound("Shipment"));
         Instant now = clock.instant();
         OpsDtos.AtRiskShipment before = atRiskView(assess(s, now));
         Map<String, Object> extra = new LinkedHashMap<>();
@@ -459,10 +468,10 @@ public class OperationsService {
 
     // ------------------------------------------------------------------------------------------- settings (SCR-418)
 
-    public OpsDtos.PlanningSettings settings() {
+    public OpsDtos.PlanningSettings settings(CarrierScope scope) {
         return new OpsDtos.PlanningSettings(props.planning().runTime(), props.planning().cutOff(),
                 tariff.margin().doubleValue(), tariff.dShare().doubleValue(),
-                tariff.forecastFill(carrier()).doubleValue(), props.planning().timeLimitS());
+                tariff.forecastFill(scope.carrierId()).doubleValue(), props.planning().timeLimitS());
     }
 
     public static boolean same(Object a, Object b) {

@@ -47,6 +47,14 @@ spring:
 # Logistics parameters (vault 21, ADR-025). Tariff values are the accepted design parameters.
 logistics:
   carrier-company-id: ${LOGISTICS_CARRIER_COMPANY_ID:00000000-0000-0000-0000-000000000001}
+  partner:
+    time-limit-s: 10
+    max-pool: 80
+    min-run-interval: PT2M
+    solver-permits: 1
+    price-per-vehicle: ${TRANSPORT_PRICE_PLN_PER_VEHICLE:39.00}
+  user-events:
+    consumer-group: ${LOGISTICS_USER_EVENTS_GROUP:logistic-user-events}
   tariff:
     margin: 0.10
     d-share: 0.5

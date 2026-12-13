@@ -9,11 +9,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import com.marianciuc.nexifly.logistic.carrier.CarrierScope;
 import com.marianciuc.nexifly.logistic.common.NumberSequences;
 import com.marianciuc.nexifly.logistic.config.LogisticsProperties;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentKind;
 import com.marianciuc.nexifly.logistic.domain.Enums.DocumentStatus;
 import com.marianciuc.nexifly.logistic.domain.Enums.TripStatus;
+import com.marianciuc.nexifly.logistic.domain.Enums.ShipmentKind;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
 import com.marianciuc.nexifly.logistic.domain.TransportDocumentEn;
 import com.marianciuc.nexifly.logistic.domain.TripEn;
@@ -76,7 +78,11 @@ public class DocumentService {
         String key = String.format("%s/%d/%02d", prefix, trip.getTripDate().getYear(), trip.getTripDate().getMonthValue());
         TransportDocumentEn doc = new TransportDocumentEn();
         doc.setId(UUID.randomUUID());
-        doc.setNumber(key + "/" + String.format("%04d", sequences.next(key, 300)));
+        CarrierScope carrier = CarrierScope.ofCarrier(trip.getCarrierCompanyId(), props);
+        // The platform's numbers continue after 300; a partner's own series starts at 0001.
+        long serial = sequences.next(carrier, key, carrier.isPlatform() ? 300 : 0);
+        doc.setNumber(key + "/" + String.format("%04d", serial));
+        doc.setCarrierCompanyId(trip.getCarrierCompanyId());
         doc.setKind(kind);
         doc.setTripId(trip.getId());
         doc.setStopSeq(stop == null ? null : stop.getSeq());
@@ -99,6 +105,7 @@ public class DocumentService {
                 .distinct().toList());
         payload.put("buyerCompanyIds", parties.stream().map(ShipmentEn::getBuyerCompanyId).filter(Objects::nonNull)
                 .distinct().toList());
+        payload.put("carrierCompanyId", trip.getCarrierCompanyId());
         events.publish("TransportDocumentIssued", "Trip", trip.getId(), payload);
         return doc;
     }
@@ -108,10 +115,12 @@ public class DocumentService {
         if (shipments == null) {
             return List.of();
         }
+        // DIRECT shipments (a partner's own sales) are never recipients of the event: nobody is notified for them
         if (shipmentId != null) {
-            return shipments.findById(shipmentId).map(List::of).orElse(List.of());
+            return shipments.findById(shipmentId).filter(s -> s.getKind() != ShipmentKind.DIRECT).map(List::of)
+                    .orElse(List.of());
         }
-        return shipments.findByTripId(trip.getId()).stream().sorted(Comparator.comparing(ShipmentEn::getNumber,
+        return shipments.findByTripId(trip.getId()).stream().filter(s -> s.getKind() != ShipmentKind.DIRECT).sorted(Comparator.comparing(ShipmentEn::getNumber,
                 Comparator.nullsLast(Comparator.naturalOrder()))).toList();
     }
 
@@ -120,16 +129,17 @@ public class DocumentService {
     }
 
     @Transactional(readOnly = true)
-    public List<OpsDtos.TransportDocument> list(String tripNumber) {
-        List<TripEn> scope;
+    public List<OpsDtos.TransportDocument> list(CarrierScope scope, String tripNumber) {
+        List<TripEn> own;
         if (tripNumber == null || tripNumber.isBlank()) {
-            scope = trips.findByCarrierCompanyIdAndStatusNotOrderByTripDateDescNumberAsc(props.carrierCompanyId(),
+            own = trips.findByCarrierCompanyIdAndStatusNotOrderByTripDateDescNumberAsc(scope.carrierId(),
                     TripStatus.DRAFT);
         } else {
-            scope = trips.findByNumber(tripNumber).map(List::of).orElse(List.of());
+            own = trips.findByCarrierCompanyIdAndNumber(scope.carrierId(), tripNumber).map(List::of)
+                    .orElse(List.of());
         }
         Map<UUID, TripEn> byId = new LinkedHashMap<>();
-        scope.forEach(t -> byId.put(t.getId(), t));
+        own.forEach(t -> byId.put(t.getId(), t));
         if (byId.isEmpty()) {
             return List.of();
         }

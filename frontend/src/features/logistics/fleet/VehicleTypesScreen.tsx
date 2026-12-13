@@ -12,6 +12,8 @@ import { EMPTY_VALUE, formatMoney, formatNumber, formatQuantity } from '@/lib/fo
 import { ListPage } from '@/patterns';
 
 
+import { useLogisticsPath } from '../shared/base';
+
 import { VehicleTypeDialog } from './VehicleTypeDialog';
 
 const col = createColumnHelper<VehicleTypeSpec>();
@@ -19,6 +21,7 @@ const col = createColumnHelper<VehicleTypeSpec>();
 /** SCR-410 Typy pojazdów (/logistics/fleet/types): VRP parameters per type (82); DLG-407 via `?dialog=DLG-407`. */
 export function VehicleTypesScreen() {
   const { t } = useTranslation();
+  const lp = useLogisticsPath();
   const query = useVehicleTypesQuery();
   const dialog = useUrlDialog('DLG-407');
   const [code, setCode] = React.useState<string | null>(null);
@@ -99,7 +102,7 @@ export function VehicleTypesScreen() {
     <div className='flex min-w-0 flex-col gap-4'>
       <ListPage
         header={{
-          eyebrow: <BackLink to='/logistics/fleet'>{t('logistics.vehicleTypes.back')}</BackLink>,
+          eyebrow: <BackLink to={lp('/fleet')}>{t('logistics.vehicleTypes.back')}</BackLink>,
           title: t('logistics.vehicleTypes.title'),
           subtitle: t('logistics.vehicleTypes.subtitle'),
         }}

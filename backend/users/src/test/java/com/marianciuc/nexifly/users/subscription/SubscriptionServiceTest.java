@@ -43,10 +43,10 @@ class SubscriptionServiceTest {
                     Plan.MAGAZYN, new PlanDef(49, 3, 3, null, Set.of()),
                     Plan.MAGAZYN_PRO, new PlanDef(129, null, 10, null,
                             Set.of(PlanFeature.FORECAST, PlanFeature.BIN_LOCATIONS, PlanFeature.API))),
-            Map.of(PlanModule.MARKET, new ModuleDef(true, "COMMISSION"),
-                    PlanModule.TRANSPORT, new ModuleDef(false, "PER_VEHICLE"),
-                    PlanModule.COURIERS, new ModuleDef(false, "PER_LABEL"),
-                    PlanModule.DEFERRED_PAYMENT, new ModuleDef(false, "PARTNER_FEE")));
+            Map.of(PlanModule.MARKET, new ModuleDef(true, "COMMISSION", null),
+                    PlanModule.TRANSPORT, new ModuleDef(false, "PER_VEHICLE", null),
+                    PlanModule.COURIERS, new ModuleDef(false, "PER_LABEL", null),
+                    PlanModule.DEFERRED_PAYMENT, new ModuleDef(false, "PARTNER_FEE", null)));
 
     private final CompanySubscriptionRepository subscriptions = mock(CompanySubscriptionRepository.class);
     private final CompanySubscriptionHistoryRepository history = mock(CompanySubscriptionHistoryRepository.class);
@@ -61,6 +61,8 @@ class SubscriptionServiceTest {
         service.setTransactionManager(mock(org.springframework.transaction.PlatformTransactionManager.class));
         service.setUsers(users);
         service.setInventory(inventory);
+        service.setTransport(mock(TransportUsageClient.class));
+        service.setSellerDeliveries(mock(SellerDeliveryClient.class));
     }
 
     private static CompanySubscription subscription(Plan plan, long version, PlanModule... modules) {

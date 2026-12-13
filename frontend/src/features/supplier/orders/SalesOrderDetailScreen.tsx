@@ -12,6 +12,7 @@ import type { SalesOrder, SalesOrderLine } from '@/api/orders/sales-types';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { IconList, IconListItem } from '@/components/data/IconList';
+import { deliveryCarrierLabel } from '@/components/domain/orders/delivery-carrier';
 import { OrderTimeline, type TimelineStep } from '@/components/domain/orders/OrderTimeline';
 import { Notice, type NoticeTone } from '@/components/feedback/Notice';
 import { KeyValueList } from '@/components/layout/KeyValueList';
@@ -197,6 +198,7 @@ export function SalesOrderDetailScreen({ orderId }: { orderId: string }) {
                 { id: 'company', label: t('supplier.sales.orderDetail.buyer.company'), value: order.buyer.legalName },
                 { id: 'nip', label: t('supplier.sales.orderDetail.buyer.nip'), value: formatNip(order.buyer.nip), mono: true },
                 { id: 'address', label: t('supplier.sales.orderDetail.buyer.delivery'), value: order.buyer.address },
+                { id: 'carrier', label: t('common.deliveryCarrier.label'), value: deliveryCarrierLabel(t, order.delivery) },
               ]}
             />
           </Section>

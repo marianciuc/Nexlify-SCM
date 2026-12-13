@@ -111,7 +111,16 @@ export interface UploadCompanyDocumentInput {
 // ------------------------------------------------------------------------------------------- employees
 
 /** Company roles (82 SCR-804: 6 roles) + the owner flag shown as "Właściciel". */
-export type CompanyRole = 'OWNER' | 'COMPANY_ADMIN' | 'BUYER' | 'FINANCE' | 'SALES' | 'WAREHOUSE_OPERATOR' | 'WAREHOUSE_SUPERVISOR';
+export type CompanyRole =
+  | 'OWNER'
+  | 'COMPANY_ADMIN'
+  | 'BUYER'
+  | 'FINANCE'
+  | 'SALES'
+  | 'WAREHOUSE_OPERATOR'
+  | 'WAREHOUSE_SUPERVISOR'
+  | 'FLEET_MANAGER'
+  | 'FLEET_DRIVER';
 export type EmployeeStatus = 'ACTIVE' | 'INVITED' | 'DEACTIVATED';
 
 export interface Employee {
@@ -134,6 +143,8 @@ export interface InviteEmployeeInput {
   name: string;
   roles: CompanyRole[];
   warehouseId?: string | null;
+  /** Driver's phone ("Dodaj kierowcę"); the users service does not store it yet. */
+  phone?: string | null;
 }
 
 // ------------------------------------------------------------------------------------------- locations
@@ -362,6 +373,17 @@ export interface ModuleItem {
   code: PlanModuleCode;
   available: boolean;
   pricing: ModulePricing;
+  /** PER_VEHICLE only (TRANSPORT): zloty per vehicle and month, display only until billing. */
+  pricePlnPerVehicle?: number | null;
+}
+
+/**
+ * `SubscriptionDtos.TransportView`: vehicles x per-vehicle price of the TRANSPORT module. Both are null while the logistic
+ * service is unreachable (the screen shows a dash); the whole block is absent while the module is off.
+ */
+export interface TransportUsage {
+  activeVehicles: number | null;
+  monthlyPln: number | null;
 }
 
 /** `GET /api/v1/plans` (public). */
@@ -380,6 +402,7 @@ export interface Subscription {
   maxDocumentsPerMonth: number | null;
   usedUsers: number;
   changedAt: string;
+  transport?: TransportUsage | null;
 }
 
 /** `GET /api/v1/inventory/plan-usage`. */

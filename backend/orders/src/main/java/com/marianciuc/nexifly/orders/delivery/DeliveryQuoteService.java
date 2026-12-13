@@ -10,10 +10,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +25,7 @@ import org.springframework.web.client.RestClient;
 import com.marianciuc.nexifly.commons.time.NexlifyTime;
 import com.marianciuc.nexifly.commons.http.InternalRestClients;
 import com.marianciuc.nexifly.orders.config.OrdersProperties;
+import com.marianciuc.nexifly.orders.domain.entity.DeliveryModes;
 import com.marianciuc.nexifly.orders.domain.entity.DeliveryQuoteEn;
 import com.marianciuc.nexifly.orders.support.Json;
 import com.marianciuc.nexifly.orders.pricing.PricedLine;
@@ -46,6 +49,18 @@ public class DeliveryQuoteService {
 
     private static final Logger log = LoggerFactory.getLogger(DeliveryQuoteService.class);
 
+    /**
+     * WS-6 §5.12: bound by checkout around the quote of one cart group ({@link #cartGroup}). Only inside it may
+     * logistic answer with the seller's own fleet; every other path (RFQ award, split award, ERP import, draft
+     * submit, re-quote, offer comparison) runs unbound and never sends {@code allowSellerCarrier}.
+     */
+    private static final ScopedValue<CartGroup> CART_GROUP = ScopedValue.newInstance();
+
+    /** The legs of the bound cart group that logistic gave to the seller's fleet (leg instance → its quote). */
+    private static final class CartGroup {
+        private final Map<Object, DeliveryQuoteEn> sellerLegs = new IdentityHashMap<>();
+    }
+
     private final DeliveryQuoteRepository quotes;
     private final OrdersProperties props;
     private final RestClient http;
@@ -61,6 +76,14 @@ public class DeliveryQuoteService {
         this.json = json;
     }
 
+    /**
+     * Runs the quote of one cart group (checkout quote / place, WS-6 §5.12) so the seller's own fleet may carry it:
+     * the plain quote and a sourcing option shipping the whole group from one warehouse; never a split option.
+     */
+    public static <T> T cartGroup(Supplier<T> quote) {
+        return ScopedValue.where(CART_GROUP, new CartGroup()).call(quote::get);
+    }
+
     /** Computes and stores a fresh quote for one seller group (pickup distance unknown). */
     public DeliveryQuoteEn quote(UUID buyerCompanyId, UUID sellerCompanyId, String locationId, List<PricedLine> lines) {
         return quote(buyerCompanyId, sellerCompanyId, locationId, null, null, lines, null);
@@ -74,13 +97,23 @@ public class DeliveryQuoteService {
      */
     public DeliveryQuoteEn quote(UUID buyerCompanyId, UUID sellerCompanyId, String locationId, Double lat, Double lon,
                                  List<PricedLine> lines, Double straightLineKm) {
+        return quote(buyerCompanyId, sellerCompanyId, locationId, lat, lon, lines, straightLineKm,
+                CART_GROUP.isBound());
+    }
+
+    /**
+     * As {@link #quote(UUID, UUID, String, Double, Double, List, Double)}; {@code allowSellerCarrier} = the quote of
+     * a cart group (WS-6 §5.12): logistic may answer with the seller's own fleet ({@code carrier.mode = SELLER}).
+     */
+    private DeliveryQuoteEn quote(UUID buyerCompanyId, UUID sellerCompanyId, String locationId, Double lat, Double lon,
+                                  List<PricedLine> lines, Double straightLineKm, boolean allowSellerCarrier) {
         Instant now = clock.instant();
         double weight = lines.stream().mapToDouble(l -> l.offer().weightKg() * l.quantity()).sum();
         LocalDate earliest = earliestDate(lines);
         String warehouseId = lines.stream().map(l -> l.offer().warehouseId()).filter(w -> w != null)
                 .findFirst().orElse("");
         DeliveryQuoteEn q = fromLogistics(buyerCompanyId, sellerCompanyId, locationId, lat, lon, warehouseId, lines,
-                null, weight).orElseGet(() -> fallback(weight, straightLineKm));
+                null, weight, allowSellerCarrier).orElseGet(() -> fallback(weight, straightLineKm));
         q.setId(q.getId() == null ? UUID.randomUUID() : q.getId());
         q.setBuyerCompanyId(buyerCompanyId);
         q.setSellerCompanyId(sellerCompanyId);
@@ -99,18 +132,50 @@ public class DeliveryQuoteService {
     public SourcingRanker.Leg leg(UUID buyerCompanyId, UUID sellerCompanyId, String locationId, Double lat, Double lon,
                                   String warehouseId, String warehouseCode, List<PricedLine> lines,
                                   Map<String, Integer> qtyByOffer, Double straightLineKm) {
+        boolean wholeGroup = CART_GROUP.isBound() && shipsWholeGroup(lines, qtyByOffer);
+        DeliveryQuoteEn q = legQuote(buyerCompanyId, sellerCompanyId, locationId, lat, lon, warehouseId, lines,
+                qtyByOffer, straightLineKm, wholeGroup);
+        SourcingRanker.Leg leg = new SourcingRanker.Leg(warehouseId, warehouseCode, q.getSoloCostNet(), q.getPriceNet(),
+                q.getEarliestDate(), q.getVehicle(), q.isFallback());
+        if (DeliveryModes.isSeller(q.getDeliveryMode())) CART_GROUP.get().sellerLegs.put(leg, q);
+        return leg;
+    }
+
+    /** A leg carrying every ordered unit of the group = the option ships from one warehouse (no split). */
+    private static boolean shipsWholeGroup(List<PricedLine> lines, Map<String, Integer> qtyByOffer) {
+        Map<String, Integer> need = new java.util.HashMap<>();
+        lines.forEach(l -> need.merge(l.offer().id(), l.quantity(), Integer::sum));
+        return need.entrySet().stream().allMatch(e -> e.getValue().equals(qtyByOffer.get(e.getKey())));
+    }
+
+    /** The seller-carried quote behind a one-shipment option of the bound cart group; {@code null} otherwise. */
+    private static DeliveryQuoteEn sellerCarried(List<?> legs) {
+        if (!CART_GROUP.isBound() || legs.size() != 1) return null;
+        return CART_GROUP.get().sellerLegs.get(legs.getFirst());
+    }
+
+    /**
+     * The quote behind one shipment of a sourcing option (not stored): price, {@code C_solo}, vehicle, fallback, ETA
+     * as {@code earliestDate}; {@code allowSellerCarrier} only for the single-warehouse option of a cart group
+     * (WS-6 §5.12) - then the id is logistic's quote id and {@code deliveryMode}/{@code carrierCompanyId} name the
+     * seller when logistic chose its own fleet.
+     */
+    private DeliveryQuoteEn legQuote(UUID buyerCompanyId, UUID sellerCompanyId, String locationId, Double lat,
+                                     Double lon, String warehouseId, List<PricedLine> lines,
+                                     Map<String, Integer> qtyByOffer, Double straightLineKm,
+                                     boolean allowSellerCarrier) {
         List<PricedLine> legLines = lines.stream().filter(l -> qtyByOffer.getOrDefault(l.offer().id(), 0) > 0).toList();
         double weight = legLines.stream().mapToDouble(l -> l.offer().weightKg() * qtyByOffer.get(l.offer().id())).sum();
         LocalDate[] logisticsEta = new LocalDate[1];
         DeliveryQuoteEn q = fromLogistics(buyerCompanyId, sellerCompanyId, locationId, lat, lon, warehouseId, legLines,
-                qtyByOffer, weight).map(x -> {
+                qtyByOffer, weight, allowSellerCarrier).map(x -> {
                     logisticsEta[0] = x.getEarliestDate();
                     return x;
                 }).orElseGet(() -> fallback(weight, straightLineKm));
         LocalDate eta = earliestDate(legLines);
         if (logisticsEta[0] != null && logisticsEta[0].isAfter(eta)) eta = logisticsEta[0];
-        return new SourcingRanker.Leg(warehouseId, warehouseCode, q.getSoloCostNet(), q.getPriceNet(), eta,
-                q.getVehicle(), q.isFallback());
+        q.setEarliestDate(eta);
+        return q;
     }
 
     /**
@@ -130,7 +195,16 @@ public class DeliveryQuoteService {
         q.setPriceNet(chosen.price().setScale(2, RoundingMode.HALF_UP));
         q.setSoloCostNet(chosen.soloCost().setScale(2, RoundingMode.HALF_UP));
         q.setVehicle(String.join(" + ", chosen.legs().stream().map(SourcingRanker.Leg::vehicle).toList()));
-        q.setFallback(chosen.legs().stream().anyMatch(SourcingRanker.Leg::fallback));
+        List<SourcingRanker.Leg> legs = chosen.legs();
+        q.setFallback(legs.stream().anyMatch(SourcingRanker.Leg::fallback));
+        // WS-6 §5.12: a one-shipment option the seller carries keeps logistic's quote id (CreateShipments.quoteId
+        // reaches logistic's row naming the seller as carrier)
+        DeliveryQuoteEn carried = sellerCarried(legs);
+        if (carried != null) {
+            q.setId(carried.getId());
+            q.setDeliveryMode(DeliveryModes.SELLER);
+            q.setCarrierCompanyId(carried.getCarrierCompanyId());
+        }
         q.setEarliestDate(chosen.eta());
         q.setRequiredBy(ranking.requiredBy());
         q.setPreferredAllocation(json.writeValueAsString(chosen.candidate().allocation()));
@@ -225,7 +299,8 @@ public class DeliveryQuoteService {
                 money(solo), "", "", q.isFallback() ? "0,9625" : "", money(savings), pct);
         return new Views.SellerDeliveryQuote(q.getId().toString(), q.getSellerCompanyId().toString(), sellerName,
                 sellerCity, linesCount, q.getVehicle(), q.getEarliestDate().toString(), windows, windows.get(1).id(),
-                money(q.getPriceNet()), q.isFallback(), q.getValidUntil(), details, sourcingOptions(q));
+                money(q.getPriceNet()), q.isFallback(), q.getValidUntil(), details, sourcingOptions(q),
+                Views.Delivery.of(q.getDeliveryMode(), sellerName));
     }
 
     /** Four 4-hour windows over two days; window id = {@code <quoteId>|<date>|<startHour>}. */
@@ -275,7 +350,8 @@ public class DeliveryQuoteService {
 
     private Optional<DeliveryQuoteEn> fromLogistics(UUID buyer, UUID seller, String locationId, Double lat, Double lon,
                                                     String warehouseId, List<PricedLine> lines,
-                                                    Map<String, Integer> qtyByOffer, double weight) {
+                                                    Map<String, Integer> qtyByOffer, double weight,
+                                                    boolean allowSellerCarrier) {
         if (!props.logisticsQuotesEnabled()) return Optional.empty();
         try {
             Map<String, Object> dropOff = new java.util.LinkedHashMap<>();
@@ -284,15 +360,17 @@ public class DeliveryQuoteService {
                 dropOff.put("lat", lat);
                 dropOff.put("lon", lon);
             }
-            Map<String, Object> body = Map.of(
-                    "sellerCompanyId", seller,
-                    "buyerCompanyId", buyer,
-                    "pickupWarehouseId", warehouseId == null ? "" : warehouseId,
-                    "lines", lines.stream().map(l -> Map.of("offerId", l.offer().id(),
-                            "qty", qtyByOffer == null ? l.quantity() : qtyByOffer.getOrDefault(l.offer().id(), 0),
-                            "weightKg", l.offer().weightKg())).toList(),
-                    "dropOff", dropOff,
-                    "totalWeightKg", weight);
+            Map<String, Object> body = new java.util.LinkedHashMap<>();
+            body.put("sellerCompanyId", seller);
+            body.put("buyerCompanyId", buyer);
+            body.put("pickupWarehouseId", warehouseId == null ? "" : warehouseId);
+            body.put("lines", lines.stream().map(l -> Map.of("offerId", l.offer().id(),
+                    "qty", qtyByOffer == null ? l.quantity() : qtyByOffer.getOrDefault(l.offer().id(), 0),
+                    "weightKg", l.offer().weightKg())).toList());
+            body.put("dropOff", dropOff);
+            body.put("totalWeightKg", weight);
+            // WS-6 §5.12: only the cart group asks for "Dostawa własna"; other paths never send the key
+            if (allowSellerCarrier) body.put("allowSellerCarrier", true);
             JsonNode r = http.post().uri("/api/v1/logistics/quotes")
                     .body(body).retrieve().body(JsonNode.class);
             BigDecimal price = r == null ? null : Json.money(r, "priceNet") != null ? Json.money(r, "priceNet") : Json.money(r, "price");
@@ -307,6 +385,13 @@ public class DeliveryQuoteService {
             q.setFallback("FALLBACK".equals(Json.str(r, "quoteSource")));
             String eta = Json.str(r, "earliestDeliveryDate");
             if (eta != null && eta.length() >= 10) q.setEarliestDate(LocalDate.parse(eta.substring(0, 10)));
+            JsonNode carrier = r.path("carrier");
+            UUID carrierId = Json.uuid(carrier, "companyId");
+            if (allowSellerCarrier && DeliveryModes.SELLER.equals(Json.str(carrier, "mode")) && id != null
+                    && seller.equals(carrierId)) {
+                q.setDeliveryMode(DeliveryModes.SELLER);
+                q.setCarrierCompanyId(carrierId);
+            }
             return Optional.of(q);
         } catch (RuntimeException e) {
             log.info("logistics quote unavailable, using fallback tariff: {}", e.getMessage());

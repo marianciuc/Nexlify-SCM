@@ -12,7 +12,7 @@ public interface DriverRepository extends JpaRepository<DriverEn, UUID> {
 
     Optional<DriverEn> findByUserId(UUID userId);
 
-    Optional<DriverEn> findByEmailIgnoreCase(String email);
+    Optional<DriverEn> findByCarrierCompanyIdAndEmailIgnoreCase(UUID carrierCompanyId, String email);
 
-    Optional<DriverEn> findBySlug(String slug);
+    Optional<DriverEn> findByCarrierCompanyIdAndSlug(UUID carrierCompanyId, String slug);
 }

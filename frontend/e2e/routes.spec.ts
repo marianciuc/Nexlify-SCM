@@ -11,10 +11,18 @@ const PERSONAS = {
   verifier: { roles: ['VERIFICATION_OFFICER'], companyCapabilities: ['PLATFORM'] },
   moderator: { roles: ['CATALOG_MODERATOR'], companyCapabilities: ['PLATFORM'] },
   finance: { roles: ['FINANCE_OFFICER'], companyCapabilities: ['PLATFORM'] },
+  fleetManager: { roles: ['FLEET_MANAGER'], companyCapabilities: ['BUY', 'SELL', 'CARRY'] },
   hub: { roles: ['HUB_OPERATOR'], companyCapabilities: ['PLATFORM', 'CARRY'] },
   owner: { roles: ['COMPANY_ADMIN'], companyCapabilities: ['BUY'] },
 } as const;
 type Role = keyof typeof PERSONAS | null;
+// Partner fleet (WS-6): the 15 thin routes of the `transport` workspace over the /logistics screens.
+const TRANSPORT_ROUTES = [
+  '/transport/planner', '/transport/planner/runs/1187', '/transport/routes', '/transport/routes/TR-0408',
+  '/transport/fleet', '/transport/fleet/zs-4521k', '/transport/fleet/new', '/transport/drivers', '/transport/depots',
+  '/transport/map', '/transport/settings', '/transport/history', '/transport/reports',
+  '/transport/pool', '/transport/documents',
+];
 const routes: Array<{ path: string; role: Role }> = [
   { path: '/', role: null },
   { path: '/auth/login', role: null },
@@ -89,6 +97,7 @@ const routes: Array<{ path: string; role: Role }> = [
     '/logistics/fleet/zs-4521k',
   ].map((path) => ({ path, role: 'logistics' as const })),
   { path: '/logistics/hubs', role: 'hub' },
+  ...TRANSPORT_ROUTES.map((path) => ({ path, role: 'fleetManager' as const })),
   ...['/driver', '/driver/today', '/driver/stops/stp-0412-1?type=pickup', '/driver/stops/stp-0412-3?type=delivery',
     '/driver/stops/stp-0412-1/scan', '/driver/stops/stp-0412-3/pod', '/driver/map', '/driver/finish', '/driver/documents'].map((path) => ({ path, role: 'driver' as const })),
   ...['/company', '/company/onboarding', '/company/profile', '/company/verification', '/company/users',
@@ -133,6 +142,19 @@ for (const { path, role } of routes) {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     await page.setViewportSize({ width: 1440, height: 900 });
     expect(pageErrors, `uncaught errors on ${path}`).toEqual([]);
+  });
+}
+
+for (const path of TRANSPORT_ROUTES) {
+  test(`the platform planner cannot open the partner fleet: ${path}`, async ({ page }) => {
+    await page.addInitScript((persona) => {
+      sessionStorage.setItem('nexlify_fixture_user', JSON.stringify({
+        id: 'e2e-user', email: 'e2e@example.test', firstName: 'Test', lastName: 'User', companyId: 'e2e-company', ...persona,
+      }));
+    }, PERSONAS.logistics);
+    await page.goto(path);
+    await expect(page).not.toHaveURL(/\/transport/);
+    await expect(page).toHaveURL(/\/logistics\//);
   });
 }
 
