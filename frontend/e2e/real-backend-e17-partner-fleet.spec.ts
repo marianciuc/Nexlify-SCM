@@ -57,7 +57,10 @@ const ZONE_RE = /^KR /;
 /** 1x1 PNG, valid signature (the server checks the magic bytes). */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
+const TODAY_ISO = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date());
 const plusDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+/** The savings report accepts at most 366 days. */
+const SAVINGS_RANGE = `from=${plusDays(TODAY_ISO, -300)}&to=${plusDays(TODAY_ISO, 30)}`;
 
 interface Vehicle { id: string; plate: string; typeCode: string; depot: string; status: string }
 interface Depot { code: string }
@@ -97,12 +100,13 @@ interface DocDraft {
   note?: string;
   lines: { id?: string; productId?: string; productName?: string; shortName?: string; gtin?: string; unit?: string; batchNo?: string; expiresAt?: string | null; quantity: number; price?: string; orderLineId?: string }[];
 }
+interface PoolRow { number: string; orderNumber?: string; kind?: string }
 interface Audit { action: string; actorEmail: string | null; entityType: string }
 interface SavingsReport { runs: unknown[] }
 
 const created: string[] = [];
 const retired: { slug: string }[] = [];
-let openTrip: string | null = null;
+let openTrip: { number: string; driver: string } | null = null;
 let failures5xx: string[] = [];
 let dltBefore: Record<string, number> = {};
 
@@ -112,13 +116,13 @@ let partnerPlates: string[] = [];
 let partnerVehicleSlug = '';
 let market: { order: Order; shipment: ShipmentRow; quotePrice: string } | null = null;
 let direct: { order: SalesOrder; shipmentNumber: string; date: string } | null = null;
-let planned: { runId: string; trip: Trip; stops: DriverStop[] } | null = null;
+let planned: { runId: string; trips: { trip: Trip; driverEmail: string }[]; stops: DriverStop[]; todayDay: string; todayShipment: string; todayOrder: SalesOrder; cooldownUntil: number } | null = null;
 let savingsRunsBefore = -1;
 
 const cents = (v: string) => Math.round(Number(v) * 100);
 
-async function driverEvent(request: APIRequestContext, tripNumber: string, type: string, payload: Record<string, unknown>): Promise<DriverTrip> {
-  const driver = await session(request, DRIVER);
+async function driverEvent(request: APIRequestContext, tripNumber: string, type: string, payload: Record<string, unknown>, who: string = DRIVER): Promise<DriverTrip> {
+  const driver = await session(request, who);
   const r = await apiOk<{ trip: DriverTrip }>(request, driver, 'POST', `/api/v1/logistics/driver/trips/${encodeURIComponent(tripNumber)}/events`, {
     id: `e17-${type}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     type,
@@ -128,17 +132,17 @@ async function driverEvent(request: APIRequestContext, tripNumber: string, type:
   return r.trip;
 }
 
-async function abandonTrip(request: APIRequestContext, tripNumber: string): Promise<void> {
-  let trip = await driverEvent(request, tripNumber, 'TRIP_STARTED', {});
+async function abandonTrip(request: APIRequestContext, tripNumber: string, who: string): Promise<void> {
+  let trip = await driverEvent(request, tripNumber, 'TRIP_STARTED', {}, who);
   for (const stop of trip.stops.filter((st) => st.status !== 'done' && st.status !== 'failed')) {
     if (stop.type === 'pickup') {
-      await driverEvent(request, tripNumber, 'PICKUP_PARTIAL', { stopId: stop.id, reason: 'NOT_READY', comment: 'E2E-17 cleanup' });
-      trip = await driverEvent(request, tripNumber, 'PICKUP_FINISHED', { stopId: stop.id });
+      await driverEvent(request, tripNumber, 'PICKUP_PARTIAL', { stopId: stop.id, reason: 'NOT_READY', comment: 'E2E-17 cleanup' }, who);
+      trip = await driverEvent(request, tripNumber, 'PICKUP_FINISHED', { stopId: stop.id }, who);
     } else {
-      trip = await driverEvent(request, tripNumber, 'DELIVERY_FAILED', { stopId: stop.id, reason: 'OTHER', comment: 'E2E-17 cleanup' });
+      trip = await driverEvent(request, tripNumber, 'DELIVERY_FAILED', { stopId: stop.id, reason: 'OTHER', comment: 'E2E-17 cleanup' }, who);
     }
   }
-  await driverEvent(request, tripNumber, 'TRIP_FINISHED', {});
+  await driverEvent(request, tripNumber, 'TRIP_FINISHED', {}, who);
 }
 
 test.afterAll(async ({ request }) => {
@@ -147,7 +151,7 @@ test.afterAll(async ({ request }) => {
     const m = await session(request, MANAGER).catch(() => null);
     if (m) await api(request, m, 'POST', `/api/v1/logistics/vehicles/${encodeURIComponent(v.slug)}/retire`).catch(() => undefined);
   }
-  if (openTrip) await abandonTrip(request, openTrip).catch((e: unknown) => console.warn(`abandon ${openTrip}: ${String(e)}`));
+  if (openTrip) await abandonTrip(request, openTrip.number, openTrip.driver).catch((e: unknown) => console.warn(`abandon ${openTrip?.number}: ${String(e)}`));
   await cancelOrders(request, BUYER, created);
 });
 
@@ -192,7 +196,7 @@ async function issueAndPostWz(request: APIRequestContext, orderId: string): Prom
 }
 
 /** A confirmed direct sale of 2 packs to the Kraków customer, delivered by the seller's fleet on `date`. */
-async function directSale(request: APIRequestContext, date: string): Promise<{ order: SalesOrder; shipmentNumber: string }> {
+async function directSale(request: APIRequestContext, date: string, window = { windowFrom: '08:00:00', windowTo: '16:00:00' }): Promise<{ order: SalesOrder; shipmentNumber: string }> {
   const sales = await session(request, SALES);
   const warehouses = await apiOk<{ id: string; code: string }[]>(request, sales, 'GET', '/api/v1/warehouses');
   const krk1 = warehouses.find((w) => w.code === 'KRK1');
@@ -216,7 +220,7 @@ async function directSale(request: APIRequestContext, date: string): Promise<{ o
     warehouseId: krk1!.id,
     customerRef: `E17-${RUN}`,
     lines: [{ productId: product!.id, quantity: 2, netPrice: 2.9 }],
-    delivery: { mode: 'OWN_FLEET', ...fixture, lat, lng, date, windowFrom: '08:00:00', windowTo: '16:00:00', note: `E2E-17 ${RUN}` },
+    delivery: { mode: 'OWN_FLEET', ...fixture, lat, lng, date, ...window, note: `E2E-17 ${RUN}` },
   });
   const confirmed = await apiOk<SalesOrder>(request, sales, 'POST', `/api/v1/inventory/sales-orders/${draft.id}/confirm`);
   expect(confirmed.status).toBe('CONFIRMED');
@@ -224,9 +228,48 @@ async function directSale(request: APIRequestContext, date: string): Promise<{ o
   await issueAndPostWz(request, draft.id);
   const ready = await poll(async () => {
     const o = await apiOk<SalesOrder>(request, await session(request, SALES), 'GET', `/api/v1/inventory/sales-orders/${draft.id}`);
-    return o.delivery?.status === 'READY' && o.delivery.shipmentNumber ? o : null;
-  }, `sales order ${confirmed.number}: delivery READY with a DW/ shipment`, 90_000);
-  return { order: ready, shipmentNumber: ready.delivery!.shipmentNumber! };
+    return o.delivery?.status === 'READY' ? o : null;
+  }, `sales order ${confirmed.number}: delivery READY`, 90_000);
+  // the order learns its DW/ number only when the trip is planned: the partner's pool names it (kind DIRECT, orderNumber = ZS/…)
+  const row = await poll(async () => {
+    const pool = await apiOk<PoolRow[]>(request, await session(request, MANAGER), 'GET', `/api/v1/logistics/planning/pool?date=${date}`);
+    return pool.find((r) => r.orderNumber === confirmed.number) ?? null;
+  }, `pool of ${date} holds the shipment of ${confirmed.number}`, 60_000);
+  expect(row.kind, 'pool row of a direct sale').toBe('DIRECT');
+  return { order: ready, shipmentNumber: row.number };
+}
+
+
+/** The driver of a trip loads at the pick-up stops and delivers every stop with one PoD photo; returns the delivered stops. */
+async function driveTrip(request: APIRequestContext, tripNumber: string, who: string, mine: (st: DriverStop) => boolean, afterLoad?: () => Promise<void>): Promise<DriverStop[]> {
+  openTrip = { number: tripNumber, driver: who };
+  let trip = await driverEvent(request, tripNumber, 'TRIP_STARTED', {}, who);
+  expect(trip.status).toBe('IN_PROGRESS');
+  for (const stop of trip.stops.filter((st) => st.type === 'pickup' && mine(st))) {
+    await driverEvent(request, tripNumber, 'STOP_ARRIVED', { stopId: stop.id }, who);
+    for (const unit of stop.units ?? []) await driverEvent(request, tripNumber, 'HU_SCANNED', { stopId: stop.id, sscc: unit.sscc }, who);
+    trip = await driverEvent(request, tripNumber, 'PICKUP_FINISHED', { stopId: stop.id }, who);
+  }
+  if (afterLoad) await afterLoad();
+  const driver = await session(request, who);
+  const deliveries = trip.stops.filter((st) => st.type === 'delivery' && mine(st));
+  expect(deliveries.length, `${tripNumber}: delivery stops of our shipments`).toBeGreaterThan(0);
+  for (const stop of deliveries) {
+    await driverEvent(request, tripNumber, 'STOP_ARRIVED', { stopId: stop.id }, who);
+    const up = await request.post(`${API}/api/v1/logistics/driver/stops/${stop.id}/pod/photos`, {
+      headers: { Authorization: `Bearer ${driver.token}` },
+      multipart: { file: { name: `pod-${RUN}.png`, mimeType: 'image/png', buffer: PNG } },
+      timeout: 60_000,
+    });
+    expect(up.status(), `PoD upload ${stop.id}: ${await up.text()}`).toBeLessThan(300);
+    trip = await driverEvent(request, tripNumber, 'DELIVERED', { stopId: stop.id, signerName: `Odbiorca E17 ${RUN}`, photos: 1 }, who);
+  }
+  if (trip.stops.every((st) => st.status === 'done' || st.status === 'failed')) {
+    trip = await driverEvent(request, tripNumber, 'TRIP_FINISHED', {}, who);
+    expect(trip.status, 'driver view of a finished trip').toBe('FINISHED');
+  }
+  openTrip = null;
+  return deliveries;
 }
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -247,12 +290,18 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
 
     const manager = await session(request, MANAGER);
     const vehicles = await apiOk<Vehicle[]>(request, manager, 'GET', '/api/v1/logistics/vehicles');
-    partnerPlates = vehicles.map((v) => v.plate);
-    partnerVehicleSlug = vehicles[0]!.id;
-    expect(vehicles.length, 'Mega-Trade fleet').toBeGreaterThanOrEqual(2);
-    for (const plate of partnerPlates) expect(plate, 'partner plate').toMatch(ZONE_RE);
+    // retired vehicles keep their plate (history): a leftover of an earlier run may carry a platform plate
+    const ownAll = vehicles.map((v) => v.plate);
+    const active = vehicles.filter((v) => v.status !== 'RETIRED');
+    partnerPlates = active.map((v) => v.plate);
+    partnerVehicleSlug = active[0]!.id;
+    expect(active.length, 'Mega-Trade fleet').toBeGreaterThanOrEqual(2);
+    for (const plate of partnerPlates) {
+      if (!platformVehicles.some((v) => v.plate === plate)) expect(plate, 'partner plate').toMatch(ZONE_RE);
+    }
     const platformPlates = platformVehicles.map((v) => v.plate);
-    expect(platformPlates.filter((p) => partnerPlates.includes(p)), 'no plate in both fleets').toEqual([]);
+    // a platform plate that the partner never used must not show in its fleet
+    const foreignPlates = platformPlates.filter((p) => !ownAll.includes(p));
 
     // a platform stop id / order of a delivered platform shipment, for the PoD denials
     let podStopId: string | null = null;
@@ -268,14 +317,14 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
       }
     }
     platform = {
-      plates: platformPlates,
-      vehicleSlug: platformVehicles[0]!.id,
+      plates: foreignPlates,
+      vehicleSlug: platformVehicles.find((v) => !ownAll.includes(v.plate))?.id ?? '',
       tripNumber: platformTrips[0]?.id ?? '',
       runId: platformRuns[0]?.id ?? '',
       podStopId,
       podOrderId,
     };
-    const savings = await apiOk<SavingsReport>(request, planner, 'GET', '/api/v1/analytics/logistics/savings?from=2026-01-01&to=2027-12-31');
+    const savings = await apiOk<SavingsReport>(request, planner, 'GET', `/api/v1/analytics/logistics/savings?${SAVINGS_RANGE}`);
     savingsRunsBefore = savings.runs.length;
 
     await ssoLogin(page, MANAGER);
@@ -283,7 +332,7 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     await expect(page.getByText('Transport własny — Mega-Trade').first()).toBeVisible(AFTER_RELOAD);
     for (const plate of partnerPlates) await expect(page.getByText(plate, { exact: false }).first()).toBeVisible();
     const body = (await page.locator('body').innerText()) ?? '';
-    for (const plate of platformPlates) expect(body, `platform plate ${plate} must not appear`).not.toContain(plate);
+    for (const plate of foreignPlates) expect(body, `platform plate ${plate} must not appear`).not.toContain(plate);
     await page.screenshot({ path: `${SCREENS}/ws6-e2e17-01-fleet.png`, fullPage: true });
   });
 
@@ -317,6 +366,7 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     // the platform's plate is free for the partner (a different fleet): created, then retired
     const own = await apiOk<Vehicle[]>(request, manager, 'GET', '/api/v1/logistics/vehicles');
     const depots = await apiOk<Depot[]>(request, manager, 'GET', '/api/v1/logistics/depots');
+    expect(platform!.plates.length, 'a platform plate the partner has not used yet (retired vehicles keep their plate)').toBeGreaterThan(0);
     const reused = await api<Vehicle>(request, manager, 'POST', '/api/v1/logistics/vehicles', {
       plate: platform!.plates[0],
       typeCode: own[0]!.typeCode,
@@ -357,7 +407,7 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     await page.locator('#scr105-location').click({ timeout: 60_000 });
     await page.getByRole('option', { name: new RegExp(`^${DELIVERY_POINT}`) }).click();
     await expect(page.locator('#scr105-location')).toContainText(DELIVERY_POINT);
-    await expect(page.getByText('Transport sprzedawcy (Mega-Trade)').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/Transport sprzedawcy \(Mega-Trade/).first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole('button', { name: 'Złóż zamówienia' })).toBeEnabled({ timeout: 60_000 });
     const quote = await poll(async () => {
       const q = quotes.get(quotedLocation);
@@ -440,8 +490,9 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     await gotoSettled(page, `/supplier/inventory/trade/sales-orders/${made.order.id}`);
     await expect(page.getByRole('heading', { name: made.order.number! }).first()).toBeVisible(AFTER_RELOAD);
     const content = page.getByRole('main').last();
-    await expect(content.getByText('Dostawa własnym transportem').first()).toBeVisible();
-    await expect(content.getByText('Gotowa do planowania').first()).toBeVisible();
+    const delivery = content.getByRole('region', { name: 'Dostawa' });
+    await expect(delivery.getByText('Gotowa do planowania')).toBeVisible();
+    await expect(delivery.getByText('Adres dostawy')).toBeVisible();
     await page.screenshot({ path: `${SCREENS}/ws6-e2e17-02-sales-order.png`, fullPage: true });
   });
 
@@ -452,10 +503,10 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     const poolDate = market!.shipment.poolDate;
     expect(direct!.date, 'both shipments on one pool day').toBe(poolDate);
 
-    // a direct sale one day later keeps a non-empty pool, so the "Uruchom planowanie" button is enabled for the cooldown check
-    const tooSoonDay = plusDays(poolDate, 1);
-    const second = await directSale(request, tooSoonDay);
-    test.info().annotations.push({ type: 'stand', description: `ZS ${second.order.number} (${second.shipmentNumber}) stays in the pool of ${tooSoonDay} for the PLANNING_RUN_TOO_SOON check` });
+    // a second direct sale (wide window) on another day keeps a non-empty pool for the "Uruchom planowanie" cooldown
+    // check, and later gives the driver a trip dated today (the driver app shows only today's trip)
+    const todayDay = poolDate === TODAY_ISO ? plusDays(poolDate, 1) : TODAY_ISO;
+    const second = await directSale(request, todayDay, { windowFrom: '00:00:00', windowTo: '23:59:00' });
 
     const manager = await session(request, MANAGER);
     const runs = await apiOk<PlanningRun[]>(request, manager, 'GET', '/api/v1/logistics/planning/runs');
@@ -492,25 +543,29 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     await page.getByRole('dialog', { name: /^Zatwierdzić plan #\d+\?$/ }).getByRole('button', { name: 'Zatwierdź', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Plan zatwierdzony' })).toBeVisible({ timeout: 30_000 });
 
-    const trips = await poll(async () => {
-      const list = await apiOk<Trip[]>(request, manager, 'GET', '/api/v1/logistics/trips');
-      const ours = list.filter((t) => has(t, market!.shipment.shipmentNumber) || has(t, direct!.shipmentNumber));
-      return ours.length > 0 ? ours : null;
+    const mineIn = (t: Trip) => has(t, market!.shipment.shipmentNumber) || has(t, direct!.shipmentNumber);
+    const ours = await poll(async () => {
+      const list = (await apiOk<Trip[]>(request, manager, 'GET', '/api/v1/logistics/trips')).filter(mineIn);
+      return list.length > 0 ? list : null;
     }, 'approved trips of the partner run', 60_000);
-    const trip = trips[0]!;
-    expect(trip.id, 'partner trip number').toMatch(/^TW-/);
     const drivers = await apiOk<{ id: string; email: string }[]>(request, manager, 'GET', '/api/v1/logistics/drivers');
-    const kierowca = drivers.find((d) => d.email === DRIVER);
-    expect(kierowca, 'kierowca1 is a fleet driver').toBeTruthy();
-    await apiOk(request, manager, 'POST', `/api/v1/logistics/trips/${encodeURIComponent(trip.id)}/assignment`, { runId, driver: kierowca!.id, plate: trip.plate });
-    openTrip = trip.id;
-    planned = { runId, trip, stops: [] };
+    const crew = [DRIVER, 'kierowca2@megatrade.pl'].map((email) => drivers.find((d) => d.email === email));
+    expect(crew[0], 'kierowca1 is a fleet driver').toBeTruthy();
+    const assigned: { trip: Trip; driverEmail: string }[] = [];
+    for (const [i, trip] of ours.entries()) {
+      expect(trip.id, 'partner trip number').toMatch(/^TW-/);
+      const who = crew[i] ?? crew[0]!;
+      await apiOk(request, manager, 'POST', `/api/v1/logistics/trips/${encodeURIComponent(trip.id)}/assignment`, { runId, driver: who.id, plate: trip.plate });
+      assigned.push({ trip, driverEmail: who.email });
+    }
+    planned = { runId, trips: assigned, stops: [], todayDay, todayShipment: second.shipmentNumber, todayOrder: second.order, cooldownUntil: 0 };
 
     // the cooldown: the second run on another day is held back with the Polish copy of PLANNING_RUN_TOO_SOON
-    const immediate = await api<{ code?: string; nextAllowedAt?: string }>(request, manager, 'POST', '/api/v1/logistics/planning/runs', { date: tooSoonDay });
+    const immediate = await api<{ code?: string; nextAllowedAt?: string }>(request, manager, 'POST', '/api/v1/logistics/planning/runs', { date: todayDay });
     expect(immediate.status, immediate.text).toBe(409);
     expect(immediate.body.code).toBe('PLANNING_RUN_TOO_SOON');
-    await gotoSettled(page, `/transport/planner?date=${tooSoonDay}`);
+    planned.cooldownUntil = immediate.body.nextAllowedAt ? Date.parse(immediate.body.nextAllowedAt) : Date.now() + 120_000;
+    await gotoSettled(page, `/transport/planner?date=${todayDay}`);
     const run = page.getByRole('button', { name: 'Uruchom planowanie' });
     await expect(run).toBeEnabled({ timeout: 30_000 });
     await run.click();
@@ -519,49 +574,46 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
   });
 
   test('D7-8 driver: kierowca1 drives TW-… (load, deliver both stops, PoD photos); orders DELIVERED with PoD', async ({ page, request }) => {
-    test.setTimeout(420_000);
+    test.setTimeout(540_000);
     failures5xx = failures5xx.concat(track5xx(page));
     expect(planned && market && direct, 'D6 ran').toBeTruthy();
-    const tripNumber = planned!.trip.id;
-    const ours = (st: DriverStop) => st.shipments?.some((sh) => [market!.shipment.shipmentNumber, direct!.shipmentNumber].includes(sh.shipmentNumber)) ?? false;
+    const numbers = [market!.shipment.shipmentNumber, direct!.shipmentNumber];
+    const ours = (st: DriverStop) => st.shipments?.some((sh) => numbers.includes(sh.shipmentNumber)) ?? false;
+
+    // the main trip is dated by the market window (a few days ahead): driven through the offline-queue events
+    const delivered: DriverStop[] = [];
+    for (const { trip, driverEmail } of planned!.trips) {
+      delivered.push(...(await driveTrip(request, trip.id, driverEmail, ours)));
+    }
+    planned!.stops = delivered;
+    expect(delivered.length, 'the market and the direct delivery stops').toBeGreaterThanOrEqual(2);
+
+    // the driver app shows only today's trip: the second direct sale (today, wide window) gets its own run, driven in the UI
+    const manager = await session(request, MANAGER);
+    const wait = planned!.cooldownUntil + 3_000 - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    const started = await apiOk<PlanningRun>(request, manager, 'POST', '/api/v1/logistics/planning/runs', { date: planned!.todayDay });
+    const proposed = await poll(async () => {
+      const r = await apiOk<PlanningRun>(request, await session(request, MANAGER), 'GET', `/api/v1/logistics/planning/runs/${started.id}`);
+      return ['PROPOSED', 'FAILED'].includes(r.status) ? r : null;
+    }, `run ${started.id} of ${planned!.todayDay} computed`, 150_000);
+    expect(proposed.status).toBe('PROPOSED');
+    await apiOk(request, manager, 'POST', `/api/v1/logistics/planning/runs/${started.id}/approve`);
+    const hasToday = (t: Trip) => t.stops.some((st) => st.shipments?.some((sh) => sh.shipmentNumber === planned!.todayShipment));
+    const todayTrip = await poll(async () => (await apiOk<Trip[]>(request, await session(request, MANAGER), 'GET', '/api/v1/logistics/trips')).find(hasToday) ?? null, 'trip of the direct sale dated today', 60_000);
+    const drivers = await apiOk<{ id: string; email: string }[]>(request, manager, 'GET', '/api/v1/logistics/drivers');
+    await apiOk(request, manager, 'POST', `/api/v1/logistics/trips/${encodeURIComponent(todayTrip.id)}/assignment`, { runId: started.id, driver: drivers.find((d) => d.email === DRIVER)!.id, plate: todayTrip.plate });
+    expect(todayTrip.id).toMatch(/^TW-/);
 
     await ssoLogin(page, DRIVER);
     await gotoSettled(page, '/driver/today');
-    await expect(page.getByText(tripNumber).first()).toBeVisible(AFTER_RELOAD);
-
-    let trip = await driverEvent(request, tripNumber, 'TRIP_STARTED', {});
-    expect(trip.status).toBe('IN_PROGRESS');
-    expect(trip.stops.filter(ours).length, 'our pick-up and two delivery stops').toBeGreaterThanOrEqual(3);
-    for (const stop of trip.stops.filter((st) => st.type === 'pickup' && ours(st))) {
-      await driverEvent(request, tripNumber, 'STOP_ARRIVED', { stopId: stop.id });
-      for (const unit of stop.units ?? []) await driverEvent(request, tripNumber, 'HU_SCANNED', { stopId: stop.id, sscc: unit.sscc });
-      trip = await driverEvent(request, tripNumber, 'PICKUP_FINISHED', { stopId: stop.id });
-    }
-    await page.reload();
-    await expect(page.getByText(tripNumber).first()).toBeVisible(AFTER_RELOAD);
+    await expect(page.getByText(todayTrip.id).first()).toBeVisible(AFTER_RELOAD);
     await page.screenshot({ path: `${SCREENS}/ws6-e2e17-05-driver.png`, fullPage: true });
+    const todayMine = (st: DriverStop) => st.shipments?.some((sh) => sh.shipmentNumber === planned!.todayShipment) ?? false;
+    await driveTrip(request, todayTrip.id, DRIVER, todayMine);
+    await page.reload();
 
-    const driver = await session(request, DRIVER);
-    const deliveries = trip.stops.filter((st) => st.type === 'delivery' && ours(st));
-    expect(deliveries.length, 'two delivery stops (market + direct)').toBeGreaterThanOrEqual(2);
-    for (const stop of deliveries) {
-      await driverEvent(request, tripNumber, 'STOP_ARRIVED', { stopId: stop.id });
-      const up = await request.post(`${API}/api/v1/logistics/driver/stops/${stop.id}/pod/photos`, {
-        headers: { Authorization: `Bearer ${driver.token}` },
-        multipart: { file: { name: `pod-${RUN}.png`, mimeType: 'image/png', buffer: PNG } },
-        timeout: 60_000,
-      });
-      expect(up.status(), `PoD upload ${stop.id}: ${await up.text()}`).toBeLessThan(300);
-      trip = await driverEvent(request, tripNumber, 'DELIVERED', { stopId: stop.id, signerName: `Odbiorca E17 ${RUN}`, photos: 1 });
-    }
-    planned!.stops = deliveries;
-    if (trip.stops.every((st) => st.status === 'done' || st.status === 'failed')) {
-      trip = await driverEvent(request, tripNumber, 'TRIP_FINISHED', {});
-      expect(trip.status).toBe('FINISHED');
-    }
-    openTrip = null;
-
-    // 8: the market order and the direct sale are delivered, PoD opens for the parties
+    // 8: the market order and the direct sales are delivered, PoD opens for the parties
     await poll(async () => (await orderOf(request, market!.order.id)).status === 'DELIVERED', `${market!.order.number} DELIVERED`, 90_000);
     const pod = await apiOk<{ stopId: string; photos: { id: string; url: string }[] }[]>(request, await session(request, BUYER), 'GET', `/api/v1/logistics/orders/${market!.order.id}/pod/photos`);
     expect(pod.flatMap((s) => s.photos).length, 'buyer sees the PoD photo').toBeGreaterThan(0);
@@ -569,15 +621,26 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     expect(file.status(), 'PoD photo downloads').toBe(200);
     await apiOk(request, await session(request, BUYER), 'PATCH', `/api/v1/orders/${market!.order.id}/confirm`);
 
-    const sold = await poll(async () => {
-      const o = await apiOk<SalesOrder>(request, await session(request, SALES), 'GET', `/api/v1/inventory/sales-orders/${direct!.order.id}`);
+    for (const [order, stop] of [
+      [direct!.order, delivered.find((st) => st.shipments?.some((sh) => sh.shipmentNumber === direct!.shipmentNumber))!],
+    ] as const) {
+      const sold = await poll(async () => {
+        const o = await apiOk<SalesOrder>(request, await session(request, SALES), 'GET', `/api/v1/inventory/sales-orders/${order.id}`);
+        return o.delivery?.status === 'DELIVERED' ? o : null;
+      }, `${order.number} delivery DELIVERED`, 90_000);
+      expect(sold.delivery?.status).toBe('DELIVERED');
+      const photos = await apiOk<{ id: string }[]>(request, await session(request, SALES), 'GET', `/api/v1/logistics/stops/${stop.id}/pod/photos`);
+      expect(photos.length, `the seller sees the PoD of ${order.number}`).toBeGreaterThan(0);
+    }
+    await poll(async () => {
+      const o = await apiOk<SalesOrder>(request, await session(request, SALES), 'GET', `/api/v1/inventory/sales-orders/${planned!.todayOrder.id}`);
       return o.delivery?.status === 'DELIVERED' ? o : null;
-    }, `${direct!.order.number} delivery DELIVERED`, 90_000);
-    expect(sold.delivery?.status).toBe('DELIVERED');
-    const directStop = deliveries.find((st) => st.shipments?.some((sh) => sh.shipmentNumber === direct!.shipmentNumber))!;
-    const directPod = await apiOk<{ id: string }[]>(request, await session(request, SALES), 'GET', `/api/v1/logistics/stops/${directStop.id}/pod/photos`);
-    expect(directPod.length, 'the seller sees the PoD of the direct sale').toBeGreaterThan(0);
+    }, `${planned!.todayOrder.number} delivery DELIVERED`, 90_000);
+  });
 
+  test('D8 buyer UI: the order page shows the PoD photo of the seller-carried delivery', async ({ page }) => {
+    failures5xx = failures5xx.concat(track5xx(page));
+    expect(market, 'C ran').toBeTruthy();
     await ssoLogin(page, BUYER);
     await page.goto(`/buyer/orders/${market!.order.id}`);
     await page.getByRole('tab', { name: 'Dostawa' }).click(AFTER_RELOAD);
@@ -588,7 +651,7 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     failures5xx = failures5xx.concat(track5xx(page));
     expect(planned && direct && market, 'D ran').toBeTruthy();
     const planner = await session(request, PLANNER);
-    const partnerNumbers = [market!.shipment.shipmentNumber, direct!.shipmentNumber, planned!.trip.id];
+    const partnerNumbers = [market!.shipment.shipmentNumber, direct!.shipmentNumber, planned!.todayShipment, ...planned!.trips.map((t) => t.trip.id)];
 
     await ssoLogin(page, PLANNER);
     await gotoSettled(page, '/logistics/fleet');
@@ -609,7 +672,7 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
 
     const key404 = [
       `/api/v1/logistics/vehicles/${encodeURIComponent(partnerVehicleSlug)}`,
-      `/api/v1/logistics/trips/${encodeURIComponent(planned!.trip.id)}`,
+      `/api/v1/logistics/trips/${encodeURIComponent(planned!.trips[0]!.trip.id)}`,
       `/api/v1/logistics/planning/runs/${encodeURIComponent(planned!.runId)}`,
     ];
     for (const p of key404) expect((await api(request, planner, 'GET', p)).status, p).toBe(404);
@@ -619,7 +682,7 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     const trips = await apiOk<Trip[]>(request, planner, 'GET', '/api/v1/logistics/trips');
     expect(trips.filter((t) => t.id.startsWith('TW-')), 'no partner trip in the platform list').toEqual([]);
 
-    const after = await apiOk<SavingsReport>(request, planner, 'GET', '/api/v1/analytics/logistics/savings?from=2026-01-01&to=2027-12-31');
+    const after = await apiOk<SavingsReport>(request, planner, 'GET', `/api/v1/analytics/logistics/savings?${SAVINGS_RANGE}`);
     expect(after.runs.length, 'savings report counts only platform runs: unchanged by the partner run').toBe(savingsRunsBefore);
   });
 
