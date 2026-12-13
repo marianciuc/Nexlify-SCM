@@ -39,6 +39,7 @@ public class ProfitMartProjector {
 
     static final Set<String> CANCELLED = Set.of("CANCELLED", "REJECTED");
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    static final String SELLER_DELIVERY = "SELLER";
 
     private final NamedParameterJdbcTemplate jdbc;
     private final Clock clock;
@@ -129,18 +130,21 @@ public class ProfitMartProjector {
             goods = lines.stream().map(Line::goods).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
         BigDecimal commission = decimal(p, "commissionNet");
+        // WS-6 §5.13: the seller's own delivery is the seller's revenue (its goods invoice, no commission)
+        boolean sellerDelivery = SELLER_DELIVERY.equals(text(p, "deliveryMode"));
         jdbc.update("""
                 INSERT INTO platform_revenue_facts (order_id, order_number, seller_company_id, buyer_company_id, source,
-                    placed_at, goods_net, commission_snapshot, commission_net, delivery_price_net, order_date)
+                    placed_at, goods_net, commission_snapshot, commission_net, delivery_price_net, order_date,
+                    delivery_mode)
                 VALUES (:id, :number, :seller, :buyer, :source, :placed, :goods, :commission, COALESCE(:commission, 0),
-                    :delivery, :date)
+                    :delivery, :date, :mode)
                 ON CONFLICT (order_id) DO UPDATE SET
                     order_number = EXCLUDED.order_number, seller_company_id = EXCLUDED.seller_company_id,
                     buyer_company_id = EXCLUDED.buyer_company_id, source = EXCLUDED.source,
                     placed_at = EXCLUDED.placed_at, goods_net = EXCLUDED.goods_net,
                     commission_snapshot = EXCLUDED.commission_snapshot,
                     delivery_price_net = EXCLUDED.delivery_price_net, order_date = EXCLUDED.order_date,
-                    origin = 'EVENT'
+                    delivery_mode = EXCLUDED.delivery_mode, origin = 'EVENT'
                 """, params()
                 .addValue("id", orderId)
                 .addValue("number", text(p, "orderNumber", "number"))
@@ -150,8 +154,10 @@ public class ProfitMartProjector {
                 .addValue("placed", ts(placedAt))
                 .addValue("goods", money(goods))
                 .addValue("commission", commission == null ? null : money(commission))
-                .addValue("delivery", money(nz(decimal(p, "deliveryPriceNet", "deliveryNet"))))
-                .addValue("date", orderDate));
+                .addValue("delivery", sellerDelivery ? money(BigDecimal.ZERO)
+                        : money(nz(decimal(p, "deliveryPriceNet", "deliveryNet"))))
+                .addValue("date", orderDate)
+                .addValue("mode", sellerDelivery ? SELLER_DELIVERY : "PLATFORM"));
         jdbc.update("DELETE FROM profit_facts WHERE order_id = :id", params().addValue("id", orderId));
         for (Line l : lines) {
             jdbc.update("""
@@ -370,6 +376,10 @@ public class ProfitMartProjector {
         if (shipmentId == null || orderId == null || (kind != null && !"ORDER".equalsIgnoreCase(kind))) {
             return false;
         }
+        String carrierKind = text(p, "carrierKind");
+        if (carrierKind != null && !"PLATFORM".equalsIgnoreCase(carrierKind)) {
+            return false; // WS-6: a partner fleet's cost is not a platform logistics cost
+        }
         jdbc.update("""
                 INSERT INTO profit_shipment_costs (shipment_id, order_id, solo_cost_net, allocated_cost_net)
                 VALUES (:id, :order, :solo, :alloc)
@@ -391,7 +401,8 @@ public class ProfitMartProjector {
      */
     public void refresh(UUID orderId) {
         List<Map<String, Object>> header = jdbc.queryForList(
-                "SELECT commission_snapshot FROM platform_revenue_facts WHERE order_id = :id", params().addValue("id", orderId));
+                "SELECT commission_snapshot, delivery_mode FROM platform_revenue_facts WHERE order_id = :id",
+                params().addValue("id", orderId));
         if (header.isEmpty()) {
             return; // OrderSubmitted not seen yet: staged inputs are applied when it arrives
         }
@@ -435,14 +446,18 @@ public class ProfitMartProjector {
                 FROM profit_shipment_costs WHERE order_id = :id
                 """, params().addValue("id", orderId));
         boolean planned = ((Number) ship.get("planned")).longValue() > 0;
+        // WS-6 §5.13: a seller-carried order has no platform delivery cost - complete without logistics events
+        boolean sellerDelivery = SELLER_DELIVERY.equals(header.getFirst().get("delivery_mode"));
         jdbc.update("""
                 UPDATE platform_revenue_facts SET commission_net = :commission, delivery_solo_cost = :solo,
                     delivery_alloc_cost = :alloc, completed_at = :completed, cancelled_at = :cancelled
                 WHERE order_id = :id
                 """, params().addValue("id", orderId)
                 .addValue("commission", money(nz(commission)))
-                .addValue("solo", planned ? money((BigDecimal) ship.get("solo")) : null)
-                .addValue("alloc", planned ? money((BigDecimal) ship.get("alloc")) : null)
+                .addValue("solo", sellerDelivery ? money(BigDecimal.ZERO)
+                        : planned ? money((BigDecimal) ship.get("solo")) : null)
+                .addValue("alloc", sellerDelivery ? money(BigDecimal.ZERO)
+                        : planned ? money((BigDecimal) ship.get("alloc")) : null)
                 .addValue("completed", ts(completedAt))
                 .addValue("cancelled", ts(cancelledAt)));
     }
