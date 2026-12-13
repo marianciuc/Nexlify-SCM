@@ -43,6 +43,15 @@ export interface QuoteDetails {
 }
 
 /** Delivery quote for one seller group (SCR-105 card). */
+/** Who carries the order (WS-6 §5.13): the platform fleet, or the seller's own fleet ("Dostawa własna"). */
+export type DeliveryMode = 'PLATFORM' | 'SELLER';
+
+/** Mirrors orders `Views.Delivery`: `carrierName` = the seller's name for `SELLER`, null for the platform. */
+export interface OrderDelivery {
+  mode: DeliveryMode;
+  carrierName: string | null;
+}
+
 export interface SellerDeliveryQuote {
   quoteId: string;
   sellerId: string;
@@ -60,6 +69,8 @@ export interface SellerDeliveryQuote {
   fallback: boolean;
   validUntil: string;
   details: QuoteDetails;
+  /** WS-6: carrier of this quote; absent in older fixtures = the platform fleet. */
+  delivery?: OrderDelivery;
 }
 
 export interface CheckoutQuote {
@@ -196,6 +207,8 @@ export interface PurchaseOrder {
   paymentFailure?: string;
   /** ERP-import DRAFT waiting for the buyer's review (note 08 T2); absent otherwise. */
   importFlags?: ImportFlag[];
+  /** WS-6: carrier of the order; absent in older fixtures = the platform fleet. */
+  delivery?: OrderDelivery;
 }
 
 export type ImportFlag = 'PRICE_MISMATCH' | 'REVIEW';

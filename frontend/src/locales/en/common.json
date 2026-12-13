@@ -1,6 +1,12 @@
 {
   "common": {
-    "success": "Success"
+    "success": "Success",
+    "deliveryCarrier": {
+      "label": "Carrier",
+      "platform": "Nexlify transport",
+      "seller": "Seller transport ({{name}})",
+      "sellerAnonymous": "Seller transport"
+    }
   },
   "status": {
     "order": {

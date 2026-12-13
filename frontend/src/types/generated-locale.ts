@@ -5513,8 +5513,16 @@ export interface TranslationKeys_Buyer {
   finance: TranslationKeys_Buyer_Finance;
 }
 
+export interface TranslationKeys_Common_DeliveryCarrier {
+  label: string;
+  platform: string;
+  seller: string;
+  sellerAnonymous: string;
+}
+
 export interface TranslationKeys_Common {
   success: string;
+  deliveryCarrier: TranslationKeys_Common_DeliveryCarrier;
 }
 
 export interface TranslationKeys_Status_Order {
@@ -15402,6 +15410,45 @@ export interface TranslationKeys_Transport_Setup {
   steps: TranslationKeys_Transport_Setup_Steps;
 }
 
+export interface TranslationKeys_Transport_SelfDelivery_MissingItem {
+  DEPOT: string;
+  VEHICLE: string;
+  DRIVER: string;
+}
+
+export interface TranslationKeys_Transport_SelfDelivery_Validation {
+  required: string;
+  range: string;
+  decimals: string;
+  depot: string;
+}
+
+export interface TranslationKeys_Transport_SelfDelivery {
+  title: string;
+  description: string;
+  enabled: string;
+  enabledHint: string;
+  depot: string;
+  depotPlaceholder: string;
+  radius: string;
+  radiusHint: string;
+  leadDays: string;
+  leadDaysHint: string;
+  days: string;
+  basePrice: string;
+  perKm: string;
+  perKmSuffix: string;
+  example: string;
+  zoneName: string;
+  mapLabel: string;
+  submit: string;
+  toast: string;
+  loadError: string;
+  missing: string;
+  missingItem: TranslationKeys_Transport_SelfDelivery_MissingItem;
+  validation: TranslationKeys_Transport_SelfDelivery_Validation;
+}
+
 export interface TranslationKeys_Transport {
   nav: TranslationKeys_Transport_Nav;
   banner: TranslationKeys_Transport_Banner;
@@ -15414,6 +15461,7 @@ export interface TranslationKeys_Transport {
   trips: TranslationKeys_Transport_Trips;
   runs: TranslationKeys_Transport_Runs;
   setup: TranslationKeys_Transport_Setup;
+  selfDelivery: TranslationKeys_Transport_SelfDelivery;
 }
 
 export interface TranslationKeys_Warehouse_Nav {
@@ -21287,6 +21335,10 @@ export type TranslationPath =
   | 'buyer.finance.tier.levels.C'
   | 'buyer.finance.tier.levels.D'
   | 'common.success'
+  | 'common.deliveryCarrier.label'
+  | 'common.deliveryCarrier.platform'
+  | 'common.deliveryCarrier.seller'
+  | 'common.deliveryCarrier.sellerAnonymous'
   | 'status.order.DRAFT'
   | 'status.order.SUBMITTED'
   | 'status.order.RESERVED'
@@ -27032,6 +27084,34 @@ export type TranslationPath =
   | 'transport.setup.steps.selfDelivery.title'
   | 'transport.setup.steps.selfDelivery.hint'
   | 'transport.setup.steps.selfDelivery.action'
+  | 'transport.selfDelivery.title'
+  | 'transport.selfDelivery.description'
+  | 'transport.selfDelivery.enabled'
+  | 'transport.selfDelivery.enabledHint'
+  | 'transport.selfDelivery.depot'
+  | 'transport.selfDelivery.depotPlaceholder'
+  | 'transport.selfDelivery.radius'
+  | 'transport.selfDelivery.radiusHint'
+  | 'transport.selfDelivery.leadDays'
+  | 'transport.selfDelivery.leadDaysHint'
+  | 'transport.selfDelivery.days'
+  | 'transport.selfDelivery.basePrice'
+  | 'transport.selfDelivery.perKm'
+  | 'transport.selfDelivery.perKmSuffix'
+  | 'transport.selfDelivery.example'
+  | 'transport.selfDelivery.zoneName'
+  | 'transport.selfDelivery.mapLabel'
+  | 'transport.selfDelivery.submit'
+  | 'transport.selfDelivery.toast'
+  | 'transport.selfDelivery.loadError'
+  | 'transport.selfDelivery.missing'
+  | 'transport.selfDelivery.missingItem.DEPOT'
+  | 'transport.selfDelivery.missingItem.VEHICLE'
+  | 'transport.selfDelivery.missingItem.DRIVER'
+  | 'transport.selfDelivery.validation.required'
+  | 'transport.selfDelivery.validation.range'
+  | 'transport.selfDelivery.validation.decimals'
+  | 'transport.selfDelivery.validation.depot'
   | 'warehouse.nav.dispatches'
   | 'warehouse.nav.stock'
   | 'warehouse.nav.loading'

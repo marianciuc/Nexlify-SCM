@@ -196,6 +196,40 @@
           "action": "Przejdź do ustawień"
         }
       }
+    },
+    "selfDelivery": {
+      "title": "Dostawa własna na rynku",
+      "description": "Zamówienia z rynku z adresem w Twojej strefie dowozisz własną flotą i fakturujesz dostawę na fakturze za towar, bez prowizji. Poza strefą dowozi flota Nexlify.",
+      "enabled": "Włącz dostawę własną",
+      "enabledHint": "Kupujący w strefie zobaczą przy zamówieniu „Transport sprzedawcy”.",
+      "depot": "Depo",
+      "depotPlaceholder": "Wybierz depo",
+      "radius": "Promień strefy",
+      "radiusHint": "Odległość w linii prostej od depo.",
+      "leadDays": "Czas realizacji",
+      "leadDaysHint": "Dni robocze do najwcześniejszej dostawy.",
+      "days": "dni",
+      "basePrice": "Cena bazowa netto",
+      "perKm": "Cena za km netto",
+      "perKmSuffix": "zł/km",
+      "example": "Przykład: {{base}} + {{perKm}} × {{km}} km = {{price}} netto",
+      "zoneName": "Strefa dostawy własnej — {{km}} km",
+      "mapLabel": "Strefa dostawy własnej na mapie",
+      "submit": "Zapisz",
+      "toast": "Zapisano ustawienia dostawy własnej",
+      "loadError": "Nie udało się wczytać ustawień dostawy własnej.",
+      "missing": "Brakuje: {{items}}.",
+      "missingItem": {
+        "DEPOT": "depo",
+        "VEHICLE": "aktywny pojazd",
+        "DRIVER": "aktywny kierowca"
+      },
+      "validation": {
+        "required": "Podaj wartość",
+        "range": "Wartość od {{min}} do {{max}}",
+        "decimals": "Najwyżej {{n}} miejsca po przecinku",
+        "depot": "Wybierz depo, aby włączyć dostawę własną"
+      }
     }
   }
 }

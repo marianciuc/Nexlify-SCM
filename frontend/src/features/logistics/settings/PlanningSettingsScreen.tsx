@@ -16,11 +16,12 @@ import { toast } from '@/components/overlays';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { HistoryPanel } from '@/features/transport/history/HistoryPanel';
+import { SelfDeliverySettings } from '@/features/transport/settings/SelfDeliverySettings';
 import { apiErrorCopy, type ApiErrorCopy } from '@/lib/api-error-copy';
 import { formatNumber } from '@/lib/format';
 import { SettingsPage, StateFrame } from '@/patterns';
 
-import { useLogisticsPath } from '../shared/base';
+import { useIsPartnerWorkspace, useLogisticsPath } from '../shared/base';
 import { useLogisticsFormat } from '../shared/format';
 
 /** Backend ranges of the crew rates (PUT `/planning/settings/crew-rates`). */
@@ -180,6 +181,7 @@ export function CrewRatesSection() {
 export function PlanningSettingsScreen() {
   const { t } = useTranslation();
   const lp = useLogisticsPath();
+  const partner = useIsPartnerWorkspace();
   const fmt = useLogisticsFormat();
   const query = usePlanningSettingsQuery();
   const s = query.data;
@@ -218,6 +220,8 @@ export function PlanningSettingsScreen() {
         </>
       )}
       <CrewRatesSection />
+      {/* WS-6 §5.12: "Dostawa własna na rynku" exists for a partner fleet only (the platform has no seller zone) */}
+      {partner ? <SelfDeliverySettings /> : null}
       <HistoryPanel types={['PARAMS', 'CREW_RATES', 'SELF_DELIVERY']} />
     </SettingsPage>
   );

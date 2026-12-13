@@ -194,6 +194,40 @@
           "action": "Go to settings"
         }
       }
+    },
+    "selfDelivery": {
+      "title": "Own delivery on the marketplace",
+      "description": "Marketplace orders with an address in your zone are delivered by your own fleet and the delivery is invoiced on your goods invoice, with no commission. Outside the zone the Nexlify fleet delivers.",
+      "enabled": "Enable own delivery",
+      "enabledHint": "Buyers in the zone will see “Seller transport” on their order.",
+      "depot": "Depot",
+      "depotPlaceholder": "Choose a depot",
+      "radius": "Zone radius",
+      "radiusHint": "Straight-line distance from the depot.",
+      "leadDays": "Lead time",
+      "leadDaysHint": "Working days until the earliest delivery.",
+      "days": "days",
+      "basePrice": "Base price, net",
+      "perKm": "Price per km, net",
+      "perKmSuffix": "PLN/km",
+      "example": "Example: {{base}} + {{perKm}} × {{km}} km = {{price}} net",
+      "zoneName": "Own delivery zone — {{km}} km",
+      "mapLabel": "Own delivery zone on the map",
+      "submit": "Save",
+      "toast": "Own delivery settings saved",
+      "loadError": "Could not load the own delivery settings.",
+      "missing": "Missing: {{items}}.",
+      "missingItem": {
+        "DEPOT": "a depot",
+        "VEHICLE": "an active vehicle",
+        "DRIVER": "an active driver"
+      },
+      "validation": {
+        "required": "Enter a value",
+        "range": "Value from {{min}} to {{max}}",
+        "decimals": "At most {{n}} decimal places",
+        "depot": "Choose a depot to enable own delivery"
+      }
     }
   }
 }

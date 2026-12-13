@@ -76,8 +76,18 @@ export interface MapDepot extends LatLng {
   detail?: string;
 }
 
+/** Service zone drawn as a circle around a point, e.g. the "Dostawa własna" radius around the depot. */
+export interface MapZone extends LatLng {
+  id: string;
+  /** Circle radius in metres. */
+  radiusMeters: number;
+  name: string;
+}
+
 export interface MapPanelProps {
   mode: MapPanelMode;
+  /** Zone circles drawn in every map mode (the map fits them) and listed in the table view. */
+  zones?: MapZone[];
   /** Depot markers drawn in every map mode and listed in the table view. */
   depots?: MapDepot[];
   routes?: MapRoute[];
@@ -107,6 +117,7 @@ export interface MapPanelProps {
 const NO_ROUTES: MapRoute[] = [];
 const NO_VEHICLES: MapVehicle[] = [];
 const NO_DEPOTS: MapDepot[] = [];
+const NO_ZONES: MapZone[] = [];
 const NO_HIDDEN: string[] = [];
 const OSM_TILES = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_FAILURE_LIMIT = 3;
@@ -198,6 +209,7 @@ export function MapPanel({
   routes = NO_ROUTES,
   vehicles = NO_VEHICLES,
   depots = NO_DEPOTS,
+  zones = NO_ZONES,
   delivery,
   hiddenRouteIds = NO_HIDDEN,
   highlightedRouteId = null,
@@ -425,6 +437,18 @@ export function MapPanel({
         .addTo(group);
     }
 
+    for (const z of zones) {
+      const circle = L.circle([z.lat, z.lng], {
+        radius: z.radiusMeters,
+        weight: 2,
+        fillOpacity: 0.08,
+        interactive: false,
+        className: 'ops-map-zone',
+      }).addTo(group);
+      const zoneBounds = circle.getBounds();
+      if (zoneBounds.isValid()) bounds.push(zoneBounds.getNorthWest(), zoneBounds.getSouthEast());
+    }
+
     for (const d of depots) {
       bounds.push([d.lat, d.lng]);
       const el = addPortal(
@@ -452,7 +476,7 @@ export function MapPanel({
     return () => {
       group.remove();
     };
-  }, [mapReady, showMap, effectiveMode, routes, vehicles, depots, delivery, hidden, highlightedRouteId, selectable, t]);
+  }, [mapReady, showMap, effectiveMode, routes, vehicles, depots, zones, delivery, hidden, highlightedRouteId, selectable, t]);
 
   const rows = React.useMemo(
     () =>
@@ -462,8 +486,10 @@ export function MapPanel({
         vehicles,
         delivery,
         hidden
-      ).concat(depots.map(d => ({ id: `depot-${d.id}`, name: d.name, detail: d.detail }))),
-    [effectiveMode, mode, routes, vehicles, depots, delivery, hidden]
+      )
+        .concat(depots.map(d => ({ id: `depot-${d.id}`, name: d.name, detail: d.detail })))
+        .concat(zones.map(z => ({ id: `zone-${z.id}`, name: z.name }))),
+    [effectiveMode, mode, routes, vehicles, depots, zones, delivery, hidden]
   );
   const columns = React.useMemo(() => {
     const col = createColumnHelper<TableRow>();

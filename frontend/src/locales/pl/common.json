@@ -1,6 +1,12 @@
 {
   "common": {
-    "success": "Gotowe"
+    "success": "Gotowe",
+    "deliveryCarrier": {
+      "label": "Przewoźnik",
+      "platform": "Transport Nexlify",
+      "seller": "Transport sprzedawcy ({{name}})",
+      "sellerAnonymous": "Transport sprzedawcy"
+    }
   },
   "status": {
     "order": {

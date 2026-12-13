@@ -6,3 +6,4 @@ export * from './DeliveryWindowOption';
 export * from './OrderTimeline';
 export * from './CountdownTimer';
 export * from './OrderChainStrip';
+export * from './delivery-carrier';
