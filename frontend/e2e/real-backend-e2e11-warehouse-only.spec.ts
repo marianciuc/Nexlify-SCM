@@ -130,7 +130,8 @@ test.describe('E2E-11 warehouse-only company (WS-0)', () => {
     const current = page.getByTestId('plan-START');
     await expect(current).toHaveAttribute('data-current', 'true', AFTER_RELOAD);
     await expect(page.getByTestId('usage-WAREHOUSES')).toContainText('1');
-    await expect(page.getByTestId('module-TRANSPORT')).toContainText('wkrótce');
+    // WS-6: Transport is a real module now (39 zł per vehicle), no longer "wkrótce".
+    await expect(page.getByTestId('module-TRANSPORT')).toContainText('39 zł');
     await expect(page.getByTestId('module-MARKET').getByRole('switch')).not.toBeChecked();
     await expect(page.getByText('Zapisano magazyn')).toBeHidden({ timeout: 20_000 });
     await page.screenshot({ path: `${SCREENS}/ws0-subscription.png`, fullPage: true });

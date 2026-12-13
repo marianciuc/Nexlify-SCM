@@ -121,6 +121,8 @@ test('E2E-05: PZ with landed cost → order → pick list → trip with scan + s
 
   // --- 1. PZ with an additional cost → landed unit cost ------------------------------------------------------------
   const wh = await apiLogin(request, WAREHOUSE);
+  // Expiry 30 days out: top-up batches of other specs (CP-…) expire ~120 days after their run, so a run a few days
+  // later would otherwise lose FEFO to them (seen 2026-12-13 with CP-2612-1209-1733).
   const pz = await apiOk<{ id: string; number: string; status: string; lines: { batchNo: string; allocated?: string; unitCost?: string }[] }>(
     request, wh, 'POST', '/api/v1/inventory/documents', {
       type: 'PZ',
@@ -129,7 +131,7 @@ test('E2E-05: PZ with landed cost → order → pick list → trip with scan + s
       supplierDocNo: `FV/E2E05/${RUN}`,
       date: today(),
       note: `${SPEC} ${RUN}: receipt with transport cost`,
-      lines: [{ id: 'l1', productName: PRODUCT, gtin: GTIN, batchNo: BATCH, expiresAt: inDays(120), quantity: QTY, price: PRICE, weightKgPerUnit: 10.5 }],
+      lines: [{ id: 'l1', productName: PRODUCT, gtin: GTIN, batchNo: BATCH, expiresAt: inDays(30), quantity: QTY, price: PRICE, weightKgPerUnit: 10.5 }],
       costs: [{ id: 'c1', kind: 'TRANSPORT', note: `Trans-Bałtyk ${RUN}`, amount: TRANSPORT, key: 'value' }],
     });
   expect(pz.number, 'PZ numbered on posting').toMatch(/^PZ\//);
