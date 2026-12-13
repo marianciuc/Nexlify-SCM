@@ -307,8 +307,11 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     let podStopId: string | null = null;
     let podOrderId: string | null = null;
     const buyer = await session(request, BUYER);
-    const list = await apiOk<{ id: string }[] | { content: { id: string }[] }>(request, buyer, 'GET', '/api/v1/orders?role=buyer');
-    for (const o of (Array.isArray(list) ? list : list.content).slice(0, 40)) {
+    const list = await apiOk<{ id: string; delivery?: { mode: string } }[] | { content: { id: string; delivery?: { mode: string } }[] }>(request, buyer, 'GET', '/api/v1/orders?role=buyer');
+    for (const o of (Array.isArray(list) ? list : list.content).slice(0, 60)) {
+      // orders carried by Mega-Trade itself (earlier e17 runs) are legitimately visible to the partner
+      const mode = o.delivery?.mode ?? (await orderOf(request, o.id)).delivery?.mode;
+      if (mode === 'SELLER') continue;
       const photos = await api<{ stopId: string }[]>(request, buyer, 'GET', `/api/v1/logistics/orders/${o.id}/pod/photos`);
       if (photos.status === 200 && photos.body.length > 0) {
         podStopId = photos.body[0]!.stopId;
