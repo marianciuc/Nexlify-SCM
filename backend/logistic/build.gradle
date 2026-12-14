@@ -99,7 +99,24 @@ jacoco {
 
 tasks.named('test') {
     useJUnitPlatform {
-        excludeTags 'integration'
+        excludeTags 'integration', 'live'
+    }
+}
+
+// WS-7: the real InPost ShipX sandbox (needs INPOST_SHIPX_TOKEN and INPOST_SHIPX_ORGANIZATION_ID; skipped without them).
+// Never part of `check`.
+tasks.register('liveTest', Test) {
+    description = 'LIVE InPost ShipX sandbox smoke (@Tag("live")).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'live'
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
     }
 }
 
@@ -123,7 +140,8 @@ tasks.named('check') {
 // feature packages without these names are reported, not gated (owner decision, OQ-2).
 def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexifly.*.service*',
                         'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*',
-                        'com.marianciuc.nexifly.logistic.carrier*', 'com.marianciuc.nexifly.logistic.selfdelivery*']
+                        'com.marianciuc.nexifly.logistic.carrier*', 'com.marianciuc.nexifly.logistic.selfdelivery*',
+                        'com.marianciuc.nexifly.logistic.courier*']
 def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
 
 def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')

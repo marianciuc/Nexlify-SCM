@@ -641,6 +641,22 @@ PATCH /routes/{id}/dispatch, PATCH /routes/{id}/stops/{stopId}/deliver, GET /rep
 
 ---
 
+### 6.2 WS-7 courier delivery (screens SCR-K01 / SCR-K02 under `/supplier/couriers`, panels on the sales order, the pool and the buyer order; hooks `api/logistics/courier.ts`)
+
+Third delivery mode next to the platform fleet and the partner fleet. The seller company comes from the JWT; a foreign parcel answers **404**; module `COURIERS` (402 `MODULE_NOT_ENABLED`) gates creation and labels. Default carrier is the Fake; live InPost ShipX only with `INPOST_SHIPX_TOKEN` + `INPOST_SHIPX_ORGANIZATION_ID`.
+
+| METHOD | Path | Query | Request body | Response | Frontend fn | Status / notes |
+|---|---|---|---|---|---|---|
+| GET | /api/v1/logistics/courier/config | – | – | `ConfigView` | `courier.ts#useCourierConfig` | **E** provider, simulation flag, price per label |
+| GET | /api/v1/logistics/courier/shipments | `status, salesOrderId, orderId, limit` | – | `CourierView[]` | `courier.ts#useCourierList` | **E** own parcels only |
+| POST | /api/v1/logistics/courier/shipments | – | `CreateRequest` | `CourierView` (201) | `courier.ts#useCreateCourierMutation` | **E** 402 / 404 / 409 `COURIER_ALREADY_EXISTS` / 422 `COURIER_SOURCE_INVALID`, `COURIER_PROVIDER_REJECTED`; 502/504 carrier outage |
+| GET | /api/v1/logistics/courier/shipments/{id} | – | – | `CourierView` with timeline | `courier.ts#useCourierDetail` | **E** polled while the parcel is open |
+| POST | /api/v1/logistics/courier/shipments/{id}/refresh \| cancel | – | – | `CourierView` | `courier.ts#useRefresh…` / `useCancel…` | **E** cancel 409 `COURIER_INVALID_STATE` after handover |
+| POST | /api/v1/logistics/courier/shipments/{id}/simulate | – | `{status}` | `CourierView` | `courier.ts#useSimulate…` | **E** Fake carrier only, else 409 `COURIER_SIMULATION_UNAVAILABLE` |
+| GET | /api/v1/logistics/courier/shipments/{id}/label | `format=pdf\|zpl\|epl` | – | binary | `courier.ts` (label download) | **E** first download records the per-label charge; 409 `COURIER_LABEL_NOT_READY` |
+| GET | /api/v1/logistics/courier/usage | `month` | – | `{month, labels, amount, currency}` | `courier.ts#useCourierUsage` | **E** |
+| GET | /api/v1/logistics/courier/orders/{orderId} | – | – | `OrderParcelView[]` | `courier.ts#useOrderParcels` | **E** seller and buyer of the order; empty for anyone else |
+
 ### 6.1 WS-6 partner fleet (screens SCR-TR01 … SCR-TR12 under `/transport/**`, sales-order delivery block of `features/trade/sales`; hooks `api/logistics/scope.ts`, `self-delivery.ts`, `audit.ts`, `ops-queries.ts`)
 
 The carrier is always taken from the JWT (`CarrierScope`): a partner sees and changes only rows of its own company, a foreign

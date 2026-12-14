@@ -166,7 +166,8 @@ function underPath(pathname: string, base: string): boolean {
 
 /**
  * Workspace owning a location. Magazyn lives under `/supplier/inventory`, `/supplier/loading`,
- * `/supplier/orders?view=fulfillment`, `/supplier/orders/$id/fulfillment|trace` (82 §2.4).
+ * `/supplier/orders?view=fulfillment`, `/supplier/orders/$id/fulfillment|trace` (82 §2.4); Kurierzy (`/supplier/couriers`, WS-7)
+ * is dispatch work shared by Sprzedaż and Magazyn and opens in the shell of whichever the user holds.
  */
 export function resolveWorkspace(pathname: string, search?: Record<string, unknown> | string): WorkspaceId | null {
   if (underPath(pathname, '/buyer')) return 'buyer';
@@ -178,7 +179,13 @@ export function resolveWorkspace(pathname: string, search?: Record<string, unkno
   if (!underPath(pathname, '/supplier')) return null;
 
   if (SELLER_INVENTORY_PATHS.some((p) => underPath(pathname, p))) return 'supplier';
-  if (underPath(pathname, '/supplier/inventory') || underPath(pathname, '/supplier/loading')) return 'warehouse';
+  if (
+    underPath(pathname, '/supplier/inventory') ||
+    underPath(pathname, '/supplier/loading') ||
+    underPath(pathname, '/supplier/couriers')
+  ) {
+    return 'warehouse';
+  }
   if (/^\/supplier\/orders\/[^/]+\/(fulfillment|trace)\/?$/.test(pathname)) return 'warehouse';
   if (pathname.replace(/\/$/, '') === '/supplier/orders' && readSearchParam(search, 'view') === 'fulfillment') {
     return 'warehouse';

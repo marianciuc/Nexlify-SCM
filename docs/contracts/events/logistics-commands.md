@@ -57,3 +57,9 @@ Consumers: notification, analytics, inventory (dock slots, transfers). Fields fr
 | `TransportDocumentIssued` | 1 | `Trip` | DocumentService.issue | `documentId*`: uuid, `number*`: string, `kind*`: `CMR\|LOAD_PLAN\|WZ\|PACKING_LIST\|POD`, `tripId*`: uuid, `tripNumber*`: string, `stop`: int \| null, `shipmentId`: uuid \| null, `shipmentNumber*`: string \| null (shipment documents), `sellerCompanyIds*`: uuid[], `buyerCompanyIds*`: uuid[] (parties: the shipment of a WZ / packing list / POD, every shipment of the trip for CMR / load plan; additive 2026-11-27 — the event is self-contained because CMR / load plan are written in the approval transaction after `ShipmentPlanned` but under another message key) |
 | `DockSlotsAssigned` | 1 | `DockSlot` | DockService.publishAssigned | `sellerCompanyId*`: uuid \| null, `warehouseId*`: uuid \| null, `warehouse`: string \| null, `date*`: date, `confirmBy*`: string, `reminder*`: bool, `slots*`[{`slotId*`: uuid, `dock*`: string, `start*`: string, `end*`: string, `tripNumber*`: string}] |
 | `DockSlotChanged` | 1 | `DockSlot` | DockService (change request) | `slotId*`: uuid, `sellerCompanyId*`: uuid \| null, `warehouseId*`: uuid \| null, `date*`: date, `requestedStart*`: string, `requestedEnd*`: string, `reason`: string \| null |
+
+## WS-7 additive fields (courier delivery)
+
+`ShipmentPickedUp`, `ShipmentDelivered` and `ShipmentDeliveryFailed` of a shipment handed to an external carrier additionally carry
+`courierShipmentId`, `courierNumber` and `trackingNumber`, and carry **no** `tripId` / `tripNumber` / `podId`. `ShipmentDelivered` then has
+`receivedBy = "Kurier <PROVIDER>"`, `inFull = true`, `withinWindow = true`. Consumers that read `tripId` must treat it as optional.

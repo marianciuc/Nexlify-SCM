@@ -1,0 +1,228 @@
+{
+  "courier": {
+    "nav": {
+      "title": "Couriers"
+    },
+    "title": "Courier parcels",
+    "subtitle": "Send parcels with {{provider}}. You get the label once the parcel is created.",
+    "subtitlePlain": "Send parcels by courier and follow their status.",
+    "provider": {
+      "FAKE": "Test carrier",
+      "INPOST": "InPost ShipX"
+    },
+    "service": {
+      "LOCKER": "Parcel locker",
+      "COURIER": "Courier"
+    },
+    "source": {
+      "SALES_ORDER": "Sales order (direct sale)",
+      "ORDER": "Marketplace order with own delivery",
+      "MANUAL": "Not linked"
+    },
+    "sourceShort": {
+      "SALES_ORDER": "Sale",
+      "ORDER": "Market",
+      "MANUAL": "Not linked"
+    },
+    "list": {
+      "new": "New parcel",
+      "label": "Courier parcels",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "empty": "No courier parcels",
+      "emptyBody": "Create the first parcel to get a label.",
+      "emptyFiltered": "No parcels with the selected status",
+      "noAccess": "This section is not available for your role or plan.",
+      "usage": "This month {{labels}} labels were downloaded, {{amount}} net to be billed.",
+      "col": {
+        "number": "Parcel",
+        "receiver": "Receiver",
+        "destination": "Deliver to",
+        "source": "Source",
+        "tracking": "Tracking number",
+        "created": "Created",
+        "status": "Status"
+      }
+    },
+    "form": {
+      "title": "New courier parcel",
+      "description": "Carrier: {{provider}}. The first download of a label costs {{price}} net.",
+      "descriptionPlain": "Fill in the receiver and the parcel.",
+      "submit": "Create parcel",
+      "loading": "Loading…",
+      "source": "Parcel source",
+      "salesOrder": "Sales order",
+      "pickSalesOrder": "Pick an order",
+      "noSalesOrders": "No orders to send",
+      "poolShipment": "Pool shipment",
+      "pickPoolShipment": "Pick a shipment",
+      "noPoolShipments": "No shipments ready to go by courier",
+      "service": "Service",
+      "size": "Parcel size",
+      "sizeOption": "{{size}} · {{dims}} cm",
+      "weight": "Weight",
+      "weightHint": "From {{min}} to {{max}} kg",
+      "receiver": "Receiver",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "companyName": "Company",
+      "email": "E-mail",
+      "phone": "Phone",
+      "phoneHint": "9 digits, +48 allowed",
+      "lockerCode": "Locker code",
+      "lockerHint": "E.g. KRA010: capital letters and digits, 3 to 16 characters",
+      "address": "Delivery address",
+      "street": "Street",
+      "buildingNumber": "Building number",
+      "postCode": "Post code",
+      "postCodeHint": "Format 00-000",
+      "city": "City",
+      "reference": "Reference",
+      "referenceHint": "Printed on the label, up to 100 characters",
+      "comments": "Notes for the courier",
+      "errors": {
+        "required": "This field is required.",
+        "sourceMissing": "Pick the order the parcel belongs to.",
+        "weightRange": "Enter a weight from 0.1 to 25 kg.",
+        "tooLong60": "Enter at most 60 characters, no control characters.",
+        "tooLong80": "Enter at most 80 characters, no control characters.",
+        "tooLong100": "Enter at most 100 characters, no control characters.",
+        "tooLong120": "Enter at most 120 characters, no control characters.",
+        "tooLong200": "Enter at most 200 characters, no control characters.",
+        "email": "Enter a valid e-mail address.",
+        "phone": "Enter a 9-digit number, optionally with +48.",
+        "locker": "The code is 3 to 16 capital letters and digits, e.g. KRA010.",
+        "building": "The building number may contain digits, letters, / and -.",
+        "postCode": "Enter the code as 00-000."
+      }
+    },
+    "detail": {
+      "title": "Courier parcel",
+      "back": "Back to parcels",
+      "label": "Download label (PDF)",
+      "labelSaved": "The label was downloaded.",
+      "refresh": "Refresh",
+      "cancel": "Cancel parcel",
+      "labelSection": "Label",
+      "labelPrice": "First download of the label: {{price}} net",
+      "labelIssued": "Label issued: {{at}}",
+      "labelPending": "The label will be available once the carrier has registered the parcel.",
+      "parcel": "Parcel",
+      "tracking": "Tracking number",
+      "trackingPending": "Not assigned yet",
+      "service": "Service",
+      "size": "Size",
+      "weight": "Weight",
+      "source": "Source",
+      "reference": "Reference",
+      "comments": "Notes",
+      "created": "Created",
+      "deliveredAt": "Delivered",
+      "receiver": "Receiver",
+      "receiverName": "Name",
+      "receiverCompany": "Company",
+      "email": "E-mail",
+      "phone": "Phone",
+      "locker": "Parcel locker",
+      "address": "Address",
+      "creating": {
+        "title": "Registering the parcel with the carrier",
+        "text": "This takes a few seconds. The page refreshes by itself when the label is ready."
+      },
+      "failed": {
+        "title": "The carrier did not accept the parcel",
+        "REJECTED": "The carrier rejected the parcel data. Create a new parcel with corrected data.",
+        "TIMEOUT": "The carrier did not answer in time. Create the parcel again.",
+        "UNAVAILABLE": "The carrier is temporarily unavailable. Try creating the parcel again shortly.",
+        "UNKNOWN": "The parcel could not be registered. Create it again."
+      }
+    },
+    "cancelDialog": {
+      "title": "Cancel parcel {{number}}?",
+      "description": "The carrier will not collect the parcel and the label stops being valid. This cannot be undone.",
+      "confirm": "Cancel parcel",
+      "keep": "Keep parcel",
+      "done": "Parcel {{number}} was cancelled."
+    },
+    "timeline": {
+      "title": "Parcel history",
+      "empty": "No events."
+    },
+    "simulation": {
+      "badge": "Test carrier",
+      "listHint": "Parcels do not reach a real carrier. You set their statuses by hand on the parcel page.",
+      "title": "Carrier simulation (test mode)",
+      "hint": "The test carrier does not move parcels on. Set the next status to see how the order changes.",
+      "move": "Simulate: {{status}}",
+      "none": "There are no further steps from this status."
+    },
+    "salesOrder": {
+      "title": "Courier",
+      "send": "Send by courier",
+      "empty": "No parcel has been sent for this order yet.",
+      "source": "Sales order {{number}}"
+    },
+    "pool": {
+      "send": "Send by courier",
+      "source": "Pool shipment {{number}} (own delivery)"
+    },
+    "buyer": {
+      "title": "Courier parcel",
+      "status": "Status",
+      "parcel": "Parcel",
+      "service": "Pick-up",
+      "tracking": "Tracking number",
+      "trackingPending": "Not assigned yet",
+      "openTracking": "(opens tracking in a new tab)",
+      "deliveredAt": "Delivered"
+    },
+    "errors": {
+      "carrierSays": "Carrier's answer: {{text}}",
+      "generic": {
+        "title": "The operation failed",
+        "description": "Try again in a moment.",
+        "descriptionWithId": "Try again in a moment. Reference: {{id}}."
+      },
+      "MODULE_NOT_ENABLED": {
+        "title": "The Couriers module is off",
+        "description": "Switch the Couriers module on in the company plan and modules to send parcels by courier."
+      },
+      "COURIER_PROVIDER_UNAVAILABLE": {
+        "title": "The carrier is unavailable",
+        "description": "The carrier could not be reached. Try again in a few minutes."
+      },
+      "COURIER_PROVIDER_TIMEOUT": {
+        "title": "The carrier did not answer in time",
+        "description": "Check the parcel list and create the parcel again if it is not there."
+      },
+      "COURIER_PROVIDER_REJECTED": {
+        "title": "The carrier rejected the parcel",
+        "description": "Correct the receiver or parcel data and try again."
+      },
+      "COURIER_LABEL_NOT_READY": {
+        "title": "The label is not ready yet",
+        "description": "Wait until the parcel is in status \"Label ready\" and download the label again."
+      },
+      "COURIER_INVALID_STATE": {
+        "title": "Not possible in the current status",
+        "description": "The parcel status changed or does not allow this. Refresh the page."
+      },
+      "COURIER_SOURCE_INVALID": {
+        "title": "This order cannot be sent by courier",
+        "description": "Check the order and delivery data: a locker needs a code, a courier an address, and a pool shipment must be ready for planning."
+      },
+      "COURIER_ALREADY_EXISTS": {
+        "title": "This shipment already has a courier parcel",
+        "description": "Open the existing parcel or cancel it before creating a new one."
+      },
+      "COURIER_SIMULATION_UNAVAILABLE": {
+        "title": "Simulation is unavailable",
+        "description": "Statuses can be set by hand only for the test carrier."
+      },
+      "COURIER_PARAM_INVALID": {
+        "title": "The parcel data is invalid",
+        "description": "Check the weight, the phone number and the other form fields."
+      }
+    }
+  }
+}

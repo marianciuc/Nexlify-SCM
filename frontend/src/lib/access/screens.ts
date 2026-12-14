@@ -79,6 +79,9 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-313', path: '/supplier/inventory/transfers', roles: ['WSV', 'OWN'] }, // Przesunięcia
   { id: 'SCR-314', path: '/supplier/inventory/transfers/$id', roles: ['WSV', 'OWN'] }, // Przesunięcie — szczegóły
   { id: 'SCR-315', path: '/supplier/inventory/rebalance', roles: ['WSV', 'OWN'] }, // Rebalansowanie
+  // Kurierzy (WS-7): dispatch by courier; the COURIERS module is checked by the menu and the server (402)
+  { id: 'SCR-K01', path: '/supplier/couriers', roles: ['OWN', 'SAL', 'WOP', 'WSV', 'FLM'] }, // Przesyłki kurierskie
+  { id: 'SCR-K02', path: '/supplier/couriers/$id', roles: ['OWN', 'SAL', 'WOP', 'WSV', 'FLM'] }, // Przesyłka kurierska — szczegóły
   { id: 'SCR-316', path: '/supplier/orders?view=fulfillment', roles: ['WOP', 'WSV', 'SAL', 'OWN'] }, // Do realizacji
   { id: 'SCR-317', path: '/supplier/orders/$orderId/fulfillment', roles: ['WOP', 'WSV', 'OWN'] }, // Kompletacja zamówienia
   { id: 'SCR-318', path: '/supplier/loading', roles: ['WOP', 'WSV', 'OWN'] }, // Załadunki

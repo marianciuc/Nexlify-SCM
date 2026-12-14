@@ -1,4 +1,4 @@
-import { Box, Gavel, LayoutGrid, Percent, Tag, TrendingUp } from 'lucide-react';
+import { Box, Gavel, LayoutGrid, PackageCheck, Percent, Tag, TrendingUp } from 'lucide-react';
 import { createElement } from 'react';
 
 import { analysisMenuGroup } from '../analysis-menu';
@@ -27,6 +27,14 @@ export const supplierMenu: Item[] = [
     url: '/supplier/orders',
     type: MenuItemType.ITEM,
     icon: createElement(Box, { size: 16 }),
+  },
+  {
+    // Kurierzy (WS-7): hidden while the company has no COURIERS module
+    title: 'courier.nav.title',
+    url: '/supplier/couriers',
+    module: 'COURIERS',
+    type: MenuItemType.ITEM,
+    icon: createElement(PackageCheck, { size: 16 }),
   },
   {
     title: 'supplier.sales.menu.bids',

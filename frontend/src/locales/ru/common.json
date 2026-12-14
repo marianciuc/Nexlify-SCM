@@ -316,6 +316,17 @@
     "integrationConnection": {
       "ACTIVE": "Active",
       "REVOKED": "Revoked"
+    },
+    "courier": {
+      "CREATED": "Created",
+      "LABEL_READY": "Label ready",
+      "IN_TRANSIT": "In transit",
+      "OUT_FOR_DELIVERY": "Out for delivery",
+      "READY_FOR_PICKUP": "Ready for pickup",
+      "DELIVERED": "Delivered",
+      "RETURNED": "Returned",
+      "CANCELLED": "Cancelled",
+      "FAILED": "Carrier error"
     }
   },
   "tier": {

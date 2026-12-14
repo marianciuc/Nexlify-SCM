@@ -272,12 +272,15 @@ ON CONFLICT (seq_key) DO UPDATE SET value = GREATEST(number_sequences.value, EXC
 -- seed V918 refers to the same delivered direct sale (ZS/2026/12/0001 -> DW/2026/12/0001, 2026-12-09).
 -- =====================================================================================================================
 INSERT INTO company_entitlements (company_id, plan, modules, features, version, updated_at) VALUES
- ('00000000-0000-0000-0000-000000000030', 'MAGAZYN_PRO', 'MARKET,TRANSPORT', '', 0, '2026-12-01 08:00+01')
+ ('00000000-0000-0000-0000-000000000030', 'MAGAZYN_PRO', 'MARKET,TRANSPORT,COURIERS', '', 0, '2026-12-01 08:00+01')
 ON CONFLICT DO NOTHING;
 -- an already projected row (Mega-Trade seeded before WS-6) learns the module; a later CompanyEntitlementsChanged
 -- (version > 0) overrides it as usual
 UPDATE company_entitlements SET modules = 'MARKET,TRANSPORT', updated_at = now()
 WHERE company_id = '00000000-0000-0000-0000-000000000030' AND version = 0 AND modules NOT LIKE '%TRANSPORT%';
+-- WS-7: Mega-Trade also holds COURIERS (the same rule: only a still unprojected row, version 0, is touched here)
+UPDATE company_entitlements SET modules = modules || ',COURIERS', updated_at = now()
+WHERE company_id = '00000000-0000-0000-0000-000000000030' AND version = 0 AND modules NOT LIKE '%COURIERS%';
 
 INSERT INTO depots (id, carrier_company_id, code, name, address, lat, lng) VALUES
  ('e6100000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000030', 'KRK', 'KRK · Kraków', 'ul. Półłanki 18, 30-740 Kraków', 50.0275, 20.0167)

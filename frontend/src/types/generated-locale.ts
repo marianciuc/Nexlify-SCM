@@ -5876,6 +5876,18 @@ export interface TranslationKeys_Status_IntegrationConnection {
   REVOKED: string;
 }
 
+export interface TranslationKeys_Status_Courier {
+  CREATED: string;
+  LABEL_READY: string;
+  IN_TRANSIT: string;
+  OUT_FOR_DELIVERY: string;
+  READY_FOR_PICKUP: string;
+  DELIVERED: string;
+  RETURNED: string;
+  CANCELLED: string;
+  FAILED: string;
+}
+
 export interface TranslationKeys_Status {
   order: TranslationKeys_Status_Order;
   shipment: TranslationKeys_Status_Shipment;
@@ -5920,6 +5932,7 @@ export interface TranslationKeys_Status {
   webhook: TranslationKeys_Status_Webhook;
   webhookDelivery: TranslationKeys_Status_WebhookDelivery;
   integrationConnection: TranslationKeys_Status_IntegrationConnection;
+  courier: TranslationKeys_Status_Courier;
 }
 
 export interface TranslationKeys_Tier_Buyer {
@@ -7729,6 +7742,293 @@ export interface TranslationKeys_Company {
   exports: TranslationKeys_Company_Exports;
   subscription: TranslationKeys_Company_Subscription;
   invoicing: TranslationKeys_Company_Invoicing;
+}
+
+export interface TranslationKeys_Courier_Nav {
+  title: string;
+}
+
+export interface TranslationKeys_Courier_Provider {
+  FAKE: string;
+  INPOST: string;
+}
+
+export interface TranslationKeys_Courier_Service {
+  LOCKER: string;
+  COURIER: string;
+}
+
+export interface TranslationKeys_Courier_Source {
+  SALES_ORDER: string;
+  ORDER: string;
+  MANUAL: string;
+}
+
+export interface TranslationKeys_Courier_SourceShort {
+  SALES_ORDER: string;
+  ORDER: string;
+  MANUAL: string;
+}
+
+export interface TranslationKeys_Courier_List_Col {
+  number: string;
+  receiver: string;
+  destination: string;
+  source: string;
+  tracking: string;
+  created: string;
+  status: string;
+}
+
+export interface TranslationKeys_Courier_List {
+  new: string;
+  label: string;
+  status: string;
+  allStatuses: string;
+  empty: string;
+  emptyBody: string;
+  emptyFiltered: string;
+  noAccess: string;
+  usage: string;
+  col: TranslationKeys_Courier_List_Col;
+}
+
+export interface TranslationKeys_Courier_Form_Errors {
+  required: string;
+  sourceMissing: string;
+  weightRange: string;
+  tooLong60: string;
+  tooLong80: string;
+  tooLong100: string;
+  tooLong120: string;
+  tooLong200: string;
+  email: string;
+  phone: string;
+  locker: string;
+  building: string;
+  postCode: string;
+}
+
+export interface TranslationKeys_Courier_Form {
+  title: string;
+  description: string;
+  descriptionPlain: string;
+  submit: string;
+  loading: string;
+  source: string;
+  salesOrder: string;
+  pickSalesOrder: string;
+  noSalesOrders: string;
+  poolShipment: string;
+  pickPoolShipment: string;
+  noPoolShipments: string;
+  service: string;
+  size: string;
+  sizeOption: string;
+  weight: string;
+  weightHint: string;
+  receiver: string;
+  firstName: string;
+  lastName: string;
+  companyName: string;
+  email: string;
+  phone: string;
+  phoneHint: string;
+  lockerCode: string;
+  lockerHint: string;
+  address: string;
+  street: string;
+  buildingNumber: string;
+  postCode: string;
+  postCodeHint: string;
+  city: string;
+  reference: string;
+  referenceHint: string;
+  comments: string;
+  errors: TranslationKeys_Courier_Form_Errors;
+}
+
+export interface TranslationKeys_Courier_Detail_Creating {
+  title: string;
+  text: string;
+}
+
+export interface TranslationKeys_Courier_Detail_Failed {
+  title: string;
+  REJECTED: string;
+  TIMEOUT: string;
+  UNAVAILABLE: string;
+  UNKNOWN: string;
+}
+
+export interface TranslationKeys_Courier_Detail {
+  title: string;
+  back: string;
+  label: string;
+  labelSaved: string;
+  refresh: string;
+  cancel: string;
+  labelSection: string;
+  labelPrice: string;
+  labelIssued: string;
+  labelPending: string;
+  parcel: string;
+  tracking: string;
+  trackingPending: string;
+  service: string;
+  size: string;
+  weight: string;
+  source: string;
+  reference: string;
+  comments: string;
+  created: string;
+  deliveredAt: string;
+  receiver: string;
+  receiverName: string;
+  receiverCompany: string;
+  email: string;
+  phone: string;
+  locker: string;
+  address: string;
+  creating: TranslationKeys_Courier_Detail_Creating;
+  failed: TranslationKeys_Courier_Detail_Failed;
+}
+
+export interface TranslationKeys_Courier_CancelDialog {
+  title: string;
+  description: string;
+  confirm: string;
+  keep: string;
+  done: string;
+}
+
+export interface TranslationKeys_Courier_Timeline {
+  title: string;
+  empty: string;
+}
+
+export interface TranslationKeys_Courier_Simulation {
+  badge: string;
+  listHint: string;
+  title: string;
+  hint: string;
+  move: string;
+  none: string;
+}
+
+export interface TranslationKeys_Courier_SalesOrder {
+  title: string;
+  send: string;
+  empty: string;
+  source: string;
+}
+
+export interface TranslationKeys_Courier_Pool {
+  send: string;
+  source: string;
+}
+
+export interface TranslationKeys_Courier_Buyer {
+  title: string;
+  status: string;
+  parcel: string;
+  service: string;
+  tracking: string;
+  trackingPending: string;
+  openTracking: string;
+  deliveredAt: string;
+}
+
+export interface TranslationKeys_Courier_Errors_Generic {
+  title: string;
+  description: string;
+  descriptionWithId: string;
+}
+
+export interface TranslationKeys_Courier_Errors_MODULE_NOT_ENABLED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Courier_Errors_COURIER_PROVIDER_UNAVAILABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Courier_Errors_COURIER_PROVIDER_TIMEOUT {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Courier_Errors_COURIER_PROVIDER_REJECTED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Courier_Errors_COURIER_LABEL_NOT_READY {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Courier_Errors_COURIER_INVALID_STATE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Courier_Errors_COURIER_SOURCE_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Courier_Errors_COURIER_ALREADY_EXISTS {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Courier_Errors_COURIER_SIMULATION_UNAVAILABLE {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Courier_Errors_COURIER_PARAM_INVALID {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Courier_Errors {
+  carrierSays: string;
+  generic: TranslationKeys_Courier_Errors_Generic;
+  MODULE_NOT_ENABLED: TranslationKeys_Courier_Errors_MODULE_NOT_ENABLED;
+  COURIER_PROVIDER_UNAVAILABLE: TranslationKeys_Courier_Errors_COURIER_PROVIDER_UNAVAILABLE;
+  COURIER_PROVIDER_TIMEOUT: TranslationKeys_Courier_Errors_COURIER_PROVIDER_TIMEOUT;
+  COURIER_PROVIDER_REJECTED: TranslationKeys_Courier_Errors_COURIER_PROVIDER_REJECTED;
+  COURIER_LABEL_NOT_READY: TranslationKeys_Courier_Errors_COURIER_LABEL_NOT_READY;
+  COURIER_INVALID_STATE: TranslationKeys_Courier_Errors_COURIER_INVALID_STATE;
+  COURIER_SOURCE_INVALID: TranslationKeys_Courier_Errors_COURIER_SOURCE_INVALID;
+  COURIER_ALREADY_EXISTS: TranslationKeys_Courier_Errors_COURIER_ALREADY_EXISTS;
+  COURIER_SIMULATION_UNAVAILABLE: TranslationKeys_Courier_Errors_COURIER_SIMULATION_UNAVAILABLE;
+  COURIER_PARAM_INVALID: TranslationKeys_Courier_Errors_COURIER_PARAM_INVALID;
+}
+
+export interface TranslationKeys_Courier {
+  nav: TranslationKeys_Courier_Nav;
+  title: string;
+  subtitle: string;
+  subtitlePlain: string;
+  provider: TranslationKeys_Courier_Provider;
+  service: TranslationKeys_Courier_Service;
+  source: TranslationKeys_Courier_Source;
+  sourceShort: TranslationKeys_Courier_SourceShort;
+  list: TranslationKeys_Courier_List;
+  form: TranslationKeys_Courier_Form;
+  detail: TranslationKeys_Courier_Detail;
+  cancelDialog: TranslationKeys_Courier_CancelDialog;
+  timeline: TranslationKeys_Courier_Timeline;
+  simulation: TranslationKeys_Courier_Simulation;
+  salesOrder: TranslationKeys_Courier_SalesOrder;
+  pool: TranslationKeys_Courier_Pool;
+  buyer: TranslationKeys_Courier_Buyer;
+  errors: TranslationKeys_Courier_Errors;
 }
 
 export interface TranslationKeys_Driver_Nav {
@@ -18032,6 +18332,7 @@ export interface TranslationKeys {
   form: TranslationKeys_Form;
   domain: TranslationKeys_Domain;
   company: TranslationKeys_Company;
+  courier: TranslationKeys_Courier;
   driver: TranslationKeys_Driver;
   finance: TranslationKeys_Finance;
   logistics: TranslationKeys_Logistics;
@@ -21650,6 +21951,15 @@ export type TranslationPath =
   | 'status.webhookDelivery.FAILED'
   | 'status.integrationConnection.ACTIVE'
   | 'status.integrationConnection.REVOKED'
+  | 'status.courier.CREATED'
+  | 'status.courier.LABEL_READY'
+  | 'status.courier.IN_TRANSIT'
+  | 'status.courier.OUT_FOR_DELIVERY'
+  | 'status.courier.READY_FOR_PICKUP'
+  | 'status.courier.DELIVERED'
+  | 'status.courier.RETURNED'
+  | 'status.courier.CANCELLED'
+  | 'status.courier.FAILED'
   | 'tier.buyer.Good'
   | 'tier.buyer.Mid'
   | 'tier.buyer.Bad'
@@ -22635,6 +22945,170 @@ export type TranslationPath =
   | 'company.invoicing.ksef.fingerprint'
   | 'company.invoicing.ksef.validTo'
   | 'company.invoicing.ksef.noCertificate'
+  | 'courier.nav.title'
+  | 'courier.title'
+  | 'courier.subtitle'
+  | 'courier.subtitlePlain'
+  | 'courier.provider.FAKE'
+  | 'courier.provider.INPOST'
+  | 'courier.service.LOCKER'
+  | 'courier.service.COURIER'
+  | 'courier.source.SALES_ORDER'
+  | 'courier.source.ORDER'
+  | 'courier.source.MANUAL'
+  | 'courier.sourceShort.SALES_ORDER'
+  | 'courier.sourceShort.ORDER'
+  | 'courier.sourceShort.MANUAL'
+  | 'courier.list.new'
+  | 'courier.list.label'
+  | 'courier.list.status'
+  | 'courier.list.allStatuses'
+  | 'courier.list.empty'
+  | 'courier.list.emptyBody'
+  | 'courier.list.emptyFiltered'
+  | 'courier.list.noAccess'
+  | 'courier.list.usage'
+  | 'courier.list.col.number'
+  | 'courier.list.col.receiver'
+  | 'courier.list.col.destination'
+  | 'courier.list.col.source'
+  | 'courier.list.col.tracking'
+  | 'courier.list.col.created'
+  | 'courier.list.col.status'
+  | 'courier.form.title'
+  | 'courier.form.description'
+  | 'courier.form.descriptionPlain'
+  | 'courier.form.submit'
+  | 'courier.form.loading'
+  | 'courier.form.source'
+  | 'courier.form.salesOrder'
+  | 'courier.form.pickSalesOrder'
+  | 'courier.form.noSalesOrders'
+  | 'courier.form.poolShipment'
+  | 'courier.form.pickPoolShipment'
+  | 'courier.form.noPoolShipments'
+  | 'courier.form.service'
+  | 'courier.form.size'
+  | 'courier.form.sizeOption'
+  | 'courier.form.weight'
+  | 'courier.form.weightHint'
+  | 'courier.form.receiver'
+  | 'courier.form.firstName'
+  | 'courier.form.lastName'
+  | 'courier.form.companyName'
+  | 'courier.form.email'
+  | 'courier.form.phone'
+  | 'courier.form.phoneHint'
+  | 'courier.form.lockerCode'
+  | 'courier.form.lockerHint'
+  | 'courier.form.address'
+  | 'courier.form.street'
+  | 'courier.form.buildingNumber'
+  | 'courier.form.postCode'
+  | 'courier.form.postCodeHint'
+  | 'courier.form.city'
+  | 'courier.form.reference'
+  | 'courier.form.referenceHint'
+  | 'courier.form.comments'
+  | 'courier.form.errors.required'
+  | 'courier.form.errors.sourceMissing'
+  | 'courier.form.errors.weightRange'
+  | 'courier.form.errors.tooLong60'
+  | 'courier.form.errors.tooLong80'
+  | 'courier.form.errors.tooLong100'
+  | 'courier.form.errors.tooLong120'
+  | 'courier.form.errors.tooLong200'
+  | 'courier.form.errors.email'
+  | 'courier.form.errors.phone'
+  | 'courier.form.errors.locker'
+  | 'courier.form.errors.building'
+  | 'courier.form.errors.postCode'
+  | 'courier.detail.title'
+  | 'courier.detail.back'
+  | 'courier.detail.label'
+  | 'courier.detail.labelSaved'
+  | 'courier.detail.refresh'
+  | 'courier.detail.cancel'
+  | 'courier.detail.labelSection'
+  | 'courier.detail.labelPrice'
+  | 'courier.detail.labelIssued'
+  | 'courier.detail.labelPending'
+  | 'courier.detail.parcel'
+  | 'courier.detail.tracking'
+  | 'courier.detail.trackingPending'
+  | 'courier.detail.service'
+  | 'courier.detail.size'
+  | 'courier.detail.weight'
+  | 'courier.detail.source'
+  | 'courier.detail.reference'
+  | 'courier.detail.comments'
+  | 'courier.detail.created'
+  | 'courier.detail.deliveredAt'
+  | 'courier.detail.receiver'
+  | 'courier.detail.receiverName'
+  | 'courier.detail.receiverCompany'
+  | 'courier.detail.email'
+  | 'courier.detail.phone'
+  | 'courier.detail.locker'
+  | 'courier.detail.address'
+  | 'courier.detail.creating.title'
+  | 'courier.detail.creating.text'
+  | 'courier.detail.failed.title'
+  | 'courier.detail.failed.REJECTED'
+  | 'courier.detail.failed.TIMEOUT'
+  | 'courier.detail.failed.UNAVAILABLE'
+  | 'courier.detail.failed.UNKNOWN'
+  | 'courier.cancelDialog.title'
+  | 'courier.cancelDialog.description'
+  | 'courier.cancelDialog.confirm'
+  | 'courier.cancelDialog.keep'
+  | 'courier.cancelDialog.done'
+  | 'courier.timeline.title'
+  | 'courier.timeline.empty'
+  | 'courier.simulation.badge'
+  | 'courier.simulation.listHint'
+  | 'courier.simulation.title'
+  | 'courier.simulation.hint'
+  | 'courier.simulation.move'
+  | 'courier.simulation.none'
+  | 'courier.salesOrder.title'
+  | 'courier.salesOrder.send'
+  | 'courier.salesOrder.empty'
+  | 'courier.salesOrder.source'
+  | 'courier.pool.send'
+  | 'courier.pool.source'
+  | 'courier.buyer.title'
+  | 'courier.buyer.status'
+  | 'courier.buyer.parcel'
+  | 'courier.buyer.service'
+  | 'courier.buyer.tracking'
+  | 'courier.buyer.trackingPending'
+  | 'courier.buyer.openTracking'
+  | 'courier.buyer.deliveredAt'
+  | 'courier.errors.carrierSays'
+  | 'courier.errors.generic.title'
+  | 'courier.errors.generic.description'
+  | 'courier.errors.generic.descriptionWithId'
+  | 'courier.errors.MODULE_NOT_ENABLED.title'
+  | 'courier.errors.MODULE_NOT_ENABLED.description'
+  | 'courier.errors.COURIER_PROVIDER_UNAVAILABLE.title'
+  | 'courier.errors.COURIER_PROVIDER_UNAVAILABLE.description'
+  | 'courier.errors.COURIER_PROVIDER_TIMEOUT.title'
+  | 'courier.errors.COURIER_PROVIDER_TIMEOUT.description'
+  | 'courier.errors.COURIER_PROVIDER_REJECTED.title'
+  | 'courier.errors.COURIER_PROVIDER_REJECTED.description'
+  | 'courier.errors.COURIER_LABEL_NOT_READY.title'
+  | 'courier.errors.COURIER_LABEL_NOT_READY.description'
+  | 'courier.errors.COURIER_INVALID_STATE.title'
+  | 'courier.errors.COURIER_INVALID_STATE.description'
+  | 'courier.errors.COURIER_SOURCE_INVALID.title'
+  | 'courier.errors.COURIER_SOURCE_INVALID.description'
+  | 'courier.errors.COURIER_ALREADY_EXISTS.title'
+  | 'courier.errors.COURIER_ALREADY_EXISTS.description'
+  | 'courier.errors.COURIER_SIMULATION_UNAVAILABLE.title'
+  | 'courier.errors.COURIER_SIMULATION_UNAVAILABLE.description'
+  | 'courier.errors.COURIER_PARAM_INVALID.title'
+  | 'courier.errors.COURIER_PARAM_INVALID.description'
   | 'driver.nav.map'
   | 'driver.nav.documents'
   | 'driver.nav.finish'

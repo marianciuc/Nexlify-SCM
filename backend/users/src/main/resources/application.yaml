@@ -89,7 +89,7 @@ nexlify:
         pricing: PER_VEHICLE
         price-pln-per-vehicle: ${TRANSPORT_PRICE_PLN_PER_VEHICLE:39}
       COURIERS:
-        available: false
+        available: true            # WS-7: InPost ShipX (Fake on the stand); the per-label price lives in logistic (logistics.courier.price-per-label)
         pricing: PER_LABEL
       "[DEFERRED_PAYMENT]":
         available: false

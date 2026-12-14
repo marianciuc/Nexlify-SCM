@@ -1,6 +1,40 @@
 {
   "components": {
     "schemas": {
+      "AddressInput": {
+        "properties": {
+          "buildingNumber": {
+            "maxLength": 20,
+            "minLength": 0,
+            "pattern": "^[0-9A-Za-z/\\- ]{1,20}$",
+            "type": "string"
+          },
+          "city": {
+            "maxLength": 80,
+            "minLength": 0,
+            "pattern": "^[^\\p{Cntrl}]*$",
+            "type": "string"
+          },
+          "postCode": {
+            "minLength": 1,
+            "pattern": "^[0-9]{2}-[0-9]{3}$",
+            "type": "string"
+          },
+          "street": {
+            "maxLength": 120,
+            "minLength": 0,
+            "pattern": "^[^\\p{Cntrl}]*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "buildingNumber",
+          "city",
+          "postCode",
+          "street"
+        ],
+        "type": "object"
+      },
       "ApproveResult": {
         "properties": {
           "runId": {
@@ -156,6 +190,38 @@
         },
         "type": "object"
       },
+      "ConfigView": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "live": {
+            "type": "boolean"
+          },
+          "parcelSizes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pricePerLabel": {
+            "type": "number"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "simulation": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "ConfirmInput": {
         "properties": {
           "ids": {
@@ -192,6 +258,205 @@
             "type": "number"
           }
         },
+        "type": "object"
+      },
+      "CourierView": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "comments": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliveredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "labelAvailable": {
+            "type": "boolean"
+          },
+          "labelIssuedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lockerCode": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "parcelSize": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "providerStatus": {
+            "type": "string"
+          },
+          "receiverCompany": {
+            "type": "string"
+          },
+          "receiverEmail": {
+            "type": "string"
+          },
+          "receiverName": {
+            "type": "string"
+          },
+          "receiverPhone": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "service": {
+            "enum": [
+              "LOCKER",
+              "COURIER"
+            ],
+            "type": "string"
+          },
+          "shipmentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sourceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sourceNumber": {
+            "type": "string"
+          },
+          "sourceType": {
+            "enum": [
+              "ORDER",
+              "SALES_ORDER",
+              "MANUAL"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "CREATED",
+              "LABEL_READY",
+              "IN_TRANSIT",
+              "OUT_FOR_DELIVERY",
+              "READY_FOR_PICKUP",
+              "DELIVERED",
+              "RETURNED",
+              "CANCELLED",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineView"
+            },
+            "type": "array"
+          },
+          "trackingNumber": {
+            "type": "string"
+          },
+          "trackingUrl": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "weightKg": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "CreateRequest": {
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/AddressInput"
+          },
+          "comments": {
+            "maxLength": 200,
+            "minLength": 0,
+            "pattern": "^[^\\p{Cntrl}]*$",
+            "type": "string"
+          },
+          "lockerCode": {
+            "pattern": "^[A-Z0-9]{3,16}$",
+            "type": "string"
+          },
+          "parcelSize": {
+            "pattern": "^[ABC]$",
+            "type": "string"
+          },
+          "receiver": {
+            "$ref": "#/components/schemas/ReceiverInput"
+          },
+          "reference": {
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "^[^\\p{Cntrl}]*$",
+            "type": "string"
+          },
+          "salesOrderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "service": {
+            "enum": [
+              "LOCKER",
+              "COURIER"
+            ],
+            "type": "string"
+          },
+          "shipmentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sourceNumber": {
+            "maxLength": 64,
+            "minLength": 0,
+            "pattern": "^[^\\p{Cntrl}]*$",
+            "type": "string"
+          },
+          "sourceType": {
+            "enum": [
+              "ORDER",
+              "SALES_ORDER",
+              "MANUAL"
+            ],
+            "type": "string"
+          },
+          "weightGrams": {
+            "format": "int32",
+            "maximum": 25000,
+            "minimum": 100,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "parcelSize",
+          "receiver",
+          "service",
+          "sourceType",
+          "weightGrams"
+        ],
         "type": "object"
       },
       "CrewRates": {
@@ -1405,6 +1670,59 @@
         },
         "type": "object"
       },
+      "OrderParcelView": {
+        "properties": {
+          "deliveredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "service": {
+            "enum": [
+              "LOCKER",
+              "COURIER"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "CREATED",
+              "LABEL_READY",
+              "IN_TRANSIT",
+              "OUT_FOR_DELIVERY",
+              "READY_FOR_PICKUP",
+              "DELIVERED",
+              "RETURNED",
+              "CANCELLED",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineView"
+            },
+            "type": "array"
+          },
+          "trackingNumber": {
+            "type": "string"
+          },
+          "trackingUrl": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PartialPickup": {
         "properties": {
           "comment": {
@@ -1972,6 +2290,48 @@
         },
         "type": "object"
       },
+      "ReceiverInput": {
+        "properties": {
+          "companyName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "^[^\\p{Cntrl}]*$",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "maxLength": 120,
+            "minLength": 0,
+            "pattern": "^[^\\p{Cntrl}]*$",
+            "type": "string"
+          },
+          "firstName": {
+            "maxLength": 60,
+            "minLength": 0,
+            "pattern": "^[^\\p{Cntrl}]*$",
+            "type": "string"
+          },
+          "lastName": {
+            "maxLength": 60,
+            "minLength": 0,
+            "pattern": "^[^\\p{Cntrl}]*$",
+            "type": "string"
+          },
+          "phone": {
+            "maxLength": 20,
+            "minLength": 0,
+            "pattern": "^(\\+?48)?[0-9 -]{9,13}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "firstName",
+          "lastName",
+          "phone"
+        ],
+        "type": "object"
+      },
       "RejectRunRequest": {
         "properties": {
           "comment": {
@@ -2203,6 +2563,28 @@
         },
         "type": "object"
       },
+      "SimulateRequest": {
+        "properties": {
+          "status": {
+            "enum": [
+              "CREATED",
+              "LABEL_READY",
+              "IN_TRANSIT",
+              "OUT_FOR_DELIVERY",
+              "READY_FOR_PICKUP",
+              "DELIVERED",
+              "RETURNED",
+              "CANCELLED",
+              "FAILED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
       "StartRunRequest": {
         "properties": {
           "date": {
@@ -2283,6 +2665,35 @@
             "type": "string"
           },
           "shipmentNumber": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TimelineView": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "providerStatus": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "CREATED",
+              "LABEL_READY",
+              "IN_TRANSIT",
+              "OUT_FOR_DELIVERY",
+              "READY_FOR_PICKUP",
+              "DELIVERED",
+              "RETURNED",
+              "CANCELLED",
+              "FAILED"
+            ],
             "type": "string"
           }
         },
@@ -2592,6 +3003,24 @@
             "type": "string"
           },
           "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Usage": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "labels": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "month": {
             "type": "string"
           }
         },
@@ -3029,7 +3458,7 @@
     },
     "/api/v1/internal/logistics/companies/{companyId}/transport-usage": {
       "get": {
-        "operationId": "usage",
+        "operationId": "usage_1",
         "parameters": [
           {
             "in": "path",
@@ -3060,7 +3489,7 @@
     },
     "/api/v1/logistics/audit": {
       "get": {
-        "operationId": "list",
+        "operationId": "list_1",
         "parameters": [
           {
             "in": "query",
@@ -3128,6 +3557,365 @@
         },
         "tags": [
           "fleet-audit-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/courier/config": {
+      "get": {
+        "operationId": "config",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "courier-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/courier/orders/{orderId}": {
+      "get": {
+        "operationId": "ofOrder_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrderParcelView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "courier-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/courier/shipments": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "CREATED",
+                "LABEL_READY",
+                "IN_TRANSIT",
+                "OUT_FOR_DELIVERY",
+                "READY_FOR_PICKUP",
+                "DELIVERED",
+                "RETURNED",
+                "CANCELLED",
+                "FAILED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "salesOrderId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "orderId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CourierView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "courier-controller"
+        ]
+      },
+      "post": {
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "courier-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/courier/shipments/{id}": {
+      "get": {
+        "operationId": "get_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "courier-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/courier/shipments/{id}/cancel": {
+      "post": {
+        "operationId": "cancel_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "courier-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/courier/shipments/{id}/label": {
+      "get": {
+        "operationId": "label",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "pdf",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "courier-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/courier/shipments/{id}/refresh": {
+      "post": {
+        "operationId": "refresh",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "courier-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/courier/shipments/{id}/simulate": {
+      "post": {
+        "operationId": "simulate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "courier-controller"
+        ]
+      }
+    },
+    "/api/v1/logistics/courier/usage": {
+      "get": {
+        "operationId": "usage",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "courier-controller"
         ]
       }
     },

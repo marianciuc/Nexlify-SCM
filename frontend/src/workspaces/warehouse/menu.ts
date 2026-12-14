@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Download,
   Package,
+  PackageCheck,
   PackageOpen,
   Upload,
   Warehouse,
@@ -75,6 +76,13 @@ export const warehouseMenu: Item[] = [
     url: '/supplier/loading',
     type: MenuItemType.ITEM,
     icon: createElement(PackageOpen, { size: 16 }),
+  },
+  {
+    title: 'courier.nav.title',
+    url: '/supplier/couriers',
+    module: 'COURIERS',
+    type: MenuItemType.ITEM,
+    icon: createElement(PackageCheck, { size: 16 }),
   },
   {
     title: 'warehouse.nav.transfers',

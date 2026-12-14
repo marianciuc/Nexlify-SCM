@@ -25,4 +25,8 @@ public final class Roles {
     /** Seller warehouse staff (dock slots, readiness). */
     public static final String WAREHOUSE =
             "hasAnyRole('WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR','COMPANY_ADMIN','SALES_MANAGER')";
+
+    /** Seller staff who may send parcels by courier (WS-7); the module and the company are checked by the service. */
+    public static final String COURIER =
+            "hasAnyRole('COMPANY_ADMIN','SALES_MANAGER','WAREHOUSE_OPERATOR','WAREHOUSE_SUPERVISOR','FLEET_MANAGER')";
 }

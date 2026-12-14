@@ -7,6 +7,7 @@ import {
   Inbox,
   ListFilter,
   Route as RouteIcon,
+  Send,
   TriangleAlert,
 } from 'lucide-react';
 import * as React from 'react';
@@ -27,6 +28,9 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { toast } from '@/components/overlays';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
+import { useCourierAccess } from '@/features/courier/access';
+import { CreateParcelDialog } from '@/features/courier/CreateParcelDialog';
+import { poolRowDraft } from '@/features/courier/pool-prefill';
 import { formatDeliveryWindow, formatQuantity, formatTime } from '@/lib/format';
 import { ListPage } from '@/patterns';
 
@@ -68,6 +72,9 @@ export function PoolScreen() {
   const navigate = useNavigate();
   const query = usePoolListQuery();
   const settings = usePlanningSettingsQuery();
+  // WS-7: a seller-carried marketplace shipment waiting in the pool can go by courier instead
+  const couriers = useCourierAccess() && partner;
+  const [courierRow, setCourierRow] = React.useState<PoolListShipment | null>(null);
   const { start, pending, blocked, blockedUntil } = useStartRun();
   const [search, setSearch] = React.useState('');
   const [date, setDate] = React.useState('');
@@ -208,6 +215,15 @@ export function PoolScreen() {
                     toast.success(t('logistics.common.copied', { value: s.number }));
                   },
                 },
+                ...(couriers && s.kind === 'ORDER' && s.status === 'READY_FOR_PLANNING'
+                  ? [
+                      {
+                        label: t('courier.pool.send'),
+                        icon: Send,
+                        onSelect: () => setCourierRow(s),
+                      },
+                    ]
+                  : []),
                 ...(s.risk !== 'LOW' && !partner
                   ? [
                       {
@@ -223,7 +239,7 @@ export function PoolScreen() {
         },
       }),
     ],
-    [t, expanded, toggle, navigate, lp, partner]
+    [t, expanded, toggle, navigate, lp, partner, couriers]
   );
 
   const active: ActiveFilter[] = [
@@ -255,6 +271,7 @@ export function PoolScreen() {
   const readyCount = all.filter(s => s.poolDate === planDate && s.status === 'READY_FOR_PLANNING').length;
 
   return (
+    <>
     <ListPage
       header={{
         title: t('logistics.pool.title'),
@@ -385,5 +402,17 @@ export function PoolScreen() {
         ),
       }}
     />
+    {couriers ? (
+      <CreateParcelDialog
+        open={courierRow !== null}
+        onOpenChange={next => {
+          if (!next) setCourierRow(null);
+        }}
+        initial={courierRow ? poolRowDraft(courierRow) : undefined}
+        sourceLabel={courierRow ? t('courier.pool.source', { number: courierRow.number }) : undefined}
+        onCreated={parcel => void navigate({ to: '/supplier/couriers/$id', params: { id: parcel.id } })}
+      />
+    ) : null}
+    </>
   );
 }

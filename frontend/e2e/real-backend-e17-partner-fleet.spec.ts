@@ -307,6 +307,7 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
     let podStopId: string | null = null;
     let podOrderId: string | null = null;
     const buyer = await session(request, BUYER);
+    const partnerSession = await session(request, MANAGER);
     const list = await apiOk<{ id: string; delivery?: { mode: string } }[] | { content: { id: string; delivery?: { mode: string } }[] }>(request, buyer, 'GET', '/api/v1/orders?role=buyer');
     for (const o of (Array.isArray(list) ? list : list.content).slice(0, 60)) {
       // orders carried by Mega-Trade itself (earlier e17 runs) are legitimately visible to the partner
@@ -314,6 +315,11 @@ test.describe('E2E-17 partner fleet (WS-6)', () => {
       if (mode === 'SELLER') continue;
       const photos = await api<{ stopId: string }[]>(request, buyer, 'GET', `/api/v1/logistics/orders/${o.id}/pod/photos`);
       if (photos.status === 200 && photos.body.length > 0) {
+        // multi-seller platform orders (E2E-01) show Mega-Trade as a party: its PoD is legitimately visible to the partner
+        const asPartner = await api(request, partnerSession, 'GET', `/api/v1/logistics/orders/${o.id}/pod/photos`);
+        if (asPartner.status === 200) continue;
+        const stopAsPartner = await api(request, partnerSession, 'GET', `/api/v1/logistics/stops/${photos.body[0]!.stopId}/pod/photos`);
+        if (stopAsPartner.status === 200) continue;
         podStopId = photos.body[0]!.stopId;
         podOrderId = o.id;
         break;

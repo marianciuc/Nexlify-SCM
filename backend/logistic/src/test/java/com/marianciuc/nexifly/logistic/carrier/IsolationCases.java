@@ -33,6 +33,8 @@ final class IsolationCases {
         ORDER_PARTY,
         /** Seller's loading day: slots of the caller's own warehouses, 404 otherwise. */
         WAREHOUSE_OWN,
+        /** WS-7 courier parcels: keyed by the seller company of the token, a foreign id is 404; exercised by CourierIT. */
+        COURIER_OWN,
         /** Nothing carrier-owned in the answer. */
         PUBLIC_GEO
     }
@@ -135,6 +137,13 @@ final class IsolationCases {
         platform("GET /planning/settings", "/planning/settings", null);
         row(Case.PARTNER_ONLY, "GET /self-delivery", "/self-delivery", null);
         row(Case.PARTNER_ONLY, "PUT /self-delivery", "/self-delivery", "{\"enabled\":false,\"radiusKm\":40}");
+
+        for (String m : new String[] {"GET /courier/config", "GET /courier/shipments", "POST /courier/shipments",
+                "GET /courier/shipments/{id}", "POST /courier/shipments/{id}/refresh", "POST /courier/shipments/{id}/cancel",
+                "POST /courier/shipments/{id}/simulate", "GET /courier/shipments/{id}/label", "GET /courier/usage",
+                "GET /courier/orders/{orderId}"}) {
+            row(Case.COURIER_OWN, m, m.substring(m.indexOf(' ') + 1), null);
+        }
 
         row(Case.DRIVER_OWN, "GET /driver/trip/today", "/driver/trip/today", null);
         row(Case.DRIVER_OWN, "GET /driver/trip/leg", "/driver/trip/leg", null);
