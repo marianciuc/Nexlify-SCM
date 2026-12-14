@@ -187,6 +187,13 @@ export interface IntegrationConnection {
   createdAt: string;
   createdBy: string;
   rateLimitPerMinute: number;
+  /** Last "new key" (rotation), `null` for a key never rotated (WS-0b). */
+  rotatedAt: string | null;
+}
+
+/** `POST …/rotate` (WS-0b): the replaced key keeps working for `graceMinutes` (0 = it stops at once). */
+export interface RotateKeyInput {
+  graceMinutes: number;
 }
 
 export interface CreateConnectionInput {

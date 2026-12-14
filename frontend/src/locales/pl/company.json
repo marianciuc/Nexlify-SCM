@@ -632,7 +632,8 @@
         "keyLabel": "Klucz API",
         "copy": "Kopiuj klucz",
         "copied": "Skopiowano klucz",
-        "confirm": "Zapisałem klucz"
+        "confirm": "Zapisałem klucz",
+        "usageLabel": "Przykład wywołania"
       },
       "importDialog": {
         "title": "Import pliku",
@@ -667,6 +668,11 @@
           "PRICE": "Indeks (SKU) i cena netto, opcjonalnie waluta (PLN) i MOQ. Aktualizuje tylko istniejące oferty.",
           "LOCATION": "Kod adresu, nazwa, ulica, kod pocztowy, miasto, szerokość i długość geograficzna; opcjonalnie telefon, okno dostaw, winda."
         }
+      },
+      "planGate": {
+        "title": "Dostęp przez API jest w planie Magazyn Pro",
+        "text": "Klucze API pozwalają systemowi ERP lub skryptowi wywoływać importy i eksporty bez logowania człowieka. Zmień plan, aby wydawać i używać kluczy.",
+        "action": "Zobacz plan"
       }
     },
     "connection": {
@@ -698,7 +704,10 @@
         "scopeRead": "{{scopes}} (odczyt)",
         "limit": "Limit",
         "limitValue": "{{count}} żądań / min",
-        "note": "Każdy import ma Idempotency-Key — ponowne wysłanie tego samego pliku nie zdubluje danych."
+        "note": "Każdy import ma Idempotency-Key — ponowne wysłanie tego samego pliku nie zdubluje danych.",
+        "lastUsed": "Ostatnie użycie",
+        "neverUsed": "jeszcze nie użyto",
+        "rotated": "Nowy klucz wygenerowano"
       },
       "revokeDialog": {
         "title": "Unieważnić klucz {{key}}?",
@@ -706,6 +715,20 @@
         "confirm": "Unieważnij klucz",
         "cancel": "Nie unieważniaj",
         "done": "Unieważniono klucz"
+      },
+      "rotate": "Wygeneruj nowy klucz",
+      "rotateDialog": {
+        "title": "Nowy klucz zamiast {{key}}",
+        "description": "{{name}} · nowy klucz zastąpi obecny; pokażemy go tylko raz",
+        "submit": "Wygeneruj klucz",
+        "grace": "Obecny klucz działa jeszcze",
+        "graceHint": "Dzięki temu system ERP zdąży przełączyć się na nowy klucz bez przerwy.",
+        "graceOption": {
+          "0": "Nie — od razu przestaje działać",
+          "15": "15 minut",
+          "60": "1 godzinę",
+          "1440": "24 godziny"
+        }
       }
     },
     "mapping": {

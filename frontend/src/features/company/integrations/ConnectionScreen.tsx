@@ -1,13 +1,15 @@
 import { useNavigate } from '@tanstack/react-router';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowUpRight, Ban, Columns3, ShieldCheck, Upload } from 'lucide-react';
+import { ArrowUpRight, Ban, Columns3, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
   useConnectionQuery,
+  useHasFeature,
   useImportJobsQuery,
   useRevokeConnectionKeyMutation,
+  type CreatedConnection,
   type ImportJob,
 } from '@/api/company';
 import { isApiError } from '@/api/http';
@@ -31,7 +33,11 @@ import { DetailPage, type StateFrameProps } from '@/patterns';
 
 import { companyError } from '../common';
 
+import { API_FEATURE, openApiUpgrade } from './api-plan';
+import { ApiKeyDialog } from './ApiKeyDialog';
+import { ApiPlanNotice } from './ApiPlanNotice';
 import { ImportFileDialog, ImportStatusChip } from './ImportFileDialog';
+import { RotateKeyDialog } from './RotateKeyDialog';
 
 const column = createColumnHelper<ImportJob>();
 
@@ -45,6 +51,10 @@ export function ConnectionScreen({ connectionId }: { connectionId: string }) {
   const revoke = useRevokeConnectionKeyMutation();
   const importDialog = useUrlDialog('DLG-810');
   const revokeDialog = useUrlDialog('DLG-011');
+  const rotateDialog = useUrlDialog('DLG-815');
+  const hasApi = useHasFeature(API_FEATURE);
+  // the new secret exists only in the response of the rotation: not URL-addressable, shown once
+  const [rotated, setRotated] = React.useState<CreatedConnection | null>(null);
   const connection = connectionQuery.data;
 
   const openReport = React.useCallback(
@@ -135,6 +145,10 @@ export function ConnectionScreen({ connectionId }: { connectionId: string }) {
           }),
           actions: (
             <>
+              <Button variant='outline' disabled={!active} onClick={hasApi ? rotateDialog.openDialog : openApiUpgrade} data-testid='rotate-key'>
+                <RefreshCw aria-hidden />
+                {t('company.connection.rotate')}
+              </Button>
               <Button variant='ghost' disabled={!active} onClick={revokeDialog.openDialog}>
                 <Ban aria-hidden />
                 {t('company.connection.revoke')}
@@ -159,8 +173,17 @@ export function ConnectionScreen({ connectionId }: { connectionId: string }) {
                 { id: 'role', label: t('company.connection.key.role'), value: 'INTEGRATION_CLIENT' },
                 { id: 'scope', label: t('company.connection.key.scope'), value: <span className='inline-block max-w-[220px]'>{t('company.connection.key.scopeRead', { scopes })}</span> },
                 { id: 'limit', label: t('company.connection.key.limit'), value: t('company.connection.key.limitValue', { count: connection.rateLimitPerMinute }) },
+                {
+                  id: 'lastUsed',
+                  label: t('company.connection.key.lastUsed'),
+                  value: connection.lastUsedAt ? formatDateTime(connection.lastUsedAt) : t('company.connection.key.neverUsed'),
+                },
+                ...(connection.rotatedAt
+                  ? [{ id: 'rotated', label: t('company.connection.key.rotated'), value: formatDateTime(connection.rotatedAt) }]
+                  : []),
               ]}
             />
+            {hasApi ? null : <ApiPlanNotice />}
             <InfoNote icon={ShieldCheck}>{t('company.connection.key.note')}</InfoNote>
           </Section>
         }
@@ -179,6 +202,16 @@ export function ConnectionScreen({ connectionId }: { connectionId: string }) {
           />
         </Section>
       </DetailPage>
+      <RotateKeyDialog
+        open={rotateDialog.open}
+        onOpenChange={rotateDialog.onOpenChange}
+        connection={connection}
+        onRotated={(result) => {
+          rotateDialog.closeDialog();
+          setRotated(result);
+        }}
+      />
+      <ApiKeyDialog created={rotated} onConfirm={() => setRotated(null)} />
       <ImportFileDialog open={importDialog.open} onOpenChange={importDialog.onOpenChange} connectionId={connectionId} />
       <ConfirmDialog
         open={revokeDialog.open}

@@ -618,7 +618,8 @@
         "keyLabel": "API key",
         "copy": "Copy key",
         "copied": "Key copied",
-        "confirm": "I've saved the key"
+        "confirm": "I've saved the key",
+        "usageLabel": "Пример вызова"
       },
       "importDialog": {
         "title": "File import",
@@ -651,6 +652,11 @@
           "PRICE": "Index (SKU) and net price, optionally currency (PLN) and MOQ. Only existing offers are updated.",
           "LOCATION": "Address code, name, street, postal code, city, latitude and longitude; optionally phone, delivery window, lift."
         }
+      },
+      "planGate": {
+        "title": "Доступ по API входит в план Magazyn Pro",
+        "text": "Ключи API позволяют ERP-системе или скрипту вызывать импорт и экспорт без входа человека. Смените план, чтобы выпускать и использовать ключи.",
+        "action": "Посмотреть план"
       }
     },
     "connection": {
@@ -682,7 +688,10 @@
         "scopeRead": "{{scopes}} (read)",
         "limit": "Limit",
         "limitValue": "{{count}} requests / min",
-        "note": "Every import has an Idempotency-Key — sending the same file again won't duplicate data."
+        "note": "Every import has an Idempotency-Key — sending the same file again won't duplicate data.",
+        "lastUsed": "Последнее использование",
+        "neverUsed": "ещё не использовался",
+        "rotated": "Новый ключ выпущен"
       },
       "revokeDialog": {
         "title": "Revoke key {{key}}?",
@@ -690,6 +699,20 @@
         "confirm": "Revoke key",
         "cancel": "Don't revoke",
         "done": "Key revoked"
+      },
+      "rotate": "Выпустить новый ключ",
+      "rotateDialog": {
+        "title": "Новый ключ вместо {{key}}",
+        "description": "{{name}} · новый ключ заменит текущий; покажем его только один раз",
+        "submit": "Выпустить ключ",
+        "grace": "Текущий ключ продолжит работать",
+        "graceHint": "За это время ERP-система успеет перейти на новый ключ без простоя.",
+        "graceOption": {
+          "0": "Нет — перестанет работать сразу",
+          "15": "15 минут",
+          "60": "1 час",
+          "1440": "24 часа"
+        }
       }
     },
     "mapping": {
