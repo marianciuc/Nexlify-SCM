@@ -1,0 +1,5 @@
+skill: owasp-audit
+source_repo: https://github.com/briiirussell/cybersecurity-skills
+source_path: skills/owasp-audit/
+commit: 18642b272e9fe57ed6bdf3fd96614915e8a4d71d
+license: MIT

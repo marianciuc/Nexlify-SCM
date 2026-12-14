@@ -1,0 +1,461 @@
+# default-deny ingress in the namespace, then explicit allows (note 19 §8).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traefik-frontend
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: frontend }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports:
+        # the pod's port (unprivileged nginx :8080), not the Service port 80 — was 80: Traefik → 502 on app.*
+        - { port: 8080, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traefik-gateway
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: gateway }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports:
+        - { port: 8090, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traefik-keycloak
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: keycloak }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: users }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: orders }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: inventory }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: logistic }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: billing }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: notification }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: analytics }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: rfq }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: integration }
+      ports:
+        - { port: 8080, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-mailpit
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: mailpit }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: notification }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: keycloak }
+      ports:
+        - { port: 1025, protocol: TCP }
+        - { port: 8025, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-users
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: users }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: gateway }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: orders }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: billing }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: rfq }
+        # vault 31 §5: token introspection for STOMP CONNECT
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: notification }
+      ports:
+        - { port: 8081, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-orders
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: orders }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: gateway }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: integration }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: inventory }
+        # users: WS-6 TRANSPORT switch-off guard (internal seller-deliveries)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: users }
+      ports:
+        - { port: 8082, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-inventory
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: inventory }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: gateway }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: orders }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: integration }
+        # users: WS-0 plan downgrade guard (internal plan-usage)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: users }
+        # billing: WS-3 invoice source (internal sales-order snapshot)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: billing }
+        # analytics: WS-5 replenishment snapshot (internal)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: analytics }
+      ports:
+        - { port: 8083, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-logistic
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: logistic }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: gateway }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: orders }
+        # users: WS-6 TRANSPORT switch-off guard (internal transport-usage)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: users }
+      ports:
+        - { port: 8084, protocol: TCP }
+---
+# GraphHopper is reached only by logistic (note 19 §8: logistic → graphhopper).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-graphhopper
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: graphhopper }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: logistic }
+      ports:
+        - { port: 8989, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-billing
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: billing }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: gateway }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: integration }
+      ports:
+        - { port: 8085, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-notification
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: notification }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: gateway }
+      ports:
+        - { port: 8086, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-analytics
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: analytics }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: gateway }
+      ports:
+        - { port: 8087, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rfq
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: rfq }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: gateway }
+      ports:
+        - { port: 8088, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-integration
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: integration }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: gateway }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: users }
+        # inventory: counterparty form fills itself from the registries by NIP (system identity)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: inventory }
+      ports:
+        - { port: 8089, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: users }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: orders }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: inventory }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: logistic }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: billing }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: notification }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: analytics }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: rfq }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: integration }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: keycloak }
+      ports:
+        - { port: 5432, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kafka
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: kafka }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: users }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: orders }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: inventory }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: logistic }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: billing }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: notification }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: analytics }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: rfq }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: integration }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: kafka }
+        # Job kafka-topics (F-25: auto-create is off, topics come from that Job)
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: kafka-topics }
+      ports:
+        - { port: 9092, protocol: TCP }
+        - { port: 9093, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-redis
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: redis }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: gateway }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: users }
+      ports:
+        - { port: 6379, protocol: TCP }
+---
+# Monitoring (BL-43, note 19 §8 "prometheus → all metrics ports"): only the Prometheus pod may scrape the backend
+# services besides their regular callers. The gateway denies /actuator/** except health, so from outside only health
+# is reachable (ADR-005 p7); /actuator/{info,metrics,prometheus} are cluster-internal.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/component: backend }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports:
+        - { port: 8081, endPort: 8089, protocol: TCP }
+---
+# Gateway metrics live on its management port 8091 (component api-gateway, not covered above).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape-gateway
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: gateway }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports:
+        - { port: 8091, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: prometheus }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: grafana }
+      ports:
+        - { port: 9090, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traefik-grafana
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: grafana }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports:
+        - { port: 3000, protocol: TCP }
+---
+# Dashboard «Бизнес» reads the analytics schema (note 20 §4).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-grafana-postgres
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: grafana }
+      ports:
+        - { port: 5432, protocol: TCP }

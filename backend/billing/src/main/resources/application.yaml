@@ -1,0 +1,80 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: billing-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=billing}
+    username: ${SPRING_DATASOURCE_USERNAME:svc_billing}
+    password: ${SPRING_DATASOURCE_PASSWORD:svc_billing}  # dev default (compose); real value from Secret
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: billing
+  flyway:
+    enabled: true
+    schemas: billing
+    locations: classpath:db/migration,classpath:db/commons
+    default-schema: billing
+    create-schemas: true
+    baseline-on-migrate: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: billing
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+billing:
+  platform:
+    company-id: ${PLATFORM_COMPANY_ID:00000000-0000-0000-0000-000000000001}
+  commission:
+    default-rate-pct: 3.00
+    min-rate-pct: 2.00
+    max-rate-pct: 5.00
+    min-per-order: 1.00
+  payments:
+    # auto = Stripe when STRIPE_SECRET_KEY (sk_test_…) is set; the fake gateway is refused unless allow-fake=true
+    gateway: ${BILLING_PAYMENT_GATEWAY:auto}
+    stripe-secret-key: ${STRIPE_SECRET_KEY:}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    webhook-tolerance: 300s
+    success-url: ${BILLING_PAYMENT_SUCCESS_URL:http://localhost:3000/buyer/payments/return}
+    cancel-url: ${BILLING_PAYMENT_CANCEL_URL:http://localhost:3000/buyer/payments/return}
+    session-ttl: 30m
+  users:
+    base-url: ${USERS_SERVICE_URL:http://localhost:8081}
+  inventory:
+    # sales-order snapshot for direct invoices (WS-3)
+    base-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+  settlement:
+    # B2B cash limit of the CASH_LIMIT warning (art. 19 pkt 2 Prawo przedsiębiorców, strictly "more than";
+    # docs/contracts/settlement-legal-findings.md). Blank turns the warning off.
+    cash-limit: ${BILLING_SETTLEMENT_CASH_LIMIT:15000.00}
+    # rows of one payment-journal CSV export (clamped to 1..10000); more → X-Export-Truncated: true
+    csv-max-rows: 10000
+
+  ksef:
+    # KSeF 2.0, TEST environment only. off | fake (in-process, needs allow-fake) | test (api-test.ksef.mf.gov.pl).
+    mode: ${BILLING_KSEF_MODE:off}
+    allow-fake: ${BILLING_KSEF_ALLOW_FAKE:false}
+    base-url: ${BILLING_KSEF_BASE_URL:https://api-test.ksef.mf.gov.pl/v2}
+    qr-base-url: ${BILLING_KSEF_QR_BASE_URL:https://qr-test.ksef.mf.gov.pl}
+    # base64 of 32 bytes, from env only; required unless mode=off
+    master-key: ${BILLING_KSEF_MASTER_KEY:}
+    job-delay: 30s
+    batch-size: 20
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

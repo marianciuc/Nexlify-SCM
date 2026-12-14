@@ -1,0 +1,582 @@
+{
+  "common": {
+    "success": "Gotowe",
+    "deliveryCarrier": {
+      "label": "Przewoźnik",
+      "platform": "Transport Nexlify",
+      "seller": "Transport sprzedawcy ({{name}})",
+      "sellerAnonymous": "Transport sprzedawcy"
+    }
+  },
+  "status": {
+    "order": {
+      "DRAFT": "Szkic",
+      "SUBMITTED": "Złożone",
+      "RESERVED": "Zarezerwowane",
+      "AWAITING_PAYMENT": "Oczekuje na płatność",
+      "PAYMENT_FAILED": "Płatność nieudana",
+      "PAID": "Opłacone",
+      "IN_PROCESSING": "W realizacji",
+      "SHIPPED": "W drodze",
+      "DELIVERED": "Doręczone",
+      "COMPLETED": "Zakończone",
+      "DISPUTED": "Spór",
+      "CANCELLED": "Anulowane",
+      "CANCELLED_OUT_OF_STOCK": "Anulowane — brak towaru",
+      "RISK_REVIEW": "Weryfikacja ryzyka"
+    },
+    "shipment": {
+      "AWAITING_READINESS": "Czeka na kompletację",
+      "READY_FOR_PLANNING": "Gotowe do planowania",
+      "PLANNED": "Zaplanowane",
+      "PICKED_UP": "Odebrane",
+      "DELIVERED": "Doręczone",
+      "DELIVERY_FAILED": "Niedoręczone",
+      "CANCELLED": "Anulowane"
+    },
+    "invoice": {
+      "ISSUED": "Wystawiona",
+      "PARTIALLY_PAID": "Częściowo opłacona",
+      "PAID": "Opłacona",
+      "OVERDUE": "Po terminie",
+      "CANCELLED": "Anulowana",
+      "CORRECTED": "Skorygowana"
+    },
+    "planningRun": {
+      "QUEUED": "W kolejce",
+      "MATRIX": "Liczenie odległości",
+      "SOLVING": "Optymalizacja",
+      "PROPOSED": "Propozycja",
+      "APPROVED": "Zatwierdzony",
+      "REJECTED": "Odrzucony",
+      "FAILED": "Błąd"
+    },
+    "trip": {
+      "DRAFT": "Szkic",
+      "APPROVED": "Zatwierdzony",
+      "IN_PROGRESS": "W trasie",
+      "COMPLETED": "Zakończony",
+      "CANCELLED": "Anulowany"
+    },
+    "dockSlot": {
+      "PROPOSED": "Do potwierdzenia",
+      "CONFIRMED": "Potwierdzony",
+      "IN_LOADING": "Załadunek",
+      "LOADED": "Załadowano",
+      "SHORT_LOADED": "Załadowano częściowo",
+      "CANCELLED": "Anulowany"
+    },
+    "transfer": {
+      "PROPOSED": "Propozycja",
+      "PLANNED": "Zaplanowane",
+      "SCHEDULED": "W harmonogramie",
+      "IN_TRANSIT": "W drodze",
+      "RECEIVED": "Przyjęte",
+      "RECEIVED_WITH_DISCREPANCY": "Przyjęte z rozbieżnością",
+      "DISMISSED": "Odrzucone",
+      "FAILED": "Nieudane",
+      "CANCELLED": "Anulowane"
+    },
+    "rfq": {
+      "DRAFT": "Szkic",
+      "PUBLISHED": "Opublikowane",
+      "CLOSED": "Zamknięte — porównaj oferty",
+      "NEGOTIATING": "Negocjacje",
+      "AWARDED": "Przydzielone",
+      "CANCELLED": "Anulowane"
+    },
+    "bid": {
+      "SUBMITTED": "Złożona",
+      "SHORTLISTED": "Na krótkiej liście",
+      "COUNTERED": "Kontrpropozycja",
+      "ACCEPTED": "Przyjęta",
+      "PARTIALLY_ACCEPTED": "Przyjęta częściowo",
+      "REJECTED": "Odrzucona",
+      "WITHDRAWN": "Wycofana",
+      "EXPIRED": "Wygasła",
+      "DRAFT": "Szkic"
+    },
+    "masterProduct": {
+      "PROVISIONAL": "Niezweryfikowany",
+      "ACTIVE": "Aktywny",
+      "MERGED": "Scalony",
+      "REJECTED": "Odrzucony",
+      "DISCONTINUED": "Wycofany"
+    },
+    "productProposal": {
+      "SUBMITTED": "Wysłane",
+      "AUTO_LINKED": "Połączone automatycznie",
+      "IN_REVIEW": "W moderacji",
+      "PROVISIONAL_CREATED": "Sprzedaż tymczasowa",
+      "APPROVED": "Zatwierdzone",
+      "LINKED": "Połączone",
+      "REJECTED": "Odrzucone"
+    },
+    "offer": {
+      "DRAFT": "Szkic",
+      "ACTIVE": "Aktywna",
+      "PAUSED": "Wstrzymana",
+      "ARCHIVED": "Zarchiwizowana"
+    },
+    "reservation": {
+      "ACTIVE": "Rezerwacja",
+      "CONVERTED_TO_HARD": "Rezerwacja potwierdzona",
+      "CONSUMED": "Wydano",
+      "RELEASED": "Zwolniona",
+      "EXPIRED": "Wygasła"
+    },
+    "stocktake": {
+      "OPEN": "Otwarta",
+      "COUNTING": "Liczenie",
+      "COUNTED": "Policzona",
+      "APPROVED": "Zatwierdzona",
+      "POSTED": "Zaksięgowana",
+      "CANCELLED": "Anulowana"
+    },
+    "kyb": {
+      "NOT_VERIFIED": "Niezweryfikowana",
+      "PENDING": "W weryfikacji",
+      "VERIFIED": "Zweryfikowana",
+      "REJECTED": "Odrzucona",
+      "BLOCKED": "Zablokowana",
+      "REVERIFICATION_DUE": "Wymaga ponownej weryfikacji",
+      "NEEDS_INFO": "Uzupełnienie",
+      "BLOCKING_FLAG": "Wynik blokujący"
+    },
+    "import": {
+      "RECEIVED": "Przyjęty",
+      "VALIDATING": "Walidacja",
+      "APPLYING": "Zapisywanie",
+      "COMPLETED": "Zakończony",
+      "COMPLETED_WITH_ERRORS": "Zakończony z błędami",
+      "REJECTED": "Odrzucony",
+      "FAILED": "Błąd"
+    },
+    "dispute": {
+      "OPEN": "Otwarty",
+      "UNDER_REVIEW": "W rozpatrzeniu",
+      "RESOLVED_ACCEPTED": "Uznany",
+      "RESOLVED_CREDIT": "Korekta",
+      "RESOLVED_REFUND": "Zwrot"
+    },
+    "warehouseDocument": {
+      "DRAFT": "Szkic",
+      "POSTED": "Zatwierdzony",
+      "CANCELLED": "Stornowany"
+    },
+    "deliveryRisk": {
+      "LOW": "Niskie",
+      "MEDIUM": "Średnie",
+      "HIGH": "Wysokie"
+    },
+    "vehicle": {
+      "AVAILABLE": "Dostępny",
+      "ON_ROUTE": "W trasie",
+      "SERVICE": "Serwis",
+      "serviceUntil": "Serwis do {{date}}",
+      "RETIRED": "Wycofany"
+    },
+    "fleetDriver": {
+      "ACTIVE": "Aktywny",
+      "ON_ROUTE": "W trasie",
+      "INVITED": "Zaproszony",
+      "INACTIVE": "Nieaktywny"
+    },
+    "transportDocument": {
+      "ISSUED": "Wystawiony",
+      "SIGNED": "Podpisany",
+      "DONE": "Wykonany",
+      "APPROVED": "Zatwierdzony",
+      "DELIVERED": "Dostarczony"
+    },
+    "poolTransfer": {
+      "INSERTED": "Wstawione",
+      "IN_POOL": "W puli",
+      "NOT_INSERTABLE": "Nie do wstawienia"
+    },
+    "tripStop": {
+      "PENDING": "Oczekuje",
+      "PICKED_UP": "Odebrano",
+      "DELIVERED": "PoD",
+      "DELIVERY_FAILED": "Niedoręczono"
+    },
+    "salesStage": {
+      "risk": "Wstrzymane (ryzyko)",
+      "new": "Nowe",
+      "toPick": "Do kompletacji",
+      "ready": "Gotowe do odbioru",
+      "shipped": "W drodze",
+      "delivered": "Doręczone",
+      "completed": "Zakończone",
+      "disputed": "Spór",
+      "cancelled": "Anulowane"
+    },
+    "sellerInvoice": {
+      "PAID": "Opłacona",
+      "ISSUED": "Oczekuje",
+      "PARTIALLY_PAID": "Częściowo",
+      "CORRECTED": "Korekta"
+    },
+    "priceList": {
+      "ACTIVE": "Aktywny",
+      "DRAFT": "Szkic",
+      "EXPIRED": "Wygasł"
+    },
+    "contract": {
+      "ACTIVE": "Aktywna",
+      "SCHEDULED": "Od {{date}}",
+      "ENDED": "Zakończona"
+    },
+    "commission": {
+      "ACCRUED": "Naliczono",
+      "INVOICED": "Zafakturowano",
+      "CORRECTION": "Korekta"
+    },
+    "bankTransfer": {
+      "TO_ASSIGN": "Do przypisania",
+      "NO_MATCH": "Brak dopasowania",
+      "ASSIGNED": "Przypisano"
+    },
+    "stocktakeLine": {
+      "PENDING": "Do policzenia",
+      "MATCH": "Zgodne",
+      "TOLERANCE": "W tolerancji",
+      "RECOUNT": "Do ponownego liczenia",
+      "RESERVED": "Rezerwacja",
+      "CONFIRMED": "Różnica potwierdzona"
+    },
+    "batch": {
+      "ACTIVE": "Aktywna",
+      "AVAILABLE": "Dostępna",
+      "EXPIRING": "Kończy się termin",
+      "BLOCKED": "Zablokowana",
+      "CONSUMED": "Zużyta",
+      "RECALLED": "Wycofana"
+    },
+    "loadingDocument": {
+      "READY": "Gotowy",
+      "TO_SIGN": "Do podpisu",
+      "SIGNED": "Podpisany"
+    },
+    "disputeQueue": {
+      "OPEN": "Otwarty",
+      "UNDER_REVIEW": "W analizie",
+      "OVERDUE": "SLA przekroczone",
+      "RESOLVED": "Rozstrzygnięty"
+    },
+    "duplicatePair": {
+      "PENDING": "Do decyzji",
+      "DIFFERENT": "Różne",
+      "MERGED": "Scalone"
+    },
+    "rfqSeller": {
+      "INVITED": "Zaproszony",
+      "CATEGORY": "Z kategorii",
+      "OUT": "Poza zasięgiem",
+      "BELOW": "Poniżej progu {{min}}"
+    },
+    "csvLine": {
+      "MATCHED": "Dopasowano",
+      "DESCRIPTIVE": "Opisowa",
+      "NO_QUANTITY": "Brak ilości",
+      "NO_NAME": "Brak nazwy"
+    },
+    "companyDocument": {
+      "ACCEPTED": "Przyjęty",
+      "UPLOADED": "Przesłany",
+      "REJECTED": "Odrzucony",
+      "MISSING": "Wymagany",
+      "OPTIONAL": "Opcjonalny"
+    },
+    "bankWhitelist": {
+      "MATCH": "Zgodny",
+      "CHECKING": "Sprawdzanie",
+      "MISMATCH": "Niezgodny"
+    },
+    "employee": {
+      "ACTIVE": "Aktywny",
+      "ACTIVE_f": "Aktywna",
+      "INVITED": "Zaproszony",
+      "INVITED_f": "Zaproszona",
+      "INVITED_hours": "{{label}} · {{hours}} godz.",
+      "DEACTIVATED": "Dezaktywowany",
+      "DEACTIVATED_f": "Dezaktywowana"
+    },
+    "webhook": {
+      "ACTIVE": "Aktywny",
+      "RETRYING": "Ponawianie",
+      "DISABLED": "Wyłączony"
+    },
+    "webhookDelivery": {
+      "DELIVERED": "Dostarczono",
+      "RETRYING": "Ponawianie {{time}}",
+      "RETRYING_plain": "Ponawianie",
+      "FAILED": "Błąd"
+    },
+    "integrationConnection": {
+      "ACTIVE": "Aktywne",
+      "REVOKED": "Unieważniony"
+    }
+  },
+  "tier": {
+    "buyer": {
+      "Good": "Poziom A",
+      "Mid": "Poziom C",
+      "Bad": "Poziom D — weryfikacja",
+      "A": "Poziom A",
+      "B": "Poziom B",
+      "C": "Poziom C",
+      "D": "Poziom D — weryfikacja zamówień"
+    },
+    "kyb": {
+      "Good": "Niskie ryzyko",
+      "Mid": "Średnie ryzyko",
+      "Bad": "Wysokie ryzyko"
+    },
+    "delivery": {
+      "Good": "Na czas",
+      "Mid": "Możliwe opóźnienie",
+      "Bad": "Zagrożona"
+    },
+    "seller": {
+      "Good": "Ocena {{value}}",
+      "Mid": "Niska ocena {{value}}",
+      "Bad": "Wyłączony z rankingu",
+      "New": "Nowy sprzedawca"
+    },
+    "margin": {
+      "Good": "Marża {{value}}",
+      "Mid": "Niska marża {{value}}",
+      "Bad": "Poniżej min. {{value}}"
+    },
+    "explain": "Wyjaśnij ocenę"
+  },
+  "dialog": {
+    "cancel": "Anuluj",
+    "back": "Nie, wróć",
+    "close": "Zamknij",
+    "undo": "Cofnij",
+    "retry": "Ponów",
+    "operationError": "Nie udało się wykonać operacji"
+  },
+  "form": {
+    "required": "wymagane",
+    "locked": "Ustawienie zablokowane",
+    "stepper": {
+      "decrement": "Zmniejsz ilość",
+      "increment": "Zwiększ ilość",
+      "hint": "MOQ {{min}} · krotność {{step}}",
+      "notMultiple": "Ilość musi być wielokrotnością {{step}} (MOQ {{min}}). Najbliższa: {{nearest}}.",
+      "belowMin": "Minimalnie {{min}} {{unit}}",
+      "aboveMax": "Maksymalnie {{max}} {{unit}} — tyle jest dostępne."
+    },
+    "fileUpload": {
+      "prompt": "Przeciągnij plik lub wybierz z dysku",
+      "promptMulti": "Przeciągnij pliki lub wybierz z dysku",
+      "drop": "Upuść, aby dodać plik",
+      "constraints": "{{types}} · do {{size}}",
+      "tooLarge": "Plik ma {{size}} — limit to {{limit}}.",
+      "badType": "Nieobsługiwany format. Dozwolone: {{types}}.",
+      "uploading": "{{done}} z {{total}} · {{percent}} %",
+      "done": "{{size}} · przesłano",
+      "cancel": "Anuluj przesyłanie {{name}}",
+      "remove": "Usuń plik {{name}}",
+      "retry": "Ponów przesyłanie {{name}}",
+      "label": "Dodaj plik"
+    },
+    "datePicker": {
+      "single": "Wybierz datę",
+      "range": "Wybierz zakres dat",
+      "time": "Godzina"
+    },
+    "combobox": {
+      "placeholder": "Wybierz…",
+      "search": "Szukaj…",
+      "searching": "Szukam…",
+      "empty": "Brak wyników",
+      "emptyHint": "Sprawdź pisownię lub zmień wyszukiwanie.",
+      "remove": "Usuń {{label}}"
+    },
+    "wizard": {
+      "done": "Ukończono",
+      "current": "W toku",
+      "todo": "Do zrobienia",
+      "error": "Popraw błędy",
+      "progress": "Krok {{current}} z {{total}}",
+      "back": "Wstecz",
+      "saveDraft": "Zapisz szkic",
+      "next": "Dalej",
+      "goTo": "Wróć do kroku {{label}}"
+    },
+    "money": {
+      "hidden": "brak uprawnienia",
+      "hiddenLabel": "Kwota ukryta — brak uprawnienia",
+      "vsReference": "vs {{reference}}"
+    },
+    "priceSource": {
+      "umowa": "Umowa ramowa",
+      "cennik": "Cennik",
+      "prog": "Rabat progowy",
+      "bazowa": "Cena bazowa",
+      "przetarg": "Z przetargu"
+    },
+    "document": {
+      "copy": "Kopiuj numer {{number}}",
+      "copied": "Skopiowano numer {{number}}",
+      "copyFailed": "Nie udało się skopiować"
+    }
+  },
+  "domain": {
+    "offerRow": {
+      "shipFrom": "Wysyłka z: {{city}}",
+      "orders_one": "{{formatted}} zamówienie",
+      "orders_few": "{{formatted}} zamówienia",
+      "orders_many": "{{formatted}} zamówień",
+      "orders_other": "{{formatted}} zamówienia",
+      "perUnit": "netto / {{unit}}",
+      "nextTier": "od {{qty}} {{price}}",
+      "moq": "MOQ {{qty}}",
+      "unavailable": "Niedostępna",
+      "provisional": "Produkt niezweryfikowany",
+      "add": "Dodaj",
+      "addToCart": "Dodaj do koszyka",
+      "addToCartFrom": "Dodaj do koszyka — {{seller}}"
+    },
+    "tierPrice": {
+      "label": "Progi cenowe",
+      "fromQty": "Od ilości",
+      "unitPrice": "Cena netto / {{unit}}",
+      "from": "od {{qty}}",
+      "qtyLabel": "Próg {{n}}: od ilości",
+      "priceLabel": "Próg {{n}}: cena netto",
+      "remove": "Usuń próg {{n}}",
+      "add": "Dodaj próg",
+      "errors": {
+        "qtyNotIncreasing": "Ilości muszą rosnąć ({{qty}} ≤ {{prev}}).",
+        "priceNotDecreasing": "Cena musi maleć wraz z ilością ({{qty}} > {{prev}}).",
+        "qtyInvalid": "Podaj ilość — co najmniej 1.",
+        "priceInvalid": "Podaj cenę większą od 0."
+      }
+    },
+    "margin": {
+      "label": "Marża",
+      "override": "Wyjątek zatwierdzony",
+      "approvedBy": "Zatwierdził: {{name}}, {{date}}",
+      "hint": {
+        "Good": "Powyżej celu {{target}} %.",
+        "Low": "Poniżej celu {{target}} %.",
+        "Below": "Minimum platformy {{minimum}} % — zapis zablokowany.",
+        "Override": "Wyjątek od minimum {{minimum}} %."
+      }
+    },
+    "quote": {
+      "title": "Wycena transportu",
+      "totalNet": "Razem netto",
+      "fallback": "Stawka szacunkowa — brak cennika przewoźnika.",
+      "approx": "Cena szacunkowa"
+    },
+    "deliveryWindow": {
+      "noSlots": "Brak wolnych slotów",
+      "noSurcharge": "Bez dopłaty"
+    },
+    "timeline": {
+      "failed": "nieudane"
+    },
+    "countdown": {
+      "overdue": "Po terminie {{value}}"
+    },
+    "matrix": {
+      "label": "Porównanie ofert",
+      "itemTarget": "Pozycja · cel",
+      "landedTotal": "Suma landed",
+      "noOffer": "Brak oferty",
+      "expired": "Oferta wygasła",
+      "best": "najlepsza oferta w wierszu",
+      "partial": "{{qty}} z {{requested}}",
+      "qtyLanded": "{{qty}} · landed {{landed}}",
+      "substitute": "Zamiennik: {{name}}",
+      "deviation": "{{value}} vs cel",
+      "deviationBelowSr": "o {{value}} poniżej ceny docelowej",
+      "deviationAboveSr": "o {{value}} powyżej ceny docelowej",
+      "shortlist": "Dodaj {{name}} do krótkiej listy",
+      "unshortlist": "Usuń {{name}} z krótkiej listy"
+    },
+    "award": {
+      "catalogCaption": "SKU {{sku}} · {{qty}}",
+      "freeTextCaption": "Pozycja tekstowa z zapytania · {{qty}}",
+      "pickProduct": "Wybierz produkt…",
+      "mapLabel": "Produkt z katalogu dla „{{item}}”",
+      "quantityFor": "Ilość — {{item}}",
+      "unmapped": "Wybierz produkt z katalogu",
+      "quantityForSupplier": "Ilość — {{item}}, {{supplier}}",
+      "remove": "Usuń przydział pozycji „{{item}}”"
+    },
+    "registry": {
+      "state": {
+        "OK": "Zgodne",
+        "Mismatch": "Niezgodność",
+        "Unavailable": "Rejestr niedostępny",
+        "Pending": "Sprawdzanie…"
+      },
+      "mismatchField": "niezgodne z deklaracją",
+      "retry": "Sprawdź ponownie"
+    },
+    "risk": {
+      "title": {
+        "Buyer": "Wynik ryzyka kupującego",
+        "KYB": "Ryzyko KYB"
+      },
+      "scoreSr": "Wynik {{score}} na 100",
+      "points": "pkt"
+    },
+    "checklist": {
+      "upload": "Prześlij",
+      "reupload": "Prześlij ponownie",
+      "complete": "Uzupełnij",
+      "status": {
+        "done": "gotowe",
+        "missing": "brakuje",
+        "rejected": "odrzucone"
+      }
+    },
+    "import": {
+      "rows": "Wiersze",
+      "saved": "Zapisane",
+      "errors": "Błędy",
+      "progress": "Postęp importu: {{percent}} %",
+      "row": "Wiersz",
+      "column": "Kolumna",
+      "error": "Błąd",
+      "download": "Pobierz raport błędów (CSV)"
+    },
+    "webhook": {
+      "ok": "{{code}} OK",
+      "retrying": "Ponowienie {{attempt}}/{{max}}",
+      "abandoned": "{{code}} · porzucono",
+      "timeout": "Brak odpowiedzi",
+      "next": "następna {{time}}",
+      "attempts_one": "{{count}} próba",
+      "attempts_few": "{{count}} próby",
+      "attempts_many": "{{count}} prób",
+      "attempts_other": "{{count}} próby",
+      "details": "Szczegóły",
+      "resend": "Wyślij ponownie"
+    },
+    "planUpgrade": {
+      "title": "Ta funkcja wymaga wyższego planu",
+      "PLAN_LIMIT_EXCEEDED": "Osiągnięto limit planu: {{max}} ({{limit}}). Przejdź na wyższy plan, aby kontynuować.",
+      "FEATURE_NOT_IN_PLAN": "Ta funkcja nie wchodzi w skład Twojego planu.",
+      "MODULE_NOT_ENABLED": "Moduł „{{module}}” nie jest włączony w Twojej firmie.",
+      "limits": {
+        "WAREHOUSES": "magazyny",
+        "USERS": "użytkownicy",
+        "DOCUMENTS_PER_MONTH": "dokumenty w miesiącu"
+      },
+      "change": "Zmień plan",
+      "askAdmin": "Poproś administratora firmy o zmianę planu",
+      "close": "Zamknij",
+      "moduleTitle": "Ten moduł nie jest włączony",
+      "enableModule": "Włącz moduł {{module}}"
+    }
+  }
+}

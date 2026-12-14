@@ -1,0 +1,23 @@
+# Alertmanager of the k3d stand (note 20 §7): every NFR-008 alert (A1–A6) is mailed to the on-call address through
+# the in-cluster Mailpit (SMTP mailpit:1025, no auth/TLS — a dev mail sink, nothing leaves the cluster).
+#   amtool check-config k8s/components/monitoring/files/alertmanager.yml
+global:
+  smtp_smarthost: mailpit:1025
+  smtp_from: alertmanager@nexlify.localhost
+  smtp_require_tls: false
+  resolve_timeout: 5m
+
+route:
+  receiver: oncall-mail
+  group_by: [alertname, id]
+  group_wait: 30s          # one mail per alert id; the first one 30 s after it fires
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: oncall-mail
+    email_configs:
+      - to: oncall@nexlify.localhost
+        send_resolved: true
+        headers:
+          Subject: '[{{ .Status | toUpper }}] {{ .CommonLabels.id }} {{ .CommonLabels.alertname }} ({{ .Alerts | len }})'

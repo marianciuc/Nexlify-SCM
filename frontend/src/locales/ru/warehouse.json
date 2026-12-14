@@ -1,0 +1,1942 @@
+{
+  "warehouse": {
+    "nav": {
+      "dispatches": "Goods issues (WZ)",
+      "stock": "Stock & batches",
+      "loading": "Docks & slots",
+      "receipts": "Receipts (PZ)",
+      "stocktakes": "Stocktaking",
+      "warehouses": "Warehouses",
+      "transfers": "Transfers",
+      "products": "Товары",
+      "mixups": "Пересорты",
+      "import": "Импорт остатков",
+      "trade": "Продажи и закупки",
+      "tradeCounterparties": "Контрагенты",
+      "tradeSalesOrders": "Заказы клиентов",
+      "tradePurchaseOrders": "Заказы поставщикам",
+      "tradePriceLists": "Прайс-листы",
+      "tradeReports": "Отчёты",
+      "tradeInvoices": "Счета-фактуры",
+      "finance": "Финансы",
+      "financeCash": "Касса",
+      "financePayments": "Платежи",
+      "financeSettlements": "Расчёты",
+      "financePurchaseInvoices": "Счета поставщиков",
+      "analysis": "Анализ",
+      "analysisReplenishment": "Пополнение и прогноз",
+      "analysisStockHealth": "Неликвиды",
+      "analysisPrices": "Закупочные цены и затраты"
+    },
+    "crumbs": {
+      "loading": "Loadings",
+      "fulfillment": "To fulfil"
+    },
+    "common": {
+      "pcs": "pcs",
+      "kg": "{{value}} kg",
+      "pallets_one": "{{count}} pallet",
+      "pallets_other": "{{count}} pallets",
+      "eurPallets_one": "{{count}} EUR pallet",
+      "eurPallets_other": "{{count}} EUR pallets",
+      "pallets_few": "{{count}} pallets",
+      "pallets_many": "{{count}} pallets",
+      "eurPallets_few": "{{count}} EUR pallets",
+      "eurPallets_many": "{{count}} EUR pallets"
+    },
+    "errors": {
+      "HU_UNKNOWN": {
+        "title": "Unknown unit (422 HU_UNKNOWN)",
+        "description": "Code {{code}} does not belong to this trip."
+      },
+      "HU_WRONG_STOP": {
+        "title": "Unit for another stop (422 HU_WRONG_STOP)",
+        "description": "Put it aside — it belongs to stop {{stop}}. Load stop {{next}} first."
+      },
+      "SEAL_REQUIRED": {
+        "title": "Enter the seal number (422 SEAL_REQUIRED)",
+        "description": "A seal is mandatory for this vehicle."
+      },
+      "DOCK_SLOT_INFEASIBLE": {
+        "title": "This time does not fit the trip",
+        "description": "Suggested window: {{window}}."
+      },
+      "DOCK_SLOT_LOCKED": {
+        "title": "Slot locked (409 DOCK_SLOT_LOCKED)",
+        "description": "The route plan is approved — changes only via a request for another time."
+      },
+      "BATCH_ALREADY_CONSUMED": {
+        "title": "The batch has already been issued",
+        "description": "Choose another batch."
+      },
+      "ORDER_INVALID_TRANSITION": {
+        "title": "This operation is no longer possible",
+        "description": "The order changed its status to “{{status}}”. Refresh the page."
+      },
+      "HU_REQUIRED": {
+        "title": "Create a handling unit (HU)",
+        "description": "Pack the goods on a pallet or into a box before the issue."
+      },
+      "NOTHING_TO_PACK": {
+        "title": "Nothing to pack",
+        "description": "All picked lines are already in units."
+      },
+      "GEO_MISSING": {
+        "title": "The address could not be located",
+        "description": "Check the street and postal code or point the location on the map."
+      },
+      "DOCUMENT_INVALID": {
+        "title": "The document contains errors",
+        "description": "Fix the rows marked in red."
+      },
+      "DOCUMENT_PRICE_REQUIRED": {
+        "description": "Line {{row}}: enter the price."
+      },
+      "COSTING_PERIOD_CLOSED": {
+        "title": "The costing period is closed",
+        "description": "Use a cost correction (PZK) in the current period."
+      },
+      "DOCUMENT_ALREADY_POSTED": {
+        "title": "The document is already posted",
+        "description": "Changes are made with a reversal or a correction."
+      },
+      "STOCKTAKE_SHORTAGE_RESERVED": {
+        "title": "The shortage affects reserved goods",
+        "description": "Release or move the reservations first."
+      },
+      "TRANSFER_NOT_INSERTABLE": {
+        "title": "No return trip on this date",
+        "description": "Choose a later date or move the goods with a regular trip."
+      },
+      "PROPOSAL_STALE": {
+        "title": "The proposal is out of date",
+        "description": "Stock levels changed — refresh the list of proposals."
+      },
+      "generic": {
+        "title": "Service temporarily unavailable",
+        "description": "Try again in a moment."
+      },
+      "PRODUCT_SKU_EXISTS": {
+        "title": "SKU уже используется",
+        "description": "У другого товара уже есть этот SKU. Выберите другой или откройте существующий товар."
+      },
+      "PRODUCT_GTIN_EXISTS": {
+        "title": "GTIN уже назначен",
+        "description": "У активного товара или единицы уже есть этот GTIN. Один код — одна вещь."
+      },
+      "GTIN_INVALID": {
+        "title": "Неверный GTIN",
+        "description": "Проверьте количество цифр (8, 12, 13 или 14) и контрольную цифру."
+      },
+      "PRODUCT_HAS_STOCK": {
+        "title": "У товара есть остаток или движения",
+        "description": "У товара есть остаток, перемещение в пути или проведённые документы: его нельзя архивировать и менять базовую единицу. Обнулите остаток, дождитесь перемещения и повторите."
+      },
+      "PRODUCT_NOT_FOUND": {
+        "title": "Товар не найден",
+        "description": "Возможно, товар в архиве. Выберите другой или добавьте новый."
+      },
+      "PRODUCT_AMBIGUOUS": {
+        "title": "Строке соответствует несколько товаров",
+        "description": "Выберите товар из списка, а не вводите название."
+      },
+      "UNIT_CONVERSION_INVALID": {
+        "title": "Неверная единица",
+        "description": "Базовая единица не может быть дополнительной, единицы не должны повторяться, коэффициент — целое число от 2."
+      },
+      "LOCATION_CODE_EXISTS": {
+        "title": "Код уже используется",
+        "description": "На этом складе уже есть зона или ячейка с таким кодом."
+      },
+      "LOCATION_HAS_STOCK": {
+        "title": "В ячейке ещё есть товар",
+        "description": "Переместите партии в другую ячейку, затем отключите эту."
+      },
+      "LOCATION_NOT_FOUND": {
+        "title": "Ячейка не найдена",
+        "description": "Возможно, ячейка отключена. Обновите список и повторите."
+      },
+      "REORDER_POINT_INVALID": {
+        "title": "Неверные уровни запаса",
+        "description": "Максимум не может быть меньше минимума, а количество к заказу должно быть больше нуля."
+      },
+      "STOCKTAKE_INVALID": {
+        "title": "Эту строку нельзя добавить",
+        "description": "Строка уже есть в листе, в ячейке есть системный остаток или она вне области пересчёта."
+      },
+      "MIXUP_HINT_CLOSED": {
+        "title": "Подсказка уже закрыта",
+        "description": "Инвентаризация утверждена. Обновите страницу."
+      },
+      "MIXUP_HINT_NOT_FOUND": {
+        "title": "Подсказка не найдена",
+        "description": "Возможно, она удалена. Обновите страницу."
+      },
+      "IDEMPOTENCY_CONFLICT": {
+        "title": "Этот ключ уже использован для другого файла",
+        "description": "Выберите файл заново, чтобы начать новый импорт."
+      },
+      "IMPORT_FILE_REJECTED": {
+        "title": "Файл отклонён",
+        "description": "Проверьте формат (CSV или XLSX), размер и количество строк."
+      },
+      "VALIDATION_FAILED": {
+        "title": "Данные некорректны",
+        "description": "Проверьте значения, например число этикеток (не более 2000) и тип документа."
+      },
+      "IMPORT_FILE_TOO_LARGE": {
+        "title": "Файл слишком большой",
+        "description": "Сервер принимает файлы до 10 МБ. Разделите файл на части."
+      },
+      "RATE_LIMITED": {
+        "title": "Слишком много попыток импорта",
+        "description": "Импорт можно запускать не чаще 5 раз в минуту. Подождите и повторите."
+      },
+      "PRODUCT_PUBLISHED": {
+        "title": "Товар выставлен на рынке",
+        "description": "Сначала архивируйте оффер этого товара, затем сам товар."
+      }
+    },
+    "documents": {
+      "pickList": "Pick list",
+      "labels": "SSCC labels",
+      "wz": "Goods issue (WZ)",
+      "packingList": "Packing list"
+    },
+    "stock": {
+      "title": "Stock levels",
+      "subtitle": "Available = on hand − reserved − blocked",
+      "receive": "Receive goods (PZ)",
+      "tableLabel": "Stock levels",
+      "columns": {
+        "product": "Product",
+        "warehouse": "Warehouse",
+        "onHand": "On hand",
+        "reserved": "Reserved",
+        "blocked": "Blocked",
+        "available": "Available",
+        "inTransit": "In transit",
+        "reorderPoint": "Reorder pt.",
+        "value": "Value",
+        "state": "State",
+        "max": "Макс.",
+        "reorderQty": "К заказу"
+      },
+      "ok": "OK",
+      "low": "Low stock",
+      "showBatches": "Show batches",
+      "hideBatches": "Hide batches",
+      "filters": {
+        "search": "Search product, GTIN or batch",
+        "warehouse": "Warehouse: {{value}}",
+        "all": "all",
+        "lowOnly": "Low stock only",
+        "lowOnlyOption": "Show low stock only ({{count}})"
+      },
+      "batches": {
+        "title": "Batches ({{count}})",
+        "line": "valid until {{date}} · {{location}} · {{qty}} pcs",
+        "blocked": "blocked {{qty}} pcs"
+      },
+      "empty": {
+        "title": "No stock — receive the first delivery",
+        "description": "Stock appears after a goods receipt (PZ) is posted."
+      },
+      "filteredEmpty": "No results for the selected filters",
+      "clearFilters": "Clear filters",
+      "setLevels": "Задать уровни запаса"
+    },
+    "fulfillment": {
+      "title": "To fulfil",
+      "subtitle": "Paid orders to pick · {{warehouse}} · cut-off today 14:00",
+      "loadingPlan": "Loading plan",
+      "tabsLabel": "Fulfilment stage",
+      "tabs": {
+        "toPick": "To pick",
+        "picking": "Picking",
+        "ready": "Ready"
+      },
+      "tableLabel": "Orders to fulfil",
+      "itemLabel": "orders",
+      "columns": {
+        "order": "Order",
+        "buyer": "Buyer",
+        "delivery": "Delivery",
+        "items": "Lines",
+        "weight": "Weight",
+        "status": "Status",
+        "cutoff": "To cut-off"
+      },
+      "itemsValue": "{{lines}} · {{qty}} pcs",
+      "tomorrow": "tomorrow",
+      "rolled": "next day",
+      "openPicking": "Pick",
+      "empty": "Everything fulfilled",
+      "cutoff": {
+        "beforeTitle": "{{time}} left to cut-off",
+        "beforeDescription": "Orders ready after 14:00 move to tomorrow's planning.",
+        "afterTitle": "Moves to tomorrow",
+        "afterDescription": "After 14:00 new orders go to picking on the next day.",
+        "hm": "{{h}} h {{m}} min",
+        "m": "{{m}} min"
+      },
+      "marketOff": {
+        "title": "Отгрузки WZ требуют модуля «Рынок»",
+        "text": "Здесь выполняются заказы с рынка. Включите модуль «Рынок» в настройках плана, чтобы получать заказы."
+      }
+    },
+    "picking": {
+      "back": "To fulfil",
+      "title": "Picking {{number}}",
+      "statusPicking": "Picking",
+      "meta": "{{buyer}} · delivery {{window}} · FEFO",
+      "printList": "Print pick list",
+      "ready": "Ready for pickup",
+      "readyBlocked": {
+        "lines_one": "Pick {{count}} more line",
+        "lines_other": "Pick {{count}} more lines",
+        "units": "Create at least one handling unit (HU)",
+        "lines_few": "Pick {{count}} more lines",
+        "lines_many": "Pick {{count}} more lines"
+      },
+      "notFefo": "not FEFO",
+      "changeBatch": "Change batch",
+      "printLabel": "Print label",
+      "columns": {
+        "product": "Product",
+        "batch": "Batch (FEFO)",
+        "location": "Location",
+        "toPick": "To pick",
+        "picked": "Picked",
+        "status": "Status"
+      },
+      "lineStatus": {
+        "PENDING": "To pick",
+        "PICKED": "Picked",
+        "PARTIAL": "Partial"
+      },
+      "list": {
+        "title": "Pick list",
+        "scan": "Confirm pick (scan)"
+      },
+      "units": {
+        "title": "Handling units (HU)",
+        "create": "Create unit (HU)",
+        "printLabels": "Print labels",
+        "created": "Unit {{sscc}} created",
+        "empty": "No units yet — after picking, create a pallet or a box."
+      },
+      "unitColumns": {
+        "sscc": "SSCC",
+        "type": "Type",
+        "contents": "Contents",
+        "weight": "Weight"
+      },
+      "unitType": {
+        "EUR_PALLET": "EUR pallet",
+        "BOX": "Box"
+      },
+      "summary": {
+        "title": "Summary",
+        "lines": "Lines",
+        "linesValue": "{{done}} of {{total}} picked",
+        "units": "Units",
+        "weight": "Weight",
+        "palletPlaces": "Pallet places",
+        "cutoff": "Cut-off",
+        "cutoffToday": "today 14:00 ({{countdown}})",
+        "cutoffPassed": "passed — next day",
+        "progress": "Picking progress"
+      },
+      "documents": {
+        "title": "Documents",
+        "wzDraft": "Goods issue · draft",
+        "wzPosted": "Goods issue · posted",
+        "packingCaption": "PDF · {{count}} pages"
+      },
+      "partialBanner": {
+        "title": "Partial picking",
+        "description": "Picked {{done}} of {{total}} lines — {{qty}} pcs missing ({{product}})."
+      },
+      "readyBanner": {
+        "title": "Ready for planning",
+        "description": "All units packed and labelled (READY_FOR_PLANNING)."
+      }
+    },
+    "pickScan": {
+      "title": "Confirm pick",
+      "description": "Scan the batch label or confirm the line by hand.",
+      "hint": "Scan the batch code, e.g. F-2611-07",
+      "wrongCode": "Batch {{code}} is not on this list",
+      "pendingTitle": "To pick",
+      "toPick": "{{qty}} pcs to pick",
+      "quantity": "Picked quantity: {{product}}",
+      "confirm": "Pick",
+      "done": "Picked: {{product}} — {{qty}} pcs",
+      "allPicked": "All lines picked."
+    },
+    "changeBatch": {
+      "title": "Change batch",
+      "description": "{{product}} · {{qty}} pcs to pick · the system suggests FEFO",
+      "batch": "Batch",
+      "option": "{{batch}} · valid until {{date}}",
+      "optionFefo": "FEFO · {{qty}} pcs · {{location}}",
+      "optionPlain": "{{qty}} pcs · {{location}}",
+      "reason": "Reason for deviating from FEFO",
+      "reasonPlaceholder": "Choose a reason",
+      "reasonRequired": "Choose the reason for the deviation.",
+      "reasons": {
+        "damaged": "Damaged packaging at the location",
+        "unreachable": "Location temporarily unavailable",
+        "customer": "Customer request (single batch)",
+        "other": "Other reason"
+      },
+      "warningTitle": "The FEFO deviation will be recorded",
+      "warningDescription": "The change goes to the batch history and the deviation report (warehouse supervisor).",
+      "submit": "Change",
+      "done": "Batch changed"
+    },
+    "ready": {
+      "title": "Confirm ready for pickup?",
+      "description": "The shipment goes to tomorrow's route planning (D+1). The driver collects it in the assigned slot.",
+      "document": "Document",
+      "confirm": "Confirm",
+      "done": "Shipment ready for pickup"
+    },
+    "loading": {
+      "title": "Loadings",
+      "subtitle": "{{warehouse}} · {{date}} · slots from plan #{{plan}}",
+      "requestOther": "Request another time",
+      "confirmAll": "Confirm all",
+      "confirmSlot": "Confirm slot",
+      "open": "Open loading",
+      "confirmed_one": "Slot confirmed",
+      "confirmed_other": "{{count}} slots confirmed",
+      "requested": "requested: {{window}}",
+      "pending": {
+        "title_one": "{{count}} slot awaits confirmation",
+        "title_other": "{{count}} slots await confirmation",
+        "description": "Confirm by {{time}} — after that logistics assigns the slot automatically and changes need approval (DOCK_SLOT_LOCKED).",
+        "title_few": "{{count}} slots await confirmation",
+        "title_many": "{{count}} slots await confirmation"
+      },
+      "timeline": {
+        "title": "Dock schedule",
+        "caption": "Click a slot to open the loading"
+      },
+      "slots": {
+        "title": "Slots"
+      },
+      "columns": {
+        "time": "Time",
+        "dock": "Dock",
+        "trip": "Trip",
+        "vehicle": "Vehicle",
+        "units": "Units",
+        "status": "Status"
+      },
+      "empty": {
+        "title": "No loadings",
+        "description": "No slots are planned for this day."
+      },
+      "confirmed_few": "{{count}} slots confirmed",
+      "confirmed_many": "{{count}} slots confirmed",
+      "deadline": {
+        "title": "Loading not confirmed",
+        "description": "Confirm readiness by {{time}}, otherwise the slot is released."
+      }
+    },
+    "reschedule": {
+      "title": "Another loading time",
+      "description": "{{trip}} · now {{window}} · {{dock}}",
+      "slot": "Slot",
+      "reason": "Reason",
+      "reasonPlaceholder": "Choose a reason",
+      "reasonRequired": "Choose the reason.",
+      "submit": "Send request",
+      "done": "Request sent",
+      "window": "Preferred window",
+      "comment": "Comment",
+      "reasons": {
+        "picking": "Picking delayed",
+        "dockBusy": "Dock busy (PZ receipt)",
+        "staff": "Not enough staff",
+        "other": "Other reason"
+      },
+      "commentPlaceholder": "e.g. 2 pallets from the morning delivery are missing",
+      "slotOption": "{{trip}} · {{dock}} · {{window}}",
+      "windowRequired": "Choose a window."
+    },
+    "slot": {
+      "back": "Loadings",
+      "title": "Loading {{trip}}",
+      "meta": "{{dock}} · {{window}} · {{plate}} ({{vehicle}}) · {{driver}}",
+      "documents": "Transport documents",
+      "scan": "Scan HU",
+      "start": "Start loading",
+      "started": "Loading started",
+      "finish": "Finish and sign",
+      "scanned": "Scanned {{code}}",
+      "plan": {
+        "title": "Loading order (LIFO)",
+        "description": "Units of the last stop at the front wall, of the first stop at the doors",
+        "caption": "{{vehicle}} · {{pallets}} · load the last stop first"
+      },
+      "vehicle": {
+        "VAN": "Van 3.5 t",
+        "TRUCK": "Truck 12 t",
+        "SEMI": "Semi-trailer 24 t"
+      },
+      "units": {
+        "title": "Units to load"
+      },
+      "unitDetail": "{{label}} · stop {{stop}} · {{weight}} kg",
+      "foreign": "Not part of trip {{trip}}",
+      "seal": {
+        "title": "Seal and documents",
+        "label": "Seal number",
+        "hint": "Required for TRUCK 12 t and SEMI",
+        "optional": "Optional for VAN"
+      },
+      "docCaption": {
+        "WZ": "issue · {{order}}",
+        "CMR": "consignment note",
+        "PACKING_LIST": "packing list"
+      },
+      "docType": {
+        "WZ": "WZ",
+        "CMR": "CMR",
+        "PACKING_LIST": "Packing list"
+      },
+      "foreignAlert": {
+        "title": "Foreign pallet scanned",
+        "description": "SSCC …{{tail}} is not part of trip {{trip}}. Move it to the buffer zone."
+      },
+      "shortBanner": {
+        "title": "Incomplete loading",
+        "description": "Loaded {{loaded}} of {{total}} units (SHORT_LOADED). Reason: {{reason}}."
+      },
+      "loadedBanner": {
+        "title": "Loading finished",
+        "description": "WZ posted, CMR signed — the trip can leave."
+      },
+      "scanDialog": {
+        "title": "Scan HU",
+        "description": "Trip {{trip}} · scanned {{scanned}} of {{total}}"
+      }
+    },
+    "signatures": {
+      "title": "Loading signatures",
+      "description": "{{trip}} · {{dock}} · {{time}}",
+      "loaded": "Loaded",
+      "seal": "Seal",
+      "noSeal": "none",
+      "partialTitle": "Partial loading",
+      "partialDescription_one": "{{count}} unit will not be loaded — the trip gets SHORT_LOADED.",
+      "partialDescription_other": "{{count}} units will not be loaded — the trip gets SHORT_LOADED.",
+      "reason": "Reason for not loading",
+      "reasonPlaceholder": "Choose a reason",
+      "reasonRequired": "Choose the reason.",
+      "reasons": {
+        "damaged": "Damaged pallet",
+        "missing": "Goods missing in the dispatch zone",
+        "noSpace": "No space in the vehicle",
+        "other": "Other reason"
+      },
+      "driver": "Driver — {{name}}",
+      "storekeeper": "Storekeeper — {{name}}",
+      "required": "Signature required.",
+      "submit": "Approve loading",
+      "done": "Loading finished — WZ created",
+      "doneShort": "Partial loading saved — WZ created",
+      "partialDescription_few": "{{count}} units will not be loaded — the trip gets SHORT_LOADED.",
+      "partialDescription_many": "{{count}} units will not be loaded — the trip gets SHORT_LOADED.",
+      "loadedValue": "{{loaded}} of {{total}} pallets · {{weight}} kg",
+      "documents": "Documents"
+    },
+    "warehouses": {
+      "crumb": "Warehouses",
+      "title": "Warehouses",
+      "subtitle_one": "{{count}} warehouse · an offer needs an assigned warehouse with an address",
+      "subtitle_other": "{{count}} warehouses · an offer needs an assigned warehouse with an address",
+      "add": "Add warehouse",
+      "edit": "Edit warehouse",
+      "showTable": "Show as table",
+      "showMap": "Show map",
+      "mapLabel": "Warehouse map",
+      "tableLabel": "Warehouse list",
+      "empty": "Add your first warehouse to start selling",
+      "emptyNoMarket": "Добавьте первый склад",
+      "subtitleNoMarket_one": "{{count}} склад",
+      "subtitleNoMarket_few": "{{count}} склада",
+      "subtitleNoMarket_many": "{{count}} складов",
+      "subtitleNoMarket_other": "{{count}} склада",
+      "geoBanner": {
+        "title": "The address coordinates could not be determined",
+        "description": "422 GEO_MISSING · {{codes}} — open the warehouse and fix the pin on the map."
+      },
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "address": "Address",
+        "docks": "Docks",
+        "hours": "Hours",
+        "stockValue": "Stock value",
+        "fill": "Fill rate"
+      },
+      "dialog": {
+        "title": "Warehouse",
+        "newDescription": "New warehouse — the code is used in document numbers",
+        "save": "Save warehouse",
+        "saved": "Warehouse saved",
+        "code": "Warehouse code",
+        "codeHint": "Used in document numbering",
+        "codeInvalid": "2–6 capital letters or digits",
+        "codeTaken": "Code {{code}} is already in use",
+        "name": "Name",
+        "address": "Address",
+        "addressPlaceholder": "street, number, city",
+        "docks": "Number of docks",
+        "hours": "Working hours",
+        "required": "Fill in this field",
+        "fixPin": "Fix the pin on the map",
+        "pinSet": "Location set",
+        "pinMissing": "No coordinates",
+        "pinAuto": "resolved from the address on save",
+        "lat": "Latitude",
+        "lng": "Longitude",
+        "coordInvalid": "Enter a valid value",
+        "geoMissing": {
+          "title": "No coordinates (GEO_MISSING)",
+          "description": "Move the pin on the map to save the warehouse."
+        }
+      }
+    },
+    "batches": {
+      "crumb": "Batches",
+      "title": "Batches",
+      "subtitle": "FEFO: batches with the shortest expiry are issued first",
+      "tableLabel": "Batch list",
+      "empty": "No batches match the filters",
+      "downloading": "Downloading…",
+      "columns": {
+        "batch": "Batch",
+        "product": "Product",
+        "warehouse": "Warehouse",
+        "receipt": "PZ",
+        "expires": "Expires",
+        "onHand": "On hand",
+        "unitCost": "Unit cost",
+        "status": "Status"
+      },
+      "actions": {
+        "trace": "Show batch trace",
+        "block": "Block batch"
+      },
+      "filters": {
+        "search": "Search batch, product, PZ",
+        "warehouse": "Warehouse",
+        "warehouseChip": "Warehouse: {{value}}",
+        "all": "All",
+        "expiry": "Expiry",
+        "anyExpiry": "Any expiry",
+        "expiring": "Expiry ≤ {{days}} days",
+        "expiringOption": "Expires within {{days}} days",
+        "status": "Status",
+        "statusChip": "Status: {{value}}",
+        "clear": "Clear filters"
+      },
+      "block": {
+        "title": "Block batch",
+        "description": "{{batch}} · {{product}} · {{qty}} on hand",
+        "submit": "Block",
+        "done": "Batch blocked",
+        "scope": "Scope",
+        "all": "Whole batch",
+        "part": "Part of the batch",
+        "partHint": "enter the quantity",
+        "quantity": "Quantity to block",
+        "quantityHint": "at most {{qty}}",
+        "reason": "Reason",
+        "reasonPlaceholder": "Choose a reason",
+        "reasonRequired": "Choose the reason for the block",
+        "note": "Comment",
+        "notePlaceholder": "Claim number, defect description…",
+        "hint": "The blocked quantity will not be reserved or issued. Unblocking requires the Warehouse supervisor role.",
+        "reasons": {
+          "QUALITY_CLAIM": "Quality claim from the manufacturer",
+          "QUALITY_CONTROL": "Quality control",
+          "DAMAGE": "Damaged goods",
+          "EXPIRY": "Approaching expiry date",
+          "OTHER": "Other reason"
+        }
+      },
+      "recall": {
+        "title": "Recall of batch {{batch}}",
+        "description": "Recipients on the batch route (forward trace)",
+        "close": "Close",
+        "download": "Download recipient list",
+        "submit": "Recall and notify",
+        "tableLabel": "Batch recipients",
+        "noRecipients": "The batch has not been issued to anyone yet.",
+        "transferTarget": "{{warehouse}} (transfer)",
+        "delivered": "Delivered",
+        "inTransit": "In transit",
+        "inWarehouse": "In stock at {{warehouse}}",
+        "blockReason": "Batch recall",
+        "columns": {
+          "order": "Order",
+          "buyer": "Buyer",
+          "document": "Document",
+          "quantity": "Quantity",
+          "status": "Status"
+        },
+        "notice_one": "{{count}} buyer will be notified about the recall",
+        "notice_other": "{{count}} buyers will be notified about the recall",
+        "remaining": "The remaining {{qty}} ({{places}}) will be blocked automatically.",
+        "done_one": "Batch recalled — {{count}} buyer notified",
+        "done_other": "Batch recalled — {{count}} buyers notified",
+        "reason": "Причина отзыва",
+        "reasonRequired": "Укажите причину отзыва",
+        "reasonPlaceholder": "напр. рекламация поставщика, загрязнение"
+      },
+      "trace": {
+        "back": "Stock and batches",
+        "title": "Batch {{batch}}",
+        "expires": "expires {{date}}",
+        "noExpiry": "no expiry date",
+        "export": "Export trace",
+        "recall": "Recall batch",
+        "movements": "Batch movements",
+        "blocked": {
+          "title": "Batch blocked",
+          "partial": "{{qty}} blocked",
+          "description": "{{reason}} — the batch is not reserved or issued.",
+          "noReason": "Block"
+        },
+        "consumed": {
+          "title": "Batch consumed",
+          "description": "The whole batch has been issued (CONSUMED) — the trace stays available."
+        },
+        "kpi": {
+          "label": "Batch summary",
+          "received": "Received",
+          "issued": "Issued",
+          "issuedNote_one": "{{share}} of the received quantity · {{count}} document",
+          "issuedNote_other": "{{share}} of the received quantity · {{count}} documents",
+          "onHand": "On hand",
+          "location": "location {{location}}",
+          "unitCost": "Unit cost",
+          "costPending": "PZK correction {{delta}} in draft",
+          "costCorrected_one": "after {{count}} PZK correction",
+          "costCorrected_other": "after {{count}} PZK corrections",
+          "costFromReceipt": "cost from the PZ receipt"
+        },
+        "graph": {
+          "title": "Batch trace (forward)",
+          "hint": "Click a node to open the document or order",
+          "empty": "The batch has not been issued yet."
+        },
+        "node": {
+          "receipt": "Receipt · {{date}}",
+          "batch": "Batch · {{qty}}"
+        },
+        "columns": {
+          "date": "Date",
+          "document": "Document",
+          "target": "Order / destination",
+          "quantity": "Quantity",
+          "balance": "Balance after",
+          "unitCost": "Unit cost"
+        },
+        "live": {
+          "title": "Прослеживаемость партии вперёд",
+          "hint": "Резервы, выдачи WZ с отправлениями и перемещения MM (система, до 5 уровней).",
+          "reservation": "Резерв · {{order}}",
+          "issue": "{{wz}} · {{order}}",
+          "shipments": "отправлений: {{count}}",
+          "transfer": "{{doc}} → {{warehouse}}",
+          "truncated": "дальнейший след за пределом 5 уровней",
+          "empty": "По партии нет резервов, выдач и перемещений."
+        },
+        "recalled": {
+          "title": "Партия отозвана",
+          "description": "{{reason}} · {{date}} — партия не резервируется и не выдаётся, покупатели уведомлены."
+        }
+      }
+    },
+    "orderTrace": {
+      "crumb": "Backward trace",
+      "title": "Backward order trace",
+      "graph": "Trace (backward)",
+      "table": "Lines → batches → PZ",
+      "lines_one": "{{count}} line",
+      "lines_other": "{{count}} lines",
+      "empty": {
+        "title": "No trace for this order",
+        "description": "No batch has been issued for {{order}} yet."
+      },
+      "node": {
+        "order_one": "{{count}} line",
+        "order_other": "{{count}} lines",
+        "issue": "Issue · {{date}}",
+        "receipt": "Receipt · {{date}}"
+      },
+      "columns": {
+        "line": "Line",
+        "quantity": "Quantity",
+        "batch": "Batch",
+        "receipt": "PZ",
+        "supplier": "Supplier"
+      }
+    },
+    "stockDocs": {
+      "back": "Documents",
+      "crumbs": {
+        "list": "Stock documents",
+        "new": "New document"
+      },
+      "status": {
+        "DRAFT": "Draft",
+        "POSTED": "Posted",
+        "CANCELLED": "Cancelled (reversal)"
+      },
+      "types": {
+        "PZ": "PZ · goods receipt",
+        "PZK": "PZK · cost correction",
+        "WZ": "WZ · goods issue",
+        "MM": "MM · transfer",
+        "RW": "RW · internal issue",
+        "PW": "PW · internal receipt",
+        "INW": "INW · stocktake"
+      },
+      "errors": {
+        "DOCUMENT_INVALID": {
+          "title": "Error in a document row (422 DOCUMENT_INVALID)",
+          "row": {
+            "quantity": "Row {{row}}: quantity exceeds the batch stock.",
+            "required": "Row {{row}}: fill in the quantity and batch number.",
+            "default": "Row {{row}}: fix the line data."
+          },
+          "plain": {
+            "empty": "Add at least one line.",
+            "target": "Choose a receiving warehouse different from the issuing one.",
+            "correction": "Choose a posted PZ document and enter the correction amount.",
+            "default": "Fix the rows marked in red."
+          }
+        },
+        "COSTING_PERIOD_CLOSED": {
+          "title": "Costing period closed (422 COSTING_PERIOD_CLOSED)",
+          "description": "{{period}} is closed — use a current date."
+        },
+        "DOCUMENT_ALREADY_POSTED": {
+          "title": "The document is already posted (409 DOCUMENT_ALREADY_POSTED)",
+          "description": "Changes are made with a reversal or a correction."
+        },
+        "BATCH_ALREADY_CONSUMED": {
+          "title": "Batch already consumed (409 BATCH_ALREADY_CONSUMED)",
+          "description": "Choose another batch for the line."
+        }
+      },
+      "list": {
+        "title": "Stock documents",
+        "draftNumber": "{{type}} draft",
+        "exporting": "Downloading…",
+        "export": "Export CSV",
+        "correction": "Cost correction (PZK)",
+        "new": "New document",
+        "empty": "No documents in this period",
+        "search": "Search by number, counterparty, batch",
+        "note": "Document numbers follow {TYPE}/{WAREHOUSE}/{YEAR}/{MONTH}/{no}. Posted documents cannot be edited — only reversed or corrected.",
+        "allWarehouses": "All warehouses",
+        "allPeriods": "Whole period",
+        "columns": {
+          "number": "Number",
+          "type": "Type",
+          "counterparty": "Counterparty / purpose",
+          "date": "Date",
+          "lines": "Lines",
+          "value": "Net value",
+          "status": "Status"
+        },
+        "actions": {
+          "continue": "Continue editing",
+          "open": "Open document"
+        },
+        "filters": {
+          "type": "Type",
+          "status": "Status",
+          "warehouse": "Warehouse",
+          "period": "Period",
+          "all": "All",
+          "allLower": "all",
+          "typeValue": "Type: {{value}}",
+          "statusValue": "Status: {{value}}",
+          "warehouseValue": "Warehouse: {{value}}"
+        },
+        "readOnlyRole": "Ваша роль позволяет только просматривать документы этого типа."
+      },
+      "form": {
+        "title": {
+          "PZ": "Goods receipt (PZ)",
+          "RW": "New stock document",
+          "PW": "New stock document",
+          "MM": "New stock document",
+          "PZK": "Cost correction (PZK)"
+        },
+        "subtitle": {
+          "PZ": "Draft · the number is assigned on posting",
+          "internal": "One form for RW, PW and MM — fields depend on the type"
+        },
+        "saveDraft": "Save draft",
+        "post": "Post document",
+        "postCorrection": "Post correction",
+        "draftSaved": "{{type}} draft saved",
+        "tabs": {
+          "RW": "RW · internal issue",
+          "PW": "PW · internal receipt",
+          "MM": "MM · transfer"
+        },
+        "noAccess": {
+          "title": "Вы не можете оформить документ {{type}}",
+          "text": "Ваша роль не позволяет сохранять документ {{type}}. Его можно только просматривать."
+        },
+        "hiddenPrices": {
+          "title": "Цены скрыты для вашей роли",
+          "text": "Сохранённые цены не меняются. Документ можно сохранить и провести; цены новых позиций вводятся при приёмке."
+        }
+      },
+      "pzk": {
+        "subtitle": "to {{number}}",
+        "subtitleEmpty": "Choose the PZ document whose cost you are correcting",
+        "header": "Correction parameters",
+        "document": "PZ document",
+        "documentPlaceholder": "Choose a PZ",
+        "kind": "Cost type",
+        "kinds": {
+          "TRANSPORT": "Transport — surcharge",
+          "CUSTOMS": "Customs — surcharge",
+          "INSURANCE": "Insurance — surcharge",
+          "OTHER": "Other cost"
+        },
+        "amount": "Net correction amount",
+        "key": "Allocation key",
+        "effect": "Correction effect",
+        "effectEmpty": "Choose a PZ document and enter the amount to see the effect.",
+        "columns": {
+          "batch": "Batch",
+          "share": "Share",
+          "correction": "Correction",
+          "newUnitCost": "New unit cost",
+          "issued": "Issued → order COGS",
+          "stock": "On hand → stock"
+        },
+        "issuedValue_one": "{{amount}} ({{count}} order)",
+        "issuedValue_few": "{{amount}} ({{count}} orders)",
+        "issuedValue_many": "{{amount}} ({{count}} orders)",
+        "issuedValue_other": "{{amount}} ({{count}} orders)",
+        "issuedBanner": {
+          "title": "Part of the batch already issued",
+          "description": "The cost correction will change the profit of orders {{orders}}."
+        },
+        "issuedAlert": {
+          "title": "Part of the batch has already been issued",
+          "description": "{{issued}} of {{received}} pcs of batch {{batch}} were issued. The correction for the issued part changes the cost of sold orders (CostAdjusted), the rest revalues the stock."
+        },
+        "orderNote": "Profitability of order {{order}} will be recalculated: cost of sales {{amount}}. The order gets the “cost corrected by PZK” mark."
+      },
+      "line": {
+        "title": "{{type}} line",
+        "descriptionReceipt": "Выберите товар из каталога компании или добавьте новый — можно также отсканировать GTIN.",
+        "descriptionIssue": "Choose a batch from the issuing warehouse and enter the quantity.",
+        "save": "Save",
+        "add": "Add",
+        "scan": "Scan",
+        "batchSelect": "Batch",
+        "batchPlaceholder": "Choose a batch",
+        "batchOption": "{{product}} · {{qty}} pcs",
+        "quantity": "Quantity",
+        "available": "available: {{qty}} {{unit}}",
+        "quantityInvalid": "Enter a whole number greater than zero.",
+        "price": "Net purchase price",
+        "priceInvalid": "Enter a price greater than zero.",
+        "batchNo": "Batch number",
+        "unitCost": "Unit cost",
+        "expiresAt": "Expiry date",
+        "noExpiry": "No expiry",
+        "hintReceipt": "The same batch from the same supplier is summed up. Batches with an expiry date are issued by FEFO.",
+        "hintIssue": "The blocked part of a batch cannot be issued. The unit cost comes from the batch.",
+        "scanTitle": "Scan GTIN",
+        "scanDescription": "Отсканируйте штрихкод товара, чтобы выбрать его.",
+        "scanUnknown": "Товар с таким GTIN не найден — добавьте его как новый.",
+        "required": "Required field",
+        "added": "Line added",
+        "product": "Товар",
+        "unit": "Единица",
+        "unitBase": "{{unit}} (базовая)",
+        "unitOption": "{{unit}} = {{factor}} {{baseUnit}}",
+        "baseEquivalent": "{{qty}} {{unit}} = {{base}} {{baseUnit}}",
+        "pricePer": "за 1 {{unit}}",
+        "productRepick": "Выбрать товар заново",
+        "productRepickHint": "Эта позиция не связана с товаром из справочника. Выберите товар заново.",
+        "quantityTooBig": "Количество в базовой единице не может превышать {{max}}.",
+        "priceHidden": "Цена (нет прав на цены)",
+        "priceHiddenPlaceholder": "введите цену заново",
+        "priceKept": "Цена остаётся без изменений"
+      },
+      "cost": {
+        "title": "Additional cost",
+        "description": "The cost is allocated to the document lines by the chosen key.",
+        "save": "Save cost",
+        "add": "Add cost",
+        "kind": "Cost type",
+        "kinds": {
+          "TRANSPORT": "Transport",
+          "CUSTOMS": "Customs",
+          "INSURANCE": "Cargo insurance",
+          "OTHER": "Other cost"
+        },
+        "amount": "Net amount",
+        "amountInvalid": "Enter the net amount.",
+        "key": "Allocation key",
+        "keys": {
+          "weight": {
+            "title": "Weight",
+            "description": "recommended for transport"
+          },
+          "value": {
+            "title": "Value",
+            "description": "recommended for insurance and customs"
+          }
+        },
+        "noLines": "Add document lines to see the allocation.",
+        "added": "Cost added"
+      },
+      "costs": {
+        "title": "Additional costs",
+        "add": "Add additional cost",
+        "empty": "No additional costs — the unit cost equals the purchase price.",
+        "kind": "Type",
+        "key": "Allocation key",
+        "amount": "Net amount",
+        "keys": {
+          "weight": "weight",
+          "value": "value"
+        }
+      },
+      "lines": {
+        "title": "Lines",
+        "add": "Add line",
+        "empty": "Add the first document line",
+        "product": "Product",
+        "batchExpiry": "Batch · expiry",
+        "batch": "Batch",
+        "quantity": "Quantity",
+        "price": "Purchase price",
+        "unitCostWithCosts": "Unit cost (incl. costs)",
+        "unitCost": "Unit cost",
+        "netValue": "Net value",
+        "value": "Value",
+        "edit": "Edit",
+        "remove": "Remove",
+        "priceHiddenShort": "нет прав на цены",
+        "priceHiddenTitle": "Цены скрыты для вашей роли",
+        "mixup": "Пересорт",
+        "mixupLinked": "Пересорт, связан с: {{product}}"
+      },
+      "receipt": {
+        "header": "PZ header",
+        "warehouse": "Warehouse",
+        "supplier": "Supplier",
+        "supplierPlaceholder": "Название поставщика (необязательно)",
+        "supplierDocNo": "Supplier document no.",
+        "supplierDocNoPlaceholder": "e.g. FV 1187/11/2026",
+        "date": "Receipt date"
+      },
+      "summary": {
+        "title": "Summary",
+        "goods": "Goods value",
+        "costs": "Additional costs",
+        "total": "Receipt value",
+        "reconciliation": "Reconciliation",
+        "difference": "difference {{amount}}",
+        "note": "Unit cost = purchase price + share of additional costs. It goes to the batch and to order profitability (COGS)."
+      },
+      "internal": {
+        "header": "{{type}} header",
+        "source": "Issuing warehouse",
+        "warehouse": "Warehouse",
+        "target": "Receiving warehouse",
+        "reason": {
+          "RW": "Issue reason",
+          "PW": "Receipt source"
+        },
+        "reasonPlaceholder": "Choose",
+        "date": {
+          "RW": "Issue date",
+          "PW": "Receipt date",
+          "MM": "Issue date"
+        },
+        "transport": "Transport",
+        "note": {
+          "RW": "An internal issue reduces the batch stock on posting; the value uses the batch unit cost.",
+          "PW": "An internal receipt creates a new batch with the given unit cost.",
+          "MM": "Goods on the way count as “in transit” and are not available for sale in either warehouse."
+        }
+      },
+      "reasons": {
+        "DAMAGE": "Damage",
+        "EXPIRED": "Expired",
+        "INTERNAL_USE": "Internal use",
+        "SAMPLES": "Customer samples",
+        "PRODUCTION_RETURN": "Return from production",
+        "SURPLUS": "Surplus",
+        "REPACK": "Repacking"
+      },
+      "transports": {
+        "PLATFORM_TRIP": "Platform trip (VRP)",
+        "OWN": "Own transport"
+      },
+      "post": {
+        "title": "Post the {{type}} document?",
+        "numbered": "The document gets the number {{number}} and can no longer be edited — only reversed or corrected (PZK).",
+        "unnumbered": "The document gets the next number and can no longer be edited — only reversed or corrected (PZK).",
+        "effect": {
+          "PZK": "The batch unit cost will be recalculated.",
+          "receipt_one": "Stock of {{count}} batch will increase and the unit cost will be saved.",
+          "receipt_few": "Stock of {{count}} batches will increase and the unit cost will be saved.",
+          "receipt_many": "Stock of {{count}} batches will increase and the unit cost will be saved.",
+          "receipt_other": "Stock of {{count}} batches will increase and the unit cost will be saved.",
+          "issue_one": "Stock of {{count}} batch will decrease.",
+          "issue_few": "Stock of {{count}} batches will decrease.",
+          "issue_many": "Stock of {{count}} batches will decrease.",
+          "issue_other": "Stock of {{count}} batches will decrease."
+        },
+        "confirm": "Post",
+        "back": "Back to editing",
+        "done": "Document {{number}} posted"
+      },
+      "detail": {
+        "createdBy": "draft · created by {{user}}",
+        "postedBy": "posted by {{user}} {{at}}",
+        "storno": "Reverse",
+        "pdf": "PDF preview",
+        "cancelled": {
+          "title": "Document cancelled (reversal)",
+          "description": "Stock movements were reversed by a correcting document."
+        },
+        "autoWz": {
+          "title": "WZ document created automatically",
+          "description": "Issued at pickup by the driver, trip {{trip}}."
+        },
+        "data": "Document data",
+        "warehouse": "Warehouse",
+        "target": "Receiving warehouse",
+        "date": {
+          "receipt": "Receipt date",
+          "issue": "Issue date",
+          "plain": "Date"
+        },
+        "value": "Value",
+        "createdByLabel": "Created by",
+        "related": "Related documents",
+        "relatedKinds": {
+          "correction": "cost correction · {{status}}",
+          "corrected": "corrected receipt",
+          "issue": "issue of {{batch}} · {{qty}} pcs",
+          "transfer": "transfer · {{qty}} pcs",
+          "receipt": "receipt of batch {{batch}}",
+          "writeOff": "write-off {{batch}} · {{qty}} pcs"
+        },
+        "noRelated": "No related documents.",
+        "batches": "Batches",
+        "correction": "Correction"
+      },
+      "storno": {
+        "title": "Reverse document {{number}}?",
+        "description": "The document stays in the journal as cancelled and its stock movements are reversed by a correcting document. This cannot be undone.",
+        "confirm": "Reverse",
+        "cancel": "Cancel",
+        "done": "Document {{number}} was reversed"
+      }
+    },
+    "stocktake": {
+      "crumb": "Stocktakes",
+      "title": "Stocktakes",
+      "subtitle": "Physical count — blind counting, differences within max(1 pc; 0.5%) are accepted automatically",
+      "new": "New stocktake",
+      "empty": "No stocktakes",
+      "openSheet": "Open count sheet",
+      "columns": {
+        "number": "Number",
+        "scope": "Warehouse / zone",
+        "startedAt": "Started",
+        "positions": "Positions",
+        "differences": "Differences",
+        "status": "Status"
+      },
+      "scope": {
+        "all": "whole warehouse",
+        "zone": "zone {{zone}} ({{kind}})",
+        "zoneShort": "zone {{zone}}",
+        "zoneUnknown": "зона"
+      },
+      "newDialog": {
+        "title": "New stocktake",
+        "description": "Issues from the zone are on hold during counting",
+        "warehouse": "Warehouse",
+        "scope": "Scope",
+        "allOption": "Whole warehouse",
+        "blind": "Blind counting",
+        "blindHint": "The counter does not see the expected quantities",
+        "note": "Differences above max(1 pc; 0.5%) must be recounted before approval.",
+        "submit": "Start",
+        "started": "Started {{number}}",
+        "zoneOption": "Зона {{zone}} — {{name}}",
+        "focus": "Проверить: {{products}}"
+      },
+      "sheet": {
+        "back": "Stocktakes",
+        "title": "Count sheet {{number}}",
+        "meta_one": "{{warehouse}} · {{scope}} · {{count}} position · counted by {{counter}}",
+        "meta_few": "{{warehouse}} · {{scope}} · {{count}} positions · counted by {{counter}}",
+        "meta_many": "{{warehouse}} · {{scope}} · {{count}} positions · counted by {{counter}}",
+        "meta_other": "{{warehouse}} · {{scope}} · {{count}} positions · counted by {{counter}}",
+        "progress": "Counted locations",
+        "progressValue": "{{done}} of {{total}}",
+        "differences": "Differences",
+        "columns": {
+          "location": "Location",
+          "batch": "Batch",
+          "product": "Product",
+          "expected": "System quantity",
+          "counted": "Counted",
+          "diff": "Difference",
+          "status": "Status"
+        },
+        "blindHidden": "Hidden — blind counting",
+        "countFor": "Counted at {{location}}, batch {{batch}}",
+        "recountLine": "Recount",
+        "moveReservation": "Move the reservation to another batch",
+        "reservationMoved": "Reservation {{order}} moved to another batch",
+        "shortageReserved": "A shortage of {{qty}} pcs in batch {{batch}} affects goods reserved for {{order}}. Change the batch in the reservation before approval.",
+        "postedBanner": {
+          "title": "Stocktake posted",
+          "text": "Stock corrected with RW/PW documents."
+        },
+        "countedBanner": {
+          "title": "Stocktake counted",
+          "text": "Differences are ready for the supervisor’s approval.",
+          "recount": "Lines with a difference above the tolerance must be recounted before approval."
+        },
+        "recount": "Recount",
+        "save": "Save count",
+        "approve": "Approve differences",
+        "saved": "Saved",
+        "archived": "Lines are archived with the INW document.",
+        "addLine": "Добавить строку",
+        "addedLine": "Добавлено вручную",
+        "addedLineBy": "Добавлена вручную · {{user}} · {{at}}"
+      },
+      "post": {
+        "title": "Approve stocktake",
+        "description": "{{number}} · an INW document and a stock correction will be created",
+        "shortages": "Shortages",
+        "surpluses": "Surpluses",
+        "result": "Result",
+        "document": "Document",
+        "irreversible": "This operation cannot be undone",
+        "irreversibleText": "The corrections change batch quantities and cost of goods sold (COGS) in the profitability report.",
+        "submit": "Approve and post",
+        "done": "Created {{number}}",
+        "mixups": {
+          "title": "Пересорты",
+          "accepted_one": "{{count}} принятая подсказка будет проведена как пара связанных строк INW.",
+          "accepted_few": "{{count}} принятые подсказки будут проведены как пары связанных строк INW.",
+          "accepted_many": "{{count}} принятых подсказок будут проведены как пары связанных строк INW.",
+          "accepted_other": "{{count}} принятой подсказки будут проведены как пары связанных строк INW.",
+          "undecided_one": "{{count}} подсказка ждёт решения и будет закрыта без корректировки.",
+          "undecided_few": "{{count}} подсказки ждут решения и будут закрыты без корректировки.",
+          "undecided_many": "{{count}} подсказок ждут решения и будут закрыты без корректировки.",
+          "undecided_other": "{{count}} подсказки ждут решения и будут закрыты без корректировки."
+        }
+      },
+      "addLine": {
+        "title": "Добавить строку в пересчёт",
+        "description": "Товар, который посчитали, но которого не было в листе {{number}}.",
+        "product": "Товар",
+        "location": "Ячейка",
+        "locationPlaceholder": "Выберите ячейку",
+        "counted": "Посчитано",
+        "countedHint": "Не менее 1 единицы. Системный остаток в этой ячейке равен 0.",
+        "countedInvalid": "Введите целое число от 1.",
+        "required": "Обязательное поле",
+        "duplicate": "Эта строка уже есть в листе.",
+        "submit": "Добавить строку",
+        "done": "Строка добавлена: {{product}}",
+        "outsideZone": "Эта ячейка находится вне зоны этой инвентаризации."
+      }
+    },
+    "transfers": {
+      "crumb": "Transfers",
+      "title": "Inter-warehouse transfers",
+      "subtitle": "Goods travel in the free space of platform trips · price max(150 zł; ΔC × 1.1)",
+      "proposals": "Rebalancing proposals",
+      "new": "New transfer",
+      "empty": "No transfers",
+      "openDetails": "Open details",
+      "columns": {
+        "number": "Number",
+        "route": "Route",
+        "product": "Product",
+        "quantity": "Quantity",
+        "trip": "Trip",
+        "price": "Price",
+        "status": "Status"
+      },
+      "newDialog": {
+        "title": "New transfer",
+        "description": "Priced by the free space in platform trips",
+        "from": "From warehouse",
+        "to": "To warehouse",
+        "product": "Product",
+        "quantity": "Quantity",
+        "neededBy": "No later than",
+        "estimate": "Estimated price",
+        "priceByDelta": "{{price}} (ΔC × 1.1)",
+        "priceMin": "{{price}} (minimum)",
+        "submit": "Propose transfer",
+        "sent": "Sent to planning",
+        "maxQuantity_one": "{{count}} pc available",
+        "maxQuantity_few": "{{count}} pcs available",
+        "maxQuantity_many": "{{count}} pcs available",
+        "maxQuantity_other": "{{count}} pcs available",
+        "dateRequired": "Choose a date",
+        "noStock": "No available stock in this warehouse"
+      },
+      "discrepancyDialog": {
+        "title": "Report discrepancy",
+        "description_one": "{{number}} · {{count}} pc issued",
+        "description_few": "{{number}} · {{count}} pcs issued",
+        "description_many": "{{number}} · {{count}} pcs issued",
+        "description_other": "{{number}} · {{count}} pcs issued",
+        "received": "Received quantity",
+        "missing_one": "pcs · {{count}} pc missing",
+        "missing_few": "pcs · {{count}} pcs missing",
+        "missing_many": "pcs · {{count}} pcs missing",
+        "missing_other": "pcs · {{count}} pcs missing",
+        "note": "Notes for the discrepancy report",
+        "submit": "Receive with discrepancy",
+        "done": "Received with a discrepancy — report created"
+      },
+      "cancelDialog": {
+        "title": "Cancel the transfer?",
+        "description": "{{number}} will be cancelled and the goods stay in the source warehouse. This cannot be undone.",
+        "confirm": "Cancel transfer",
+        "done": "Transfer cancelled"
+      },
+      "detail": {
+        "back": "Transfers",
+        "title": "Transfer {{number}}",
+        "cancel": "Cancel",
+        "discrepancy": "Report discrepancy",
+        "confirm": "Confirm receipt",
+        "received": "Received — MM+ posted",
+        "settlement": "Settlement",
+        "price": "Transfer price",
+        "unitCost": "Unit cost",
+        "unitCostValue": "{{before}} → {{after}} (+{{delta}})",
+        "documents": "Documents",
+        "mmOutPending": "MM− (after issue)",
+        "mmInPending": "MM+ (after receipt)",
+        "trip": "Trip",
+        "vehicle": "Vehicle",
+        "eta": "ETA {{warehouse}}",
+        "noTrip": "Logistics will insert the transfer into the nearest trip.",
+        "noTripNeededBy": "Logistics will insert the transfer into the nearest trip — no later than {{date}}.",
+        "timeline": "Timeline"
+      },
+      "timeline": {
+        "accepted": "Accepted",
+        "proposed": "Proposed",
+        "scheduled": "Inserted into a trip",
+        "issued": "MM− issued",
+        "inTransit": "In transit",
+        "received": "MM+ receipt",
+        "receivedDiscrepancy": "MM+ receipt with a discrepancy",
+        "tripRun": "{{trip}} (run #{{run}})",
+        "awaitingTrip": "waiting for a trip",
+        "plan": "planned {{date}}",
+        "stopped": {
+          "DISMISSED": "Dismissed by logistics",
+          "FAILED": "Trip cancelled",
+          "CANCELLED": "Cancelled"
+        }
+      },
+      "banner": {
+        "inTransit": {
+          "title": "In transit",
+          "text": "{{number}} on the way {{from}} → {{to}} · ETA {{eta}}."
+        },
+        "discrepancy": {
+          "title": "Received with a discrepancy",
+          "text_one": "{{count}} pc missing — a discrepancy report was created.",
+          "text_few": "{{count}} pcs missing — a discrepancy report was created.",
+          "text_many": "{{count}} pcs missing — a discrepancy report was created.",
+          "text_other": "{{count}} pcs missing — a discrepancy report was created."
+        },
+        "failed": {
+          "title": "Transfer failed",
+          "text": "Trip cancelled — the goods return to {{from}}."
+        }
+      }
+    },
+    "rebalance": {
+      "crumb": "Rebalancing",
+      "back": "Transfers",
+      "title": "Stock rebalancing",
+      "subtitle": "Proposals when cover drops below {{min}} days at the recipient and the donor has more than {{max}} days · target {{target}} days",
+      "thresholdsButton": "Threshold settings",
+      "refresh": "Refresh proposals",
+      "empty": "No worthwhile proposals",
+      "donor": "Donor",
+      "recipient": "Recipient",
+      "quantity": "Quantity",
+      "quantityAfter_one": "{{quantity}} → {{warehouse}} {{count}} day",
+      "quantityAfter_few": "{{quantity}} → {{warehouse}} {{count}} days",
+      "quantityAfter_many": "{{quantity}} → {{warehouse}} {{count}} days",
+      "quantityAfter_other": "{{quantity}} → {{warehouse}} {{count}} days",
+      "cover_one": "{{warehouse}} · {{count}} day of cover",
+      "cover_few": "{{warehouse}} · {{count}} days of cover",
+      "cover_many": "{{warehouse}} · {{count}} days of cover",
+      "cover_other": "{{warehouse}} · {{count}} days of cover",
+      "coverWithStock_one": "{{warehouse}} · {{count}} day of cover ({{stock}})",
+      "coverWithStock_few": "{{warehouse}} · {{count}} days of cover ({{stock}})",
+      "coverWithStock_many": "{{warehouse}} · {{count}} days of cover ({{stock}})",
+      "coverWithStock_other": "{{warehouse}} · {{count}} days of cover ({{stock}})",
+      "benefit": "Benefit",
+      "price": "Transfer price",
+      "validUntil": "Valid until",
+      "staleNote": {
+        "title": "409 PROPOSAL_STALE",
+        "text": "If stock changes before you accept, the proposal is recomputed and we show the new values."
+      },
+      "accept": {
+        "open": "Accept proposal",
+        "title": "Accept the rebalancing?",
+        "benefit": "Benefit (avoided lost sales)",
+        "result": "Result",
+        "note": "Transfer {{number}} will be created as Proposed — logistics will insert it into the nearest trip.",
+        "submit": "Accept",
+        "done": "Transfer {{number}} created"
+      },
+      "reject": {
+        "open": "Reject",
+        "title": "Reject proposal",
+        "description": "Rebalancing: {{quantity}} {{product}} {{from}} → {{to}}",
+        "reason": "Reason (optional)",
+        "reasonPlaceholder": "Choose a reason",
+        "reasons": {
+          "PROMOTION": "Promotion planned at the donor warehouse",
+          "RESERVED": "Goods set aside for a customer",
+          "PRICE": "Transfer price too high",
+          "OTHER": "Other reason"
+        },
+        "comment": "Comment",
+        "counter": "{{count}} / {{max}}",
+        "note": "Rejecting helps the model — similar proposals will not return for 14 days.",
+        "submit": "Reject",
+        "done": "Proposal rejected"
+      },
+      "thresholds": {
+        "title": "Rebalancing thresholds",
+        "description": "Applies to all {{company}} products in SZC1 and WAW1",
+        "min": "Minimum cover (recipient)",
+        "max": "Maximum cover (donor)",
+        "target": "Target after transfer",
+        "days": "days",
+        "auto": "Propose automatically every day at 06:00",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saved": "Thresholds saved",
+        "targetRange": "The target must be between the minimum and the maximum",
+        "maxAboveMin": "The maximum must be greater than the minimum"
+      }
+    },
+    "stockLevel": {
+      "title": "Уровни запаса",
+      "description": "{{product}} · {{warehouse}}",
+      "min": "Минимум",
+      "minHint": "Точка заказа: уведомим, когда доступный остаток станет ниже",
+      "minInvalid": "Введите целое число, 0 или больше.",
+      "max": "Максимум",
+      "maxHint": "Пусто = без верхней границы",
+      "maxBelowMin": "Максимум не может быть меньше минимума ({{min}}).",
+      "numberInvalid": "Введите целое число или оставьте пустым.",
+      "reorderQty": "Количество к заказу",
+      "reorderQtyHint": "Пусто = без подсказки",
+      "reorderQtyInvalid": "Введите число больше нуля или оставьте пустым.",
+      "hint": "Уведомим, когда доступный остаток станет ниже {{count}} шт. — сейчас: {{available}} шт.",
+      "notify": "Кого уведомить",
+      "notifyRequired": "Выберите хотя бы одного человека.",
+      "roles": {
+        "WSV": "Руководитель склада",
+        "SAL": "Менеджер по продажам",
+        "OWN": "Владелец компании"
+      },
+      "save": "Сохранить",
+      "saved": "Уровни запаса сохранены",
+      "tooBig": "Наибольшее допустимое значение: {{max}}.",
+      "partial": "Настройки уведомлений сохранены, а уровни запаса (минимум, максимум, количество к заказу) нет. Исправьте данные и сохраните снова.",
+      "minRejected": "Сервер отклонил этот минимум (максимум мог измениться). Обновите и исправьте значения.",
+      "notifyNoneHint": "Если ничего не отмечено, никто не получит уведомление о низком запасе."
+    },
+    "products": {
+      "crumb": "Товары",
+      "title": "Товары",
+      "subtitle": "Собственные карточки товаров компании — для приёмки, отгрузки и инвентаризации; оферта на рынке не нужна",
+      "add": "Добавить товар",
+      "tableLabel": "Список товаров",
+      "columns": {
+        "sku": "SKU",
+        "name": "Название",
+        "gtin": "GTIN",
+        "unit": "Ед.",
+        "publication": "Рынок",
+        "status": "Статус"
+      },
+      "status": {
+        "ACTIVE": "Активен",
+        "ARCHIVED": "В архиве"
+      },
+      "publication": {
+        "published": "На рынке"
+      },
+      "batchPolicy": {
+        "FEFO": "FEFO (сначала истекает срок)",
+        "FIFO": "FIFO (самая старая партия)",
+        "LIFO": "LIFO (самая новая партия)"
+      },
+      "filters": {
+        "search": "Поиск по названию, SKU или GTIN",
+        "status": "Статус",
+        "archivedOption": "Показывать архивные",
+        "archivedChip": "С архивными"
+      },
+      "filteredEmpty": "Нет товаров по выбранным фильтрам",
+      "clearFilters": "Сбросить фильтры",
+      "empty": {
+        "title": "Товаров пока нет",
+        "description": "Добавьте первый товар, чтобы принимать его на склад. Достаточно SKU и названия — GTIN необязателен.",
+        "add": "Добавить первый товар"
+      },
+      "actions": {
+        "open": "Открыть карточку",
+        "edit": "Изменить товар",
+        "publish": "Выставить на рынке",
+        "archive": "В архив",
+        "restore": "Восстановить"
+      },
+      "archive": {
+        "title": "Архивировать товар {{name}}?",
+        "description": "Товар исчезнет из списков выбора. Остаток должен быть нулевым; история движений сохранится.",
+        "confirm": "Архивировать товар",
+        "done": "{{name}} в архиве"
+      },
+      "picker": {
+        "placeholder": "Выберите товар",
+        "search": "Поиск товара (название, SKU, GTIN)",
+        "create": "Новый товар",
+        "createFirst": "Добавить первый товар",
+        "empty": "Товар не найден",
+        "emptyHint": "Проверьте написание или добавьте новый товар.",
+        "noneYet": "У вас пока нет товаров",
+        "noneYetHint": "Добавьте первый товар — достаточно SKU и названия.",
+        "clear": "Сбросить выбранный товар"
+      },
+      "dialog": {
+        "titleNew": "Новый товар",
+        "titleEdit": "Товар",
+        "newDescription": "Достаточно SKU и названия; остальное можно заполнить позже",
+        "save": "Сохранить товар",
+        "saved": "Товар сохранён",
+        "required": "Заполните это поле",
+        "sku": "SKU",
+        "skuHint": "Собственный код товара, уникальный в компании",
+        "skuTaken": "SKU {{sku}} уже используется",
+        "name": "Название",
+        "gtin": "GTIN",
+        "gtinHint": "Необязательно: 8, 12, 13 или 14 цифр с контрольной цифрой",
+        "gtinInvalid": "Неверный GTIN — проверьте длину и контрольную цифру",
+        "gtinTaken": "Этот GTIN уже есть у другого активного товара",
+        "baseUnit": "Базовая единица",
+        "baseUnitHint": "В ней ведутся остатки и партии",
+        "vatRate": "Ставка НДС",
+        "vatExempt": "освобождён (ZW)",
+        "batchPolicy": "Правило отпуска партий",
+        "batchPolicyHint": "По умолчанию FEFO",
+        "minShelfDays": "Мин. дней до конца срока",
+        "minShelfDaysHint": "Пусто = 7 дней. При приёмке более короткий срок будет отмечен",
+        "daysInvalid": "Введите число дней (0 или больше)",
+        "weightKg": "Вес нетто",
+        "grossWeightKg": "Вес брутто",
+        "numberInvalid": "Введите число, например 2,4",
+        "brand": "Бренд",
+        "groupName": "Группа",
+        "dimensionsMm": "Размеры (мм)",
+        "dimensionsHint": "Длина × ширина × высота",
+        "category": "Категория",
+        "categoryHint": "Нужна, чтобы выставить товар на рынок; можно заполнить позже",
+        "noCategory": "Без категории"
+      },
+      "units": {
+        "title": "Единицы",
+        "description": "Остатки ведутся в базовой единице; в документах количество можно ввести в дополнительной",
+        "base": "Базовая единица",
+        "none": "Дополнительных единиц нет — добавьте, например, коробку или паллету.",
+        "edit": "Изменить единицы",
+        "add": "Добавить единицу",
+        "remove": "Удалить единицу {{n}}",
+        "unit": "Единица",
+        "unitPlaceholder": "Выберите единицу",
+        "factor": "Сколько {{unit}} в единице",
+        "factorInvalid": "Введите целое число, минимум 2",
+        "gtin": "GTIN упаковки",
+        "duplicate": "Каждая единица может быть только один раз.",
+        "save": "Сохранить единицы",
+        "saved": "Единицы сохранены"
+      },
+      "publish": {
+        "title": "Выставить на рынке",
+        "submit": "Выставить товар",
+        "published": "Товар выставлен на рынке",
+        "price": "Цена нетто",
+        "priceInvalid": "Введите цену больше нуля.",
+        "leadTime": "Срок выполнения",
+        "days": "дн.",
+        "moq": "Минимальный заказ",
+        "moqHint": "Пусто = без минимума",
+        "multiple": "Кратность заказа",
+        "multipleHint": "Пусто = любое количество",
+        "numberInvalid": "Введите целое число или оставьте пустым."
+      },
+      "card": {
+        "title": "Товар",
+        "back": "Все товары",
+        "data": "Данные товара",
+        "days_one": "{{count}} день",
+        "days_few": "{{count}} дня",
+        "days_many": "{{count}} дней",
+        "days_other": "{{count}} дня",
+        "setLevels": "Задать уровни",
+        "publication": {
+          "title": "Рынок",
+          "offerStatus": "Статус оферты: {{status}}",
+          "open": "Открыть оферту",
+          "none": "Товар не выставлен на рынке. Остатки и документы работают без оферты."
+        },
+        "levels": {
+          "title": "Уровни запаса по складам",
+          "description": "Минимум, максимум и количество к заказу по каждому складу",
+          "empty": "Этого товара нет на остатках ни на одном складе"
+        },
+        "movements": {
+          "title": "Движения товара",
+          "empty": "У этого товара ещё не было движений",
+          "kind": "Вид",
+          "batch": "Партия",
+          "order": "Заказ",
+          "kinds": {
+            "RECEIPT": "Приёмка",
+            "ISSUE": "Отгрузка",
+            "TRANSFER": "Перемещение",
+            "RELOCATE": "Смена ячейки",
+            "STOCKTAKE": "Инвентаризация",
+            "CORRECTION": "Корректировка себестоимости"
+          },
+          "actor": "Кто"
+        }
+      },
+      "publishBlocked": {
+        "both": "Заполните GTIN и категорию, чтобы выставить товар на рынок",
+        "gtin": "Заполните GTIN, чтобы выставить товар на рынок",
+        "category": "Заполните категорию, чтобы выставить товар на рынок",
+        "action": "Дополнить данные товара"
+      },
+      "restore": {
+        "done": "{{name}} восстановлен"
+      }
+    },
+    "locations": {
+      "title": "Зоны и ячейки",
+      "description": "{{warehouse}} — где физически лежит товар",
+      "warehouse": "Склад",
+      "addZone": "Добавить зону",
+      "addLocation": "Добавить ячейку",
+      "edit": "Изменить",
+      "zones": "Зоны",
+      "zonesTable": "Зоны склада",
+      "zonesEmpty": "На складе пока нет зон",
+      "locations": "Ячейки",
+      "locationsTable": "Ячейки склада",
+      "locationsEmpty": "На складе пока нет ячеек",
+      "locked": "На складе одна ячейка по умолчанию: {{location}}. Зоны и стеллажи (адреса полок) входят в план Magazyn Pro.",
+      "upgrade": "Планы и подписка",
+      "columns": {
+        "code": "Код",
+        "name": "Название",
+        "kind": "Вид",
+        "locations": "Ячейки",
+        "zone": "Зона",
+        "state": "Состояние"
+      },
+      "kind": {
+        "STORAGE": "Хранение",
+        "RECEIVING": "Приёмка",
+        "SHIPPING": "Отгрузка",
+        "QUARANTINE": "Карантин"
+      },
+      "state": {
+        "default": "По умолчанию",
+        "active": "Активна",
+        "inactive": "Отключена"
+      },
+      "dialog": {
+        "zoneField": "Зона",
+        "zone": {
+          "titleNew": "Новая зона",
+          "titleEdit": "Зона",
+          "description": "Группа ячеек на складе, например стеллажи химии"
+        },
+        "location": {
+          "titleNew": "Новая ячейка",
+          "titleEdit": "Ячейка",
+          "description": "Адрес полки или паллетного места, например A-03-2"
+        },
+        "save": "Сохранить",
+        "zoneSaved": "Зона сохранена",
+        "locationSaved": "Ячейка сохранена",
+        "required": "Заполните это поле",
+        "code": "Код",
+        "codeHint": "Заглавные буквы, цифры и дефисы, например A-03-2; уникален на складе",
+        "defaultHint": "Код ячейки по умолчанию не меняется",
+        "codeInvalid": "Используйте заглавные буквы, цифры и дефисы (до 32 символов)",
+        "codeTaken": "Код {{code}} уже используется на этом складе",
+        "zoneName": "Название зоны",
+        "zoneKind": "Вид зоны",
+        "noZone": "Без зоны",
+        "active": "Ячейка активна",
+        "activeHint": "Отключённую ячейку нельзя выбрать; она должна быть пустой"
+      },
+      "move": {
+        "action": "Переместить партию",
+        "title": "Переместить партию",
+        "description": "Партия {{batch}} сейчас в {{location}}",
+        "target": "Новая ячейка",
+        "placeholder": "Выберите ячейку",
+        "submit": "Переместить",
+        "done": "Партия {{batch}} теперь в {{location}}"
+      }
+    },
+    "user": {
+      "fallback": "Пользователь #{{id}}",
+      "system": "Система"
+    },
+    "firstRun": {
+      "title": "Первые шаги на складе",
+      "description": "Выполнено {{done}} из {{total}} шагов. Трёх достаточно, чтобы принять первый товар.",
+      "done": "Готово",
+      "todo": "Нужно сделать",
+      "warehouse": {
+        "title": "Добавьте склад",
+        "text": "Склад — это место хранения товара: название, адрес и ячейки.",
+        "action": "Добавить склад"
+      },
+      "product": {
+        "title": "Добавьте товар",
+        "text": "Карточка товара: SKU, единица, ставка НДС. Товар можно добавить и во время приёмки.",
+        "action": "Добавить товар"
+      },
+      "batch": {
+        "title": "Примите первую партию",
+        "text": "Документ PZ или импорт начальных остатков из файла CSV или XLSX.",
+        "receive": "Принять товар (PZ)",
+        "import": "Импортировать остатки"
+      }
+    },
+    "labels": {
+      "print": "Печать этикеток",
+      "title": "Печать этикеток",
+      "description_one": "Этикетка со штрихкодом для: {{first}}.",
+      "description_few": "Этикетки со штрихкодами для {{count}} позиций, например {{first}}.",
+      "description_many": "Этикетки со штрихкодами для {{count}} позиций, например {{first}}.",
+      "description_other": "Этикетки со штрихкодами для {{count}} позиции, например {{first}}.",
+      "descriptionDocument": "Этикетки товаров из приёмки {{number}}.",
+      "submit": "Создать PDF",
+      "format": "Формат листа",
+      "formats": {
+        "A4_3X7": {
+          "name": "Лист A4, 3 × 7",
+          "hint": "21 этикетка на листе A4 (70 × 42 мм)"
+        },
+        "SINGLE_60X40": {
+          "name": "Одиночная этикетка 60 × 40 мм",
+          "hint": "Одна этикетка на странице, для термопринтера"
+        }
+      },
+      "per": "Сколько этикеток",
+      "perOptions": {
+        "LINE": "Одна этикетка на строку документа",
+        "UNIT": "Одна этикетка на каждую единицу"
+      },
+      "copies": "Количество копий",
+      "copiesHint": "От 1 до {{max}} этикеток в одном файле.",
+      "copiesHintMany_one": "Копий этикетки.",
+      "copiesHintMany_few": "Копий каждой из {{count}} этикеток.",
+      "copiesHintMany_many": "Копий каждой из {{count}} этикеток.",
+      "copiesHintMany_other": "Копий каждой из {{count}} этикеток.",
+      "copiesInvalid": "Введите целое число от 1.",
+      "tooMany": "Не более {{max}} этикеток в одном файле, а вы просите {{total}}.",
+      "failed": "Не удалось создать этикетки",
+      "ready": "Файл PDF готов.",
+      "open": "Открыть PDF",
+      "download": "Скачать PDF"
+    },
+    "mixups": {
+      "title": "Пересорты",
+      "subtitle": "Подсказки о том, что два похожих товара перепутаны. Система сама ничего не меняет.",
+      "badge_one": "{{count}} новая подсказка о пересорте",
+      "badge_few": "{{count}} новые подсказки о пересорте",
+      "badge_many": "{{count}} новых подсказок о пересорте",
+      "badge_other": "{{count}} новой подсказки о пересорте",
+      "accepted": "Подсказка принята",
+      "dismissed": "Подсказка отклонена",
+      "accept": "Принять",
+      "dismiss": "Отклонить",
+      "openStocktake": "Открыть лист",
+      "createStocktake": "Создать инвентаризацию",
+      "note": "Принятие подсказки лишь помечает пару. Корректировка проводится при утверждении инвентаризации: две связанные строки INW вместо обычной недостачи и излишка.",
+      "noteReadOnly": "Подсказки принимает или отклоняет заведующий складом или бухгалтерия.",
+      "status": {
+        "NEW": "Новая",
+        "ACCEPTED": "Принята",
+        "DISMISSED": "Отклонена"
+      },
+      "decision": {
+        "ACCEPTED": "Принята: {{user}}, {{at}}",
+        "DISMISSED": "Отклонена: {{user}}, {{at}}"
+      },
+      "sources": {
+        "STOCKTAKE": "Инвентаризация",
+        "ISSUE_REFUSED": "Отказ в отгрузке",
+        "REPEATED_PAIR": "Повторяющаяся пара",
+        "MIRRORED_USAGE": "Зеркальные движения",
+        "RECEIPT_ERROR": "Ошибка приёмки"
+      },
+      "columns": {
+        "source": "Источник",
+        "shortage": "Не хватает",
+        "shortageQty": "Недостача",
+        "surplus": "Лишнее",
+        "surplusQty": "Излишек",
+        "score": "Сходство",
+        "valueDiff": "Разница в стоимости",
+        "status": "Статус"
+      },
+      "filters": {
+        "status": "Статус",
+        "warehouse": "Склад",
+        "all": "Все"
+      },
+      "empty": {
+        "NEW": "Новых подсказок нет",
+        "other": "Подсказок с таким статусом нет",
+        "description": "Подсказки появляются после инвентаризации и после ночного анализа складских движений."
+      },
+      "panel": {
+        "title_one": "Возможный пересорт ({{count}})",
+        "title_few": "Возможные пересорты ({{count}})",
+        "title_many": "Возможные пересорты ({{count}})",
+        "title_other": "Возможные пересорты ({{count}})",
+        "description": "Недостача одного товара и излишек другого могут быть ошибкой. Примите подсказку, и утверждение инвентаризации проведёт её как пару связанных строк.",
+        "descriptionClosed": "Инвентаризация утверждена, решения закрыты.",
+        "list": "Подсказки о пересортах",
+        "shortage": "Не хватает:",
+        "surplus": "Излишек:",
+        "meta": "Сходство {{score}} · разница в стоимости {{value}}",
+        "metaNoCost": "Сходство {{score}}",
+        "titleFailed": "Пересорт"
+      }
+    },
+    "openingStock": {
+      "title": "Импорт начальных остатков",
+      "subtitle": "Загрузите товары и начальные остатки из файла. Сначала файл проверяется, ничего не сохраняется, пока вы не нажмёте «Применить».",
+      "noAccess": {
+        "title": "Нет прав на импорт",
+        "text": "Начальные остатки загружает заведующий складом или администратор компании."
+      },
+      "template": {
+        "title": "Шаблон файла",
+        "text": "До {{rows}} строк и до {{cell}} символов в ячейке. CSV (точка с запятой) или XLSX.",
+        "csv": "Скачать CSV",
+        "xlsx": "Скачать XLSX",
+        "failed": "Не удалось скачать шаблон. Повторите попытку.",
+        "columns": "Колонки: sku, name, gtin, unit, vat, group, warehouse, location, quantity, unit_cost, batch_no, expiry."
+      },
+      "file": {
+        "title": "Файл",
+        "text": "Выберите файл CSV или XLSX с заполненным шаблоном.",
+        "choose": "Выбрать файл",
+        "none": "Файл не выбран",
+        "input": "Файл с начальными остатками"
+      },
+      "errors": {
+        "type": "Выберите файл CSV или XLSX.",
+        "size": "Файл слишком большой (не более 10 МБ).",
+        "read": "Не удалось прочитать файл. Выберите его снова."
+      },
+      "validating": "Проверяю файл…",
+      "summary": {
+        "productsToCreate": "Новые товары",
+        "productsExisting": "Существующие товары",
+        "stockLines": "Строки остатков",
+        "issues": "Замечания"
+      },
+      "valid": {
+        "title": "Файл корректен",
+        "text": "Нажмите «Применить», чтобы создать товары и документы PW."
+      },
+      "invalid": {
+        "title": "В файле есть ошибки",
+        "text": "Исправьте файл и загрузите его снова. Пока есть замечания, применить его нельзя."
+      },
+      "issues": {
+        "label": "Замечания к файлу",
+        "row": "Строка",
+        "column": "Колонка",
+        "message": "Описание",
+        "file": "файл",
+        "truncated": "Показаны первые 500 замечаний."
+      },
+      "apply": "Применить",
+      "retry": "Повторить",
+      "applying": "Идёт проведение остатков. Большой файл может обрабатываться до минуты, не закрывайте страницу.",
+      "retryHint": "Повтор использует тот же ключ, поэтому импорт не выполнится дважды.",
+      "done": {
+        "title": "Импортирован файл {{file}}",
+        "text": "Новых товаров: {{products}}, строк остатков: {{lines}}. Документы:"
+      },
+      "history": {
+        "title": "История импортов",
+        "text": "Все импорты начальных остатков компании.",
+        "empty": "Импортов пока не было.",
+        "date": "Дата",
+        "file": "Файл",
+        "who": "Кто",
+        "products": "Новые товары",
+        "lines": "Строки",
+        "documents": "Документы PW"
+      }
+    }
+  }
+}

@@ -1,0 +1,578 @@
+{
+  "common": {
+    "success": "Success",
+    "deliveryCarrier": {
+      "label": "Carrier",
+      "platform": "Nexlify transport",
+      "seller": "Seller transport ({{name}})",
+      "sellerAnonymous": "Seller transport"
+    }
+  },
+  "status": {
+    "order": {
+      "DRAFT": "Draft",
+      "SUBMITTED": "Submitted",
+      "RESERVED": "Reserved",
+      "AWAITING_PAYMENT": "Awaiting payment",
+      "PAYMENT_FAILED": "Payment failed",
+      "PAID": "Paid",
+      "IN_PROCESSING": "In progress",
+      "SHIPPED": "In transit",
+      "DELIVERED": "Delivered",
+      "COMPLETED": "Completed",
+      "DISPUTED": "Disputed",
+      "CANCELLED": "Cancelled",
+      "CANCELLED_OUT_OF_STOCK": "Cancelled — out of stock",
+      "RISK_REVIEW": "Risk review"
+    },
+    "shipment": {
+      "AWAITING_READINESS": "Awaiting picking",
+      "READY_FOR_PLANNING": "Ready for planning",
+      "PLANNED": "Planned",
+      "PICKED_UP": "Picked up",
+      "DELIVERED": "Delivered",
+      "DELIVERY_FAILED": "Delivery failed",
+      "CANCELLED": "Cancelled"
+    },
+    "invoice": {
+      "ISSUED": "Issued",
+      "PARTIALLY_PAID": "Partially paid",
+      "PAID": "Paid",
+      "OVERDUE": "Overdue",
+      "CANCELLED": "Cancelled",
+      "CORRECTED": "Corrected"
+    },
+    "planningRun": {
+      "QUEUED": "Queued",
+      "MATRIX": "Computing distances",
+      "SOLVING": "Optimising",
+      "PROPOSED": "Proposed",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "FAILED": "Failed"
+    },
+    "trip": {
+      "DRAFT": "Draft",
+      "APPROVED": "Approved",
+      "IN_PROGRESS": "On the road",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "dockSlot": {
+      "PROPOSED": "To confirm",
+      "CONFIRMED": "Confirmed",
+      "IN_LOADING": "Loading",
+      "LOADED": "Loaded",
+      "SHORT_LOADED": "Short loaded",
+      "CANCELLED": "Cancelled"
+    },
+    "transfer": {
+      "PROPOSED": "Proposed",
+      "PLANNED": "Planned",
+      "SCHEDULED": "Scheduled",
+      "IN_TRANSIT": "In transit",
+      "RECEIVED": "Received",
+      "RECEIVED_WITH_DISCREPANCY": "Received with discrepancy",
+      "DISMISSED": "Dismissed",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled"
+    },
+    "rfq": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "CLOSED": "Closed — compare offers",
+      "NEGOTIATING": "Negotiating",
+      "AWARDED": "Awarded",
+      "CANCELLED": "Cancelled"
+    },
+    "bid": {
+      "SUBMITTED": "Submitted",
+      "SHORTLISTED": "Shortlisted",
+      "COUNTERED": "Counter-offer",
+      "ACCEPTED": "Accepted",
+      "PARTIALLY_ACCEPTED": "Partially accepted",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn",
+      "EXPIRED": "Expired",
+      "DRAFT": "Draft"
+    },
+    "masterProduct": {
+      "PROVISIONAL": "Unverified",
+      "ACTIVE": "Active",
+      "MERGED": "Merged",
+      "REJECTED": "Rejected",
+      "DISCONTINUED": "Discontinued"
+    },
+    "productProposal": {
+      "SUBMITTED": "Submitted",
+      "AUTO_LINKED": "Auto-linked",
+      "IN_REVIEW": "In review",
+      "PROVISIONAL_CREATED": "Provisional sale",
+      "APPROVED": "Approved",
+      "LINKED": "Linked",
+      "REJECTED": "Rejected"
+    },
+    "offer": {
+      "DRAFT": "Draft",
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "ARCHIVED": "Archived"
+    },
+    "reservation": {
+      "ACTIVE": "Reserved",
+      "CONVERTED_TO_HARD": "Reservation confirmed",
+      "CONSUMED": "Issued",
+      "RELEASED": "Released",
+      "EXPIRED": "Expired"
+    },
+    "stocktake": {
+      "OPEN": "Open",
+      "COUNTING": "Counting",
+      "COUNTED": "Counted",
+      "APPROVED": "Approved",
+      "POSTED": "Posted",
+      "CANCELLED": "Cancelled"
+    },
+    "kyb": {
+      "NOT_VERIFIED": "Not verified",
+      "PENDING": "In verification",
+      "VERIFIED": "Verified",
+      "REJECTED": "Rejected",
+      "BLOCKED": "Blocked",
+      "REVERIFICATION_DUE": "Re-verification due",
+      "NEEDS_INFO": "Awaiting documents",
+      "BLOCKING_FLAG": "Blocking result"
+    },
+    "import": {
+      "RECEIVED": "Received",
+      "VALIDATING": "Validating",
+      "APPLYING": "Applying",
+      "COMPLETED": "Completed",
+      "COMPLETED_WITH_ERRORS": "Completed with errors",
+      "REJECTED": "Rejected",
+      "FAILED": "Failed"
+    },
+    "dispute": {
+      "OPEN": "Open",
+      "UNDER_REVIEW": "Under review",
+      "RESOLVED_ACCEPTED": "Accepted",
+      "RESOLVED_CREDIT": "Credit note",
+      "RESOLVED_REFUND": "Refund"
+    },
+    "warehouseDocument": {
+      "DRAFT": "Draft",
+      "POSTED": "Posted",
+      "CANCELLED": "Reversed"
+    },
+    "deliveryRisk": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High"
+    },
+    "vehicle": {
+      "AVAILABLE": "Available",
+      "ON_ROUTE": "On route",
+      "SERVICE": "Service",
+      "serviceUntil": "Service until {{date}}",
+      "RETIRED": "Retired"
+    },
+    "fleetDriver": {
+      "ACTIVE": "Active",
+      "ON_ROUTE": "On route",
+      "INVITED": "Invited",
+      "INACTIVE": "Inactive"
+    },
+    "transportDocument": {
+      "ISSUED": "Issued",
+      "SIGNED": "Signed",
+      "DONE": "Done",
+      "APPROVED": "Approved",
+      "DELIVERED": "Delivered"
+    },
+    "poolTransfer": {
+      "INSERTED": "Inserted",
+      "IN_POOL": "In pool",
+      "NOT_INSERTABLE": "Not insertable"
+    },
+    "tripStop": {
+      "PENDING": "Pending",
+      "PICKED_UP": "Picked up",
+      "DELIVERED": "PoD",
+      "DELIVERY_FAILED": "Not delivered"
+    },
+    "salesStage": {
+      "risk": "On hold (risk)",
+      "new": "New",
+      "toPick": "To pick",
+      "ready": "Ready for pick-up",
+      "shipped": "In transit",
+      "delivered": "Delivered",
+      "completed": "Completed",
+      "disputed": "Dispute",
+      "cancelled": "Cancelled"
+    },
+    "sellerInvoice": {
+      "PAID": "Paid",
+      "ISSUED": "Awaiting",
+      "PARTIALLY_PAID": "Partial",
+      "CORRECTED": "Correction"
+    },
+    "priceList": {
+      "ACTIVE": "Active",
+      "DRAFT": "Draft",
+      "EXPIRED": "Expired"
+    },
+    "contract": {
+      "ACTIVE": "Active",
+      "SCHEDULED": "From {{date}}",
+      "ENDED": "Ended"
+    },
+    "commission": {
+      "ACCRUED": "Accrued",
+      "INVOICED": "Invoiced",
+      "CORRECTION": "Correction"
+    },
+    "bankTransfer": {
+      "TO_ASSIGN": "To assign",
+      "NO_MATCH": "No match",
+      "ASSIGNED": "Assigned"
+    },
+    "stocktakeLine": {
+      "PENDING": "To count",
+      "MATCH": "Match",
+      "TOLERANCE": "Within tolerance",
+      "RECOUNT": "Recount needed",
+      "RESERVED": "Reservation",
+      "CONFIRMED": "Difference confirmed"
+    },
+    "batch": {
+      "ACTIVE": "Active",
+      "AVAILABLE": "Available",
+      "EXPIRING": "Expiring soon",
+      "BLOCKED": "Blocked",
+      "CONSUMED": "Consumed",
+      "RECALLED": "Recalled"
+    },
+    "loadingDocument": {
+      "READY": "Ready",
+      "TO_SIGN": "To sign",
+      "SIGNED": "Signed"
+    },
+    "disputeQueue": {
+      "OPEN": "Open",
+      "UNDER_REVIEW": "Under review",
+      "OVERDUE": "SLA exceeded",
+      "RESOLVED": "Resolved"
+    },
+    "duplicatePair": {
+      "PENDING": "To decide",
+      "DIFFERENT": "Different",
+      "MERGED": "Merged"
+    },
+    "rfqSeller": {
+      "INVITED": "Invited",
+      "CATEGORY": "From category",
+      "OUT": "Out of reach",
+      "BELOW": "Below threshold {{min}}"
+    },
+    "csvLine": {
+      "MATCHED": "Matched",
+      "DESCRIPTIVE": "Descriptive",
+      "NO_QUANTITY": "No quantity",
+      "NO_NAME": "No name"
+    },
+    "companyDocument": {
+      "ACCEPTED": "Accepted",
+      "UPLOADED": "Uploaded",
+      "REJECTED": "Rejected",
+      "MISSING": "Required",
+      "OPTIONAL": "Optional"
+    },
+    "bankWhitelist": {
+      "MATCH": "Match",
+      "CHECKING": "Checking",
+      "MISMATCH": "Mismatch"
+    },
+    "employee": {
+      "ACTIVE": "Active",
+      "ACTIVE_f": "Active",
+      "INVITED": "Invited",
+      "INVITED_f": "Invited",
+      "INVITED_hours": "{{label}} · {{hours}} h",
+      "DEACTIVATED": "Deactivated",
+      "DEACTIVATED_f": "Deactivated"
+    },
+    "webhook": {
+      "ACTIVE": "Active",
+      "RETRYING": "Retrying",
+      "DISABLED": "Disabled"
+    },
+    "webhookDelivery": {
+      "DELIVERED": "Delivered",
+      "RETRYING": "Retrying {{time}}",
+      "RETRYING_plain": "Retrying",
+      "FAILED": "Failed"
+    },
+    "integrationConnection": {
+      "ACTIVE": "Active",
+      "REVOKED": "Revoked"
+    }
+  },
+  "tier": {
+    "buyer": {
+      "Good": "Tier A",
+      "Mid": "Tier C",
+      "Bad": "Tier D — review",
+      "A": "Tier A",
+      "B": "Tier B",
+      "C": "Tier C",
+      "D": "Tier D — order review"
+    },
+    "kyb": {
+      "Good": "Low risk",
+      "Mid": "Medium risk",
+      "Bad": "High risk"
+    },
+    "delivery": {
+      "Good": "On time",
+      "Mid": "Possible delay",
+      "Bad": "At risk"
+    },
+    "seller": {
+      "Good": "Score {{value}}",
+      "Mid": "Low score {{value}}",
+      "Bad": "Excluded from ranking",
+      "New": "New seller"
+    },
+    "margin": {
+      "Good": "Margin {{value}}",
+      "Mid": "Low margin {{value}}",
+      "Bad": "Below min. {{value}}"
+    },
+    "explain": "Explain rating"
+  },
+  "dialog": {
+    "cancel": "Cancel",
+    "back": "No, go back",
+    "close": "Close",
+    "undo": "Undo",
+    "retry": "Retry",
+    "operationError": "The operation failed"
+  },
+  "form": {
+    "required": "required",
+    "locked": "Setting locked",
+    "stepper": {
+      "decrement": "Decrease quantity",
+      "increment": "Increase quantity",
+      "hint": "MOQ {{min}} · multiple of {{step}}",
+      "notMultiple": "Quantity must be a multiple of {{step}} (MOQ {{min}}). Nearest: {{nearest}}.",
+      "belowMin": "Minimum {{min}} {{unit}}",
+      "aboveMax": "Maximum {{max}} {{unit}} — that is all available."
+    },
+    "fileUpload": {
+      "prompt": "Drag a file here or choose from disk",
+      "promptMulti": "Drag files here or choose from disk",
+      "drop": "Drop to add the file",
+      "constraints": "{{types}} · up to {{size}}",
+      "tooLarge": "The file is {{size}} — the limit is {{limit}}.",
+      "badType": "Unsupported format. Allowed: {{types}}.",
+      "uploading": "{{done}} of {{total}} · {{percent}} %",
+      "done": "{{size}} · uploaded",
+      "cancel": "Cancel uploading {{name}}",
+      "remove": "Remove file {{name}}",
+      "retry": "Retry uploading {{name}}",
+      "label": "Add file"
+    },
+    "datePicker": {
+      "single": "Pick a date",
+      "range": "Pick a date range",
+      "time": "Time"
+    },
+    "combobox": {
+      "placeholder": "Select…",
+      "search": "Search…",
+      "searching": "Searching…",
+      "empty": "No results",
+      "emptyHint": "Check the spelling or change your search.",
+      "remove": "Remove {{label}}"
+    },
+    "wizard": {
+      "done": "Completed",
+      "current": "In progress",
+      "todo": "To do",
+      "error": "Fix errors",
+      "progress": "Step {{current}} of {{total}}",
+      "back": "Back",
+      "saveDraft": "Save draft",
+      "next": "Next",
+      "goTo": "Go back to step {{label}}"
+    },
+    "money": {
+      "hidden": "no permission",
+      "hiddenLabel": "Amount hidden — no permission",
+      "vsReference": "vs {{reference}}"
+    },
+    "priceSource": {
+      "umowa": "Framework agreement",
+      "cennik": "Price list",
+      "prog": "Volume discount",
+      "bazowa": "Base price",
+      "przetarg": "From tender"
+    },
+    "document": {
+      "copy": "Copy number {{number}}",
+      "copied": "Copied {{number}}",
+      "copyFailed": "Could not copy"
+    }
+  },
+  "domain": {
+    "offerRow": {
+      "shipFrom": "Ships from: {{city}}",
+      "orders_one": "{{formatted}} order",
+      "orders_other": "{{formatted}} orders",
+      "perUnit": "net / {{unit}}",
+      "nextTier": "from {{qty}} {{price}}",
+      "moq": "MOQ {{qty}}",
+      "unavailable": "Unavailable",
+      "provisional": "Unverified product",
+      "add": "Add",
+      "addToCart": "Add to cart",
+      "addToCartFrom": "Add to cart — {{seller}}"
+    },
+    "tierPrice": {
+      "label": "Price tiers",
+      "fromQty": "From quantity",
+      "unitPrice": "Net price / {{unit}}",
+      "from": "from {{qty}}",
+      "qtyLabel": "Tier {{n}}: from quantity",
+      "priceLabel": "Tier {{n}}: net price",
+      "remove": "Remove tier {{n}}",
+      "add": "Add tier",
+      "errors": {
+        "qtyNotIncreasing": "Quantities must increase ({{qty}} ≤ {{prev}}).",
+        "priceNotDecreasing": "Price must decrease as quantity grows ({{qty}} > {{prev}}).",
+        "qtyInvalid": "Enter a quantity of at least 1.",
+        "priceInvalid": "Enter a price greater than 0."
+      }
+    },
+    "margin": {
+      "label": "Margin",
+      "override": "Exception approved",
+      "approvedBy": "Approved by: {{name}}, {{date}}",
+      "hint": {
+        "Good": "Above the {{target}} % target.",
+        "Low": "Below the {{target}} % target.",
+        "Below": "Platform minimum {{minimum}} % — saving blocked.",
+        "Override": "Exception to the {{minimum}} % minimum."
+      }
+    },
+    "quote": {
+      "title": "Transport quote",
+      "totalNet": "Total net",
+      "fallback": "Estimated rate — no carrier price list.",
+      "approx": "Estimated price"
+    },
+    "deliveryWindow": {
+      "noSlots": "No free slots",
+      "noSurcharge": "No surcharge"
+    },
+    "timeline": {
+      "failed": "failed"
+    },
+    "countdown": {
+      "overdue": "Overdue {{value}}"
+    },
+    "matrix": {
+      "label": "Offer comparison",
+      "itemTarget": "Item · target",
+      "landedTotal": "Landed total",
+      "noOffer": "No offer",
+      "expired": "Offer expired",
+      "best": "best offer in row",
+      "partial": "{{qty}} of {{requested}}",
+      "qtyLanded": "{{qty}} · landed {{landed}}",
+      "substitute": "Substitute: {{name}}",
+      "deviation": "{{value}} vs target",
+      "deviationBelowSr": "{{value}} below the target price",
+      "deviationAboveSr": "{{value}} above the target price",
+      "shortlist": "Add {{name}} to the shortlist",
+      "unshortlist": "Remove {{name}} from the shortlist"
+    },
+    "award": {
+      "catalogCaption": "SKU {{sku}} · {{qty}}",
+      "freeTextCaption": "Free-text request item · {{qty}}",
+      "pickProduct": "Choose a product…",
+      "mapLabel": "Catalog product for “{{item}}”",
+      "quantityFor": "Quantity — {{item}}",
+      "unmapped": "Choose a catalog product",
+      "quantityForSupplier": "Quantity — {{item}}, {{supplier}}",
+      "remove": "Remove the allocation of “{{item}}”"
+    },
+    "registry": {
+      "state": {
+        "OK": "Matches",
+        "Mismatch": "Mismatch",
+        "Unavailable": "Registry unavailable",
+        "Pending": "Checking…"
+      },
+      "mismatchField": "does not match the declaration",
+      "retry": "Check again"
+    },
+    "risk": {
+      "title": {
+        "Buyer": "Buyer risk score",
+        "KYB": "KYB risk"
+      },
+      "scoreSr": "Score {{score}} of 100",
+      "points": "pts"
+    },
+    "checklist": {
+      "upload": "Upload",
+      "reupload": "Upload again",
+      "complete": "Complete",
+      "status": {
+        "done": "done",
+        "missing": "missing",
+        "rejected": "rejected"
+      }
+    },
+    "import": {
+      "rows": "Rows",
+      "saved": "Saved",
+      "errors": "Errors",
+      "progress": "Import progress: {{percent}} %",
+      "row": "Row",
+      "column": "Column",
+      "error": "Error",
+      "download": "Download error report (CSV)"
+    },
+    "webhook": {
+      "ok": "{{code}} OK",
+      "retrying": "Retry {{attempt}}/{{max}}",
+      "abandoned": "{{code}} · abandoned",
+      "timeout": "No response",
+      "next": "next {{time}}",
+      "attempts_one": "{{count}} attempt",
+      "attempts_other": "{{count}} attempts",
+      "details": "Details",
+      "resend": "Resend"
+    },
+    "planUpgrade": {
+      "title": "This feature requires a higher plan",
+      "PLAN_LIMIT_EXCEEDED": "Plan limit reached: {{max}} ({{limit}}). Move to a higher plan to continue.",
+      "FEATURE_NOT_IN_PLAN": "This feature is not part of your plan.",
+      "MODULE_NOT_ENABLED": "The “{{module}}” module is not enabled for your company.",
+      "limits": {
+        "WAREHOUSES": "warehouses",
+        "USERS": "users",
+        "DOCUMENTS_PER_MONTH": "documents per month"
+      },
+      "change": "Change plan",
+      "askAdmin": "Ask your company administrator to change the plan",
+      "close": "Close",
+      "moduleTitle": "This module is not switched on",
+      "enableModule": "Switch on the {{module}} module"
+    }
+  }
+}

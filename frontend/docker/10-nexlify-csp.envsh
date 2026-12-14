@@ -1,0 +1,46 @@
+#!/bin/sh
+# Sourced by the nginx image entrypoint (/docker-entrypoint.d/*.envsh) before 20-envsubst-on-templates.sh renders
+# /etc/nginx/templates/default.conf.template (= frontend/nginx.conf). Builds the runtime parts of the
+# Content-Security-Policy, so one image can be pointed at another gateway / Keycloak without a rebuild:
+#   NEXLIFY_API_URL       gateway base URL (default: the VITE_API_URL build arg); empty = same origin as the SPA
+#   NEXLIFY_KEYCLOAK_URL  Keycloak public URL (default: the VITE_KEYCLOAK_URL build arg)
+#   NEXLIFY_CSP_CONNECT_EXTRA  extra connect-src sources (space separated), optional
+#   NEXLIFY_CSP_IMG_SRC   img-src sources besides 'self' data: blob: (default: OSM tiles)
+#   NEXLIFY_CSP_CONNECT_SRC    full override of the derived connect-src list, optional
+# NB: the bundle itself still calls the VITE_API_URL it was built with; NEXLIFY_API_URL must point at the same origin.
+nexlify_origin() {
+    # scheme://host[:port] of a URL, lower-cased; empty for an empty / relative value.
+    case "$1" in
+        http://*|https://*) printf '%s' "$1" | sed -E 's|^([A-Za-z]+://[^/?#]+).*|\1|' | tr 'A-Z' 'a-z' ;;
+        *) printf '' ;;
+    esac
+}
+
+nexlify_check() {
+    # CSP source lists only: no quotes, semicolons or other characters that could add a directive.
+    if printf '%s' "$2" | grep -Eq "[^A-Za-z0-9:/.*_ -]"; then
+        echo "10-nexlify-csp: invalid characters in $1='$2'" >&2
+        exit 1
+    fi
+}
+
+api_origin=$(nexlify_origin "${NEXLIFY_API_URL:-}")
+auth_origin=$(nexlify_origin "${NEXLIFY_KEYCLOAK_URL:-}")
+ws_origin=""
+case "$api_origin" in
+    https://*) ws_origin="wss://${api_origin#https://}" ;;
+    http://*) ws_origin="ws://${api_origin#http://}" ;;
+esac
+
+if [ -z "${NEXLIFY_CSP_CONNECT_SRC:-}" ]; then
+    NEXLIFY_CSP_CONNECT_SRC=$(echo "$api_origin $ws_origin $auth_origin ${NEXLIFY_CSP_CONNECT_EXTRA:-}" | tr -s ' ' | sed 's/^ //; s/ $//')
+fi
+NEXLIFY_CSP_IMG_SRC="${NEXLIFY_CSP_IMG_SRC-https://*.tile.openstreetmap.org}"
+
+nexlify_check NEXLIFY_CSP_CONNECT_SRC "$NEXLIFY_CSP_CONNECT_SRC"
+nexlify_check NEXLIFY_CSP_IMG_SRC "$NEXLIFY_CSP_IMG_SRC"
+
+export NEXLIFY_CSP_CONNECT_SRC NEXLIFY_CSP_IMG_SRC
+echo "10-nexlify-csp: connect-src 'self' $NEXLIFY_CSP_CONNECT_SRC; img-src 'self' data: blob: $NEXLIFY_CSP_IMG_SRC"
+unset -f nexlify_origin nexlify_check
+unset api_origin auth_origin ws_origin

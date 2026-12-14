@@ -1,0 +1,4 @@
+Constructor <com.marianciuc.nexifly.rfq.web.RfqController.<init>(com.marianciuc.nexifly.rfq.service.BuyerRfqService, com.marianciuc.nexifly.rfq.service.SellerRfqService, com.marianciuc.nexifly.rfq.store.RfqStore)> has parameter of type <com.marianciuc.nexifly.rfq.store.RfqStore> in (RfqController.java:0)
+Field <com.marianciuc.nexifly.rfq.web.RfqController.store> has type <com.marianciuc.nexifly.rfq.store.RfqStore> in (RfqController.java:0)
+Method <com.marianciuc.nexifly.rfq.web.RfqController.resolve(java.lang.String)> calls method <com.marianciuc.nexifly.rfq.store.RfqStore.findRfq(java.util.UUID)> in (RfqController.java:231)
+Method <com.marianciuc.nexifly.rfq.web.RfqController.resolve(java.lang.String)> calls method <com.marianciuc.nexifly.rfq.store.RfqStore.findRfqByNumber(java.lang.String)> in (RfqController.java:232)

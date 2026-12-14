@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <!-- Nexlify fan-deck mark on the RAL 5010 gentian rail -->
+  <rect width="32" height="32" rx="3" fill="#1e3f73"/>
+  <!-- RAL 1003 signal yellow -->
+  <rect x="6.5" y="5" width="5" height="22" rx="1" fill="#f7b500"/>
+  <!-- RAL 5015 sky blue -->
+  <rect x="13.5" y="5" width="5" height="22" rx="1" fill="#2874b2" stroke="#ffffff" stroke-opacity="0.35" stroke-width="0.75"/>
+  <!-- RAL 6024 traffic green -->
+  <rect x="20.5" y="5" width="5" height="22" rx="1" fill="#00845a"/>
+</svg>

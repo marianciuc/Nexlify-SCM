@@ -1,0 +1,529 @@
+{
+  "comment": "WireMock-style stubs (mappings format) for the demo NIPs = backend/README.md canonical identity. Dates use WireMock response templating ({{now offset=...}}). Unknown NIPs are synthesized by MockRegistryTransport (note 24 §5.5 suffix rules).",
+  "mappings": [
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/krs/OdpisAktualny/0000812345",
+        "queryParameters": {
+          "rejestr": {
+            "equalTo": "P"
+          },
+          "format": {
+            "equalTo": "json"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "odpis": {
+            "rodzaj": "Aktualny",
+            "naglowekA": {
+              "rejestr": "RejP",
+              "numerKRS": "0000812345",
+              "dataRejestracjiWKRS": "{{now offset='-4 years' format='yyyy-MM-dd'}}",
+              "stanZDnia": "{{now format='dd.MM.yyyy'}}",
+              "dataOstatniegoWpisu": "{{now offset='-30 days' format='yyyy-MM-dd'}}"
+            },
+            "dane": {
+              "dzial1": {
+                "danePodmiotu": {
+                  "formaPrawna": "SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ",
+                  "identyfikatory": {
+                    "regon": "325252812",
+                    "nip": "5252812355"
+                  },
+                  "nazwa": "NEXLIFY PLATFORM SP. Z O.O."
+                },
+                "siedzibaIAdres": {
+                  "adres": {
+                    "ulica": "ul. Wały Chrobrego 1",
+                    "kodPocztowy": "70-500",
+                    "miejscowosc": "SZCZECIN",
+                    "kraj": "POLSKA"
+                  }
+                }
+              },
+              "dzial2": {
+                "reprezentacja": {
+                  "nazwaOrganu": "ZARZĄD",
+                  "sklad": [
+                    {
+                      "nazwisko": {
+                        "nazwiskoICzlon": "MARIANCIUC"
+                      },
+                      "imiona": {
+                        "imie": "VLADIMIR"
+                      },
+                      "funkcjaWOrganie": "PREZES ZARZĄDU"
+                    }
+                  ]
+                }
+              },
+              "dzial6": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/krs/OdpisAktualny/0000234567",
+        "queryParameters": {
+          "rejestr": {
+            "equalTo": "P"
+          },
+          "format": {
+            "equalTo": "json"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "odpis": {
+            "rodzaj": "Aktualny",
+            "naglowekA": {
+              "rejestr": "RejP",
+              "numerKRS": "0000234567",
+              "dataRejestracjiWKRS": "{{now offset='-9 years' format='yyyy-MM-dd'}}",
+              "stanZDnia": "{{now format='dd.MM.yyyy'}}",
+              "dataOstatniegoWpisu": "{{now offset='-30 days' format='yyyy-MM-dd'}}"
+            },
+            "dane": {
+              "dzial1": {
+                "danePodmiotu": {
+                  "formaPrawna": "SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ",
+                  "identyfikatory": {
+                    "regon": "325833012",
+                    "nip": "5833012343"
+                  },
+                  "nazwa": "HURTOWNIA BAŁTYK SP. Z O.O."
+                },
+                "siedzibaIAdres": {
+                  "adres": {
+                    "ulica": "ul. Długie Pobrzeże 12",
+                    "kodPocztowy": "80-888",
+                    "miejscowosc": "GDAŃSK",
+                    "kraj": "POLSKA"
+                  }
+                }
+              },
+              "dzial2": {
+                "reprezentacja": {
+                  "nazwaOrganu": "ZARZĄD",
+                  "sklad": [
+                    {
+                      "nazwisko": {
+                        "nazwiskoICzlon": "BAŁTYCKI"
+                      },
+                      "imiona": {
+                        "imie": "MAREK"
+                      },
+                      "funkcjaWOrganie": "PREZES ZARZĄDU"
+                    },
+                    {
+                      "nazwisko": {
+                        "nazwiskoICzlon": "WIŚNIEWSKA"
+                      },
+                      "imiona": {
+                        "imie": "JOANNA"
+                      },
+                      "funkcjaWOrganie": "CZŁONEK ZARZĄDU"
+                    }
+                  ]
+                }
+              },
+              "dzial6": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/krs/OdpisAktualny/0000345678",
+        "queryParameters": {
+          "rejestr": {
+            "equalTo": "P"
+          },
+          "format": {
+            "equalTo": "json"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "odpis": {
+            "rodzaj": "Aktualny",
+            "naglowekA": {
+              "rejestr": "RejP",
+              "numerKRS": "0000345678",
+              "dataRejestracjiWKRS": "{{now offset='-12 years' format='yyyy-MM-dd'}}",
+              "stanZDnia": "{{now format='dd.MM.yyyy'}}",
+              "dataOstatniegoWpisu": "{{now offset='-30 days' format='yyyy-MM-dd'}}"
+            },
+            "dane": {
+              "dzial1": {
+                "danePodmiotu": {
+                  "formaPrawna": "SPÓŁKA AKCYJNA",
+                  "identyfikatory": {
+                    "regon": "327122903",
+                    "nip": "7122903451"
+                  },
+                  "nazwa": "AGRO-POL S.A."
+                },
+                "siedzibaIAdres": {
+                  "adres": {
+                    "ulica": "ul. Rolnicza 7",
+                    "kodPocztowy": "70-001",
+                    "miejscowosc": "SZCZECIN",
+                    "kraj": "POLSKA"
+                  }
+                }
+              },
+              "dzial2": {
+                "reprezentacja": {
+                  "nazwaOrganu": "ZARZĄD",
+                  "sklad": [
+                    {
+                      "nazwisko": {
+                        "nazwiskoICzlon": "ROLNY"
+                      },
+                      "imiona": {
+                        "imie": "PIOTR"
+                      },
+                      "funkcjaWOrganie": "PREZES ZARZĄDU"
+                    },
+                    {
+                      "nazwisko": {
+                        "nazwiskoICzlon": "ZIELIŃSKA"
+                      },
+                      "imiona": {
+                        "imie": "ANNA"
+                      },
+                      "funkcjaWOrganie": "WICEPREZES ZARZĄDU"
+                    }
+                  ]
+                }
+              },
+              "dzial6": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/krs/OdpisAktualny/0000456789",
+        "queryParameters": {
+          "rejestr": {
+            "equalTo": "P"
+          },
+          "format": {
+            "equalTo": "json"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "odpis": {
+            "rodzaj": "Aktualny",
+            "naglowekA": {
+              "rejestr": "RejP",
+              "numerKRS": "0000456789",
+              "dataRejestracjiWKRS": "{{now offset='-6 years' format='yyyy-MM-dd'}}",
+              "stanZDnia": "{{now format='dd.MM.yyyy'}}",
+              "dataOstatniegoWpisu": "{{now offset='-30 days' format='yyyy-MM-dd'}}"
+            },
+            "dane": {
+              "dzial1": {
+                "danePodmiotu": {
+                  "formaPrawna": "SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ",
+                  "identyfikatory": {
+                    "regon": "327781405",
+                    "nip": "7781405674"
+                  },
+                  "nazwa": "MEGA-TRADE SP. Z O.O."
+                },
+                "siedzibaIAdres": {
+                  "adres": {
+                    "ulica": "ul. Głogowska 210",
+                    "kodPocztowy": "60-104",
+                    "miejscowosc": "POZNAŃ",
+                    "kraj": "POLSKA"
+                  }
+                }
+              },
+              "dzial2": {
+                "reprezentacja": {
+                  "nazwaOrganu": "ZARZĄD",
+                  "sklad": [
+                    {
+                      "nazwisko": {
+                        "nazwiskoICzlon": "MEGOWSKI"
+                      },
+                      "imiona": {
+                        "imie": "TOMASZ"
+                      },
+                      "funkcjaWOrganie": "PREZES ZARZĄDU"
+                    }
+                  ]
+                }
+              },
+              "dzial6": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/krs/OdpisAktualny/0000567890",
+        "queryParameters": {
+          "rejestr": {
+            "equalTo": "P"
+          },
+          "format": {
+            "equalTo": "json"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "odpis": {
+            "rodzaj": "Aktualny",
+            "naglowekA": {
+              "rejestr": "RejP",
+              "numerKRS": "0000567890",
+              "dataRejestracjiWKRS": "{{now offset='-7 years' format='yyyy-MM-dd'}}",
+              "stanZDnia": "{{now format='dd.MM.yyyy'}}",
+              "dataOstatniegoWpisu": "{{now offset='-30 days' format='yyyy-MM-dd'}}"
+            },
+            "dane": {
+              "dzial1": {
+                "danePodmiotu": {
+                  "formaPrawna": "SPÓŁKA JAWNA",
+                  "identyfikatory": {
+                    "regon": "329591183",
+                    "nip": "9591183208"
+                  },
+                  "nazwa": "HURTOWNIA BRACIA NOWAK SP. J."
+                },
+                "siedzibaIAdres": {
+                  "adres": {
+                    "ulica": "ul. Przemysłowa 14",
+                    "kodPocztowy": "26-600",
+                    "miejscowosc": "RADOM",
+                    "kraj": "POLSKA"
+                  }
+                }
+              },
+              "dzial2": {
+                "reprezentacja": {
+                  "nazwaOrganu": "ZARZĄD",
+                  "sklad": [
+                    {
+                      "nazwisko": {
+                        "nazwiskoICzlon": "NOWAK"
+                      },
+                      "imiona": {
+                        "imie": "JAN"
+                      },
+                      "funkcjaWOrganie": "WSPÓLNIK"
+                    },
+                    {
+                      "nazwisko": {
+                        "nazwiskoICzlon": "NOWAK"
+                      },
+                      "imiona": {
+                        "imie": "ADAM"
+                      },
+                      "funkcjaWOrganie": "WSPÓLNIK"
+                    }
+                  ]
+                }
+              },
+              "dzial6": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/krs/OdpisAktualny/0000678901",
+        "queryParameters": {
+          "rejestr": {
+            "equalTo": "P"
+          },
+          "format": {
+            "equalTo": "json"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "odpis": {
+            "rodzaj": "Aktualny",
+            "naglowekA": {
+              "rejestr": "RejP",
+              "numerKRS": "0000678901",
+              "dataRejestracjiWKRS": "{{now offset='-8 months' format='yyyy-MM-dd'}}",
+              "stanZDnia": "{{now format='dd.MM.yyyy'}}",
+              "dataOstatniegoWpisu": "{{now offset='-30 days' format='yyyy-MM-dd'}}"
+            },
+            "dane": {
+              "dzial1": {
+                "danePodmiotu": {
+                  "formaPrawna": "SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ",
+                  "identyfikatory": {
+                    "regon": "325830000",
+                    "nip": "5830000026"
+                  },
+                  "nazwa": "POMORZE BUD SP. Z O.O."
+                },
+                "siedzibaIAdres": {
+                  "adres": {
+                    "ulica": "ul. Portowa 3",
+                    "kodPocztowy": "81-350",
+                    "miejscowosc": "GDYNIA",
+                    "kraj": "POLSKA"
+                  }
+                }
+              },
+              "dzial2": {
+                "reprezentacja": {
+                  "nazwaOrganu": "ZARZĄD",
+                  "sklad": [
+                    {
+                      "nazwisko": {
+                        "nazwiskoICzlon": "POMORSKI"
+                      },
+                      "imiona": {
+                        "imie": "KAROL"
+                      },
+                      "funkcjaWOrganie": "PREZES ZARZĄDU"
+                    }
+                  ]
+                }
+              },
+              "dzial6": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/krs/OdpisAktualny/0000789012",
+        "queryParameters": {
+          "rejestr": {
+            "equalTo": "P"
+          },
+          "format": {
+            "equalTo": "json"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "odpis": {
+            "rodzaj": "Aktualny",
+            "naglowekA": {
+              "rejestr": "RejP",
+              "numerKRS": "0000789012",
+              "dataRejestracjiWKRS": "{{now offset='-3 years' format='yyyy-MM-dd'}}",
+              "stanZDnia": "{{now format='dd.MM.yyyy'}}",
+              "dataOstatniegoWpisu": "{{now offset='-30 days' format='yyyy-MM-dd'}}"
+            },
+            "dane": {
+              "dzial1": {
+                "danePodmiotu": {
+                  "formaPrawna": "SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ",
+                  "identyfikatory": {
+                    "regon": "146000000",
+                    "nip": "2040000036"
+                  },
+                  "nazwa": "LIKWIDATOR TRADE SP. Z O.O."
+                },
+                "siedzibaIAdres": {
+                  "adres": {
+                    "ulica": "ul. Smutna 1",
+                    "kodPocztowy": "00-001",
+                    "miejscowosc": "WARSZAWA",
+                    "kraj": "POLSKA"
+                  }
+                }
+              },
+              "dzial2": {
+                "reprezentacja": {
+                  "nazwaOrganu": "ZARZĄD",
+                  "sklad": [
+                    {
+                      "nazwisko": {
+                        "nazwiskoICzlon": "KOWAL"
+                      },
+                      "imiona": {
+                        "imie": "ZENON"
+                      },
+                      "funkcjaWOrganie": "LIKWIDATOR"
+                    }
+                  ]
+                }
+              },
+              "dzial6": {
+                "likwidacja": {
+                  "otwarcieLikwidacji": "{{now offset='-2 months' format='yyyy-MM-dd'}}",
+                  "likwidatorzy": [
+                    {
+                      "nazwisko": {
+                        "nazwiskoICzlon": "KOWAL"
+                      },
+                      "imiona": {
+                        "imie": "ZENON"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

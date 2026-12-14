@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# GraphHopper for logistic (vault 21 §3, note 19 §5.4, BL-41): Job `graphhopper-import` downloads the release JAR and
+# the merged OSM extracts into PVC `graphhopper-data` and builds the graph; Deployment `graphhopper` waits for the graph and
+# serves :8989. Re-import after changing GH_PBF_URL: delete the Job and the PVC contents (graph-cache, osm).
+resources:
+  - pvc.yaml
+  - import-job.yaml
+  - deployment.yaml
+  - service.yaml
+configMapGenerator:
+  - name: graphhopper-config
+    files:
+      - config.yml
+      - start.sh
+    literals:
+      - GH_VERSION=11.0
+      # demo voivodeships (seeds: Szczecin, Gdańsk/Gdynia, Poznań, Warszawa, Kutno/Łódź, Katowice, Kraków + A1/S5)
+      - GH_REGIONS=zachodniopomorskie pomorskie kujawsko-pomorskie wielkopolskie mazowieckie lodzkie slaskie malopolskie
+      # optional single extract instead of GH_REGIONS (e.g. https://download.geofabrik.de/europe/poland-latest.osm.pbf)
+      - GH_PBF_URL=

@@ -1,0 +1,328 @@
+spring:
+  main:
+    web-application-type: reactive
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Route order: more specific paths first (lower `order`). Ownership per docs/contracts/frontend-api-map.md.
+          routes:
+            # ---- specific overrides --------------------------------------------------------------------
+            - id: billing-order-payments
+              order: 1
+              uri: ${BILLING_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/orders/*/payments, /api/v1/orders/*/payments/**
+            - id: billing-credit-profile
+              order: 1
+              uri: ${BILLING_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/companies/me/credit-profile
+            - id: billing-platform-finance
+              order: 1
+              uri: ${BILLING_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/platform/finance/**
+            - id: analytics-risk-companies
+              order: 1
+              uri: ${ANALYTICS_SERVICE_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/risk/companies/**
+
+            # ---- owning services -----------------------------------------------------------------------
+            - id: users-api
+              order: 10
+              uri: ${USER_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/**, /api/v1/users/**, /api/v1/companies/**, /api/v1/verification/**, /api/v1/admin/**, /api/v1/audit/**, /api/v1/platform/**, /api/v1/plans
+
+            - id: orders-api
+              order: 10
+              uri: ${ORDER_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/orders/**, /api/v1/checkout/**, /api/v1/disputes/**, /api/v1/risk/**
+
+            - id: inventory-api
+              order: 10
+              uri: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/inventory/**, /api/v1/catalog/**, /api/v1/seller/**, /api/v1/pricing/**, /api/v1/warehouses/**, /api/v1/fulfillment/**
+
+            - id: logistics-api
+              order: 10
+              uri: ${LOGISTICS_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/logistics/**, /api/v1/geo/**, /api/v1/dock-slots/**
+
+            - id: billing-api
+              order: 10
+              uri: ${BILLING_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/billing/**, /api/v1/payments/**
+
+            - id: notification-api
+              order: 10
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/v1/notifications/**
+
+            - id: analytics-api
+              order: 10
+              uri: ${ANALYTICS_SERVICE_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/analytics/**
+
+            - id: rfq-api
+              order: 10
+              uri: ${RFQ_SERVICE_URL:http://localhost:8088}
+              predicates:
+                - Path=/api/v1/rfq/**
+
+            - id: integration-api
+              order: 10
+              uri: ${INTEGRATION_SERVICE_URL:http://localhost:8089}
+              predicates:
+                - Path=/api/v1/integration/**, /api/v1/integrations/**, /api/v1/imports/**, /api/v1/webhooks/**, /api/v1/exports/**
+
+            # STOMP endpoint ws://<gateway>/ws/connect (map §13). Public at the edge: the browser cannot send headers on
+            # the WS handshake; notification validates the opaque token from the STOMP CONNECT frame against Redis.
+            - id: notification-ws
+              order: 10
+              uri: ${NOTIFICATION_SERVICE_WS_URL:ws://localhost:8086}
+              predicates:
+                - Path=/ws/**
+
+            # ---- API docs (dev) ------------------------------------------------------------------------
+            - id: user-service-openapi
+              uri: ${USER_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/user-service/v3/api-docs/**
+              filters:
+                - RewritePath=/user-service/(?<remaining>.*), /${remaining}
+
+            - id: order-service-openapi
+              uri: ${ORDER_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/order-service/v3/api-docs/**
+              filters:
+                - RewritePath=/order-service/(?<remaining>.*), /${remaining}
+
+            - id: inventory-service-openapi
+              uri: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/inventory-service/v3/api-docs/**
+              filters:
+                - RewritePath=/inventory-service/(?<remaining>.*), /${remaining}
+
+            - id: logistics-service-openapi
+              uri: ${LOGISTICS_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/logistics-service/v3/api-docs/**
+              filters:
+                - RewritePath=/logistics-service/(?<remaining>.*), /${remaining}
+
+            - id: billing-service-openapi
+              uri: ${BILLING_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/billing-service/v3/api-docs/**
+              filters:
+                - RewritePath=/billing-service/(?<remaining>.*), /${remaining}
+
+            - id: notification-service-openapi
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+              predicates:
+                - Path=/notification-service/v3/api-docs/**
+              filters:
+                - RewritePath=/notification-service/(?<remaining>.*), /${remaining}
+
+            - id: analytics-service-openapi
+              uri: ${ANALYTICS_SERVICE_URL:http://localhost:8087}
+              predicates:
+                - Path=/analytics-service/v3/api-docs/**
+              filters:
+                - RewritePath=/analytics-service/(?<remaining>.*), /${remaining}
+
+            - id: rfq-service-openapi
+              uri: ${RFQ_SERVICE_URL:http://localhost:8088}
+              predicates:
+                - Path=/rfq-service/v3/api-docs/**
+              filters:
+                - RewritePath=/rfq-service/(?<remaining>.*), /${remaining}
+
+            - id: integration-service-openapi
+              uri: ${INTEGRATION_SERVICE_URL:http://localhost:8089}
+              predicates:
+                - Path=/integration-service/v3/api-docs/**
+              filters:
+                - RewritePath=/integration-service/(?<remaining>.*), /${remaining}
+
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins:
+                  - "http://localhost:3000"
+                  - "http://localhost:5173"
+                allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+                allowedHeaders: [Authorization, Content-Type, Accept, Idempotency-Key, X-Correlation-Id, X-Tenant-Id, X-Environment]
+                exposedHeaders: [X-Correlation-Id, Idempotency-Replayed, Retry-After, Location, X-RateLimit-Remaining, Content-Disposition, X-Export-Truncated]
+                allowCredentials: true
+                maxAge: 3600
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+# Edge rate limit (vault 31 §4, T-SEC-06): Redis token buckets per user (session) or client IP → 429 RATE_LIMITED
+# problem+json with Retry-After. Defaults = spec (20 req/s, burst 40; imports 5 req/min = 12 tokens of a 60-token
+# bucket refilled at 1/s). Profile `local` (dev-up.sh, E2E, k6) raises them; override any value via env.
+nexlify:
+  gateway:
+    rate-limit:
+      enabled: ${GATEWAY_RATE_LIMIT_ENABLED:true}
+      user:
+        replenish-rate: ${GATEWAY_RATE_LIMIT_REPLENISH_RATE:20}
+        burst-capacity: ${GATEWAY_RATE_LIMIT_BURST_CAPACITY:40}
+        requested-tokens: ${GATEWAY_RATE_LIMIT_REQUESTED_TOKENS:1}
+      imports:
+        replenish-rate: ${GATEWAY_RATE_LIMIT_IMPORT_REPLENISH_RATE:1}
+        burst-capacity: ${GATEWAY_RATE_LIMIT_IMPORT_BURST_CAPACITY:60}
+        requested-tokens: ${GATEWAY_RATE_LIMIT_IMPORT_REQUESTED_TOKENS:12}
+
+# SpringDoc OpenAPI configuration
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    urls:
+      - name: "API Gateway"
+        url: /v3/api-docs
+      - name: "Aggregated Platform API"
+        url: /v3/api-docs/aggregated
+      - name: "User Service"
+        url: /user-service/v3/api-docs
+      - name: "Order Service"
+        url: /order-service/v3/api-docs
+      - name: "Inventory Service"
+        url: /inventory-service/v3/api-docs
+      - name: "Logistics Service"
+        url: /logistics-service/v3/api-docs
+      - name: "Billing Service"
+        url: /billing-service/v3/api-docs
+      - name: "Notification Service"
+        url: /notification-service/v3/api-docs
+      - name: "Analytics Service"
+        url: /analytics-service/v3/api-docs
+      - name: "RFQ Service"
+        url: /rfq-service/v3/api-docs
+      - name: "Integration Service"
+        url: /integration-service/v3/api-docs
+    urlsPrimaryName: "Aggregated Platform API"
+    doc-expansion: list
+    default-models-expand-depth: 1
+    default-model-expand-depth: 1
+    display-request-duration: true
+    filter: true
+    deep-linking: true
+    operations-sorter: alpha
+    tags-sorter: alpha
+    try-it-out-enabled: true
+    persist-authorization: true
+
+# OpenAPI Aggregation Configuration
+gateway:
+  openapi:
+    aggregation:
+      enabled: true
+      excluded-services:
+        - keycloak
+        - gateway
+      static-service-urls:
+        user-service: ${USER_SERVICE_URL:http://localhost:8081}
+        order-service: ${ORDER_SERVICE_URL:http://localhost:8082}
+        inventory-service: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+        logistics-service: ${LOGISTICS_SERVICE_URL:http://localhost:8084}
+        billing-service: ${BILLING_SERVICE_URL:http://localhost:8085}
+        notification-service: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+        analytics-service: ${ANALYTICS_SERVICE_URL:http://localhost:8087}
+        rfq-service: ${RFQ_SERVICE_URL:http://localhost:8088}
+        integration-service: ${INTEGRATION_SERVICE_URL:http://localhost:8089}
+
+server:
+  port: 8090
+
+# Management endpoints - disable tracing metrics
+management:
+  # k8s sets MANAGEMENT_SERVER_PORT=8091 (relaxed binding → management.server.port): Prometheus scrapes there;
+  # the Service/Ingress expose only server.port. Unset locally → one port, metrics denied (SecurityConfig).
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+  tracing:
+    enabled: false
+  zipkin:
+    tracing:
+      enabled: false
+
+# Resilience4j Circuit Breaker Configuration
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+        eventConsumerBufferSize: 10
+    instances:
+      userServiceCircuitBreaker:
+        baseConfig: default
+      orderServiceCircuitBreaker:
+        baseConfig: default
+      inventoryServiceCircuitBreaker:
+        baseConfig: default
+      logisticsServiceCircuitBreaker:
+        baseConfig: default
+      billingServiceCircuitBreaker:
+        baseConfig: default
+      notificationServiceCircuitBreaker:
+        baseConfig: default
+      analyticsServiceCircuitBreaker:
+        baseConfig: default
+      rfqServiceCircuitBreaker:
+        baseConfig: default
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 5s
+    instances:
+      userServiceTimeLimiter:
+        baseConfig: default
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.marianciuc.nexifly.gateway: INFO
+    org.springframework.web: INFO
+    org.springframework.security: INFO
+    org.springframework.cloud.gateway: INFO
+    zipkin2.reporter: WARN  # Reduce Zipkin logging
+    brave: WARN             # Reduce tracing logging
+  request-response:
+    enabled: true
+    include-payload: false
+    max-payload-length: 1000
+

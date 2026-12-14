@@ -1,45 +1,411 @@
+# Nexlify-SCM CI (BL-42 / WP-24; vault notes 16 §2/§8, 19, 50 §2–§4).
+# Gates: gitleaks (full history), frontend (typecheck, lint, vitest, build), backend matrix per Gradle project
+# (unit + ArchUnit + contracts, Testcontainers integration tests, JaCoCo ≥ 75 % line+branch per ADR-020),
+# Kubernetes manifests (kustomize + kubeconform), Docker images (build + Trivy, CRITICAL → fail, CycloneDX SBOM as
+# artifact), Trivy fs (dependencies + IaC, HIGH/CRITICAL → fail, accepted findings in .trivyignore.yaml), dependency
+# review on pull requests (high+ → fail). Push to GHCR (job `publish`) only for main (push or manual run on main).
+# Nightly real-backend E2E: e2e-nightly.yml. Local mirror of the non-push jobs: .github/scripts/ci-local.sh.
+# Third-party actions are pinned by commit SHA (supply chain, note 50 §3); CLI tools are downloaded by exact
+# version and verified against the published SHA-256.
 name: CI
 
 on:
-  pull_request:
-    branches: [ dev ]
   push:
-    branches: [ dev ]
+    branches: [ "main", "dev" ]
+  pull_request:
+    branches: [ "main", "dev" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
+env:
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  KUBECONFORM_VERSION: 0.8.0
+  KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+  PROMETHEUS_VERSION: 2.55.1   # promtool for the alert unit tests; same as the stand's prom/prometheus image
+  PROMETHEUS_SHA256: 19700bdd42ec31ee162e4079ebda4cd0a44432df4daa637141bdbea4b1cd8927
+  TRIVY_VERSION: 0.76.2
+  TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+  PNPM_VERSION: 12.3.4   # same as frontend/Dockerfile
+
 jobs:
-  test-userservice:
-    runs-on: ubuntu-latest
+  # ==================================================================================================================
+  # Secrets in the whole git history (NFR-004, BL-06). Allowlist with justifications: .gitleaks.toml
+  # ==================================================================================================================
+  gitleaks:
+    name: Secrets scan (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+
+      - name: gitleaks git (full history)
+        run: gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 .
+
+  # ==================================================================================================================
+  # Dependency review (pull requests only, note 50 §2 security): new or changed dependencies with a known vulnerability
+  # of severity high or critical → fail. Needs the dependency graph of the repository (Settings → Code security).
+  # ==================================================================================================================
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - name: Dependency review (high+ → fail)
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # v5.0.1
         with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
+          fail-on-severity: high
 
-      - name: Test UserService
-        working-directory: backend/UserService
-        run: mvn -B test
-
-  test-gateway:
-    runs-on: ubuntu-latest
+  # ==================================================================================================================
+  # Trivy fs (note 50 §2 security): dependencies of the lockfiles (frontend/pnpm-lock.yaml) and IaC (Dockerfiles,
+  # Kubernetes manifests), HIGH/CRITICAL → fail. Accepted findings, scoped and justified: .trivyignore.yaml.
+  # Java dependencies have no lockfile; they are scanned inside the images (job `images`).
+  # ==================================================================================================================
+  trivy-fs:
+    name: Trivy fs (dependencies, IaC)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - name: Install Trivy
+        run: |
+          curl -sSfL -o trivy.tar.gz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz trivy
+          sudo install -m 0755 trivy /usr/local/bin/trivy
+          rm trivy.tar.gz trivy
+
+      - name: Trivy fs (HIGH/CRITICAL → fail)
+        run: |
+          trivy fs --no-progress --scanners vuln,misconfig \
+            --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --exit-code 1 \
+            --skip-dirs '**/node_modules' --skip-dirs '**/build' --skip-dirs .claude --skip-dirs .ci-local \
+            .
+
+  # ==================================================================================================================
+  # Frontend
+  # ==================================================================================================================
+  frontend:
+    name: Frontend (typecheck, lint, test, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Enable pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare "pnpm@${PNPM_VERSION}" --activate
+          pnpm --version
+          echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+
+      - name: Cache pnpm store
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ${{ env.PNPM_STORE }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+
+      - name: Validate i18n and generate translation types
+        run: |
+          pnpm validate:locale
+          pnpm generate:locale-types
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests (vitest)
+        run: pnpm test
+
+      - name: Production build
+        run: pnpm build
+
+  # ==================================================================================================================
+  # Backend: one job per independent Gradle project (no root build; services include ../platform-commons)
+  # ==================================================================================================================
+  backend:
+    name: Backend (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # java = toolchain languageVersion of the project's build.gradle (Gateway: 26, everything else: 25)
+        include:
+          - { project: platform-commons, java: '25', artifact: jar }
+          - { project: Gateway,          java: '26', artifact: bootJar }
+          - { project: users,            java: '25', artifact: bootJar }
+          - { project: orders,           java: '25', artifact: bootJar }
+          - { project: inventory,        java: '25', artifact: bootJar }
+          - { project: logistic,         java: '25', artifact: bootJar }
+          - { project: billing,          java: '25', artifact: bootJar }
+          - { project: notification,     java: '25', artifact: bootJar }
+          - { project: analytics,        java: '25', artifact: bootJar }
+          - { project: rfq,              java: '25', artifact: bootJar }
+          - { project: integration,      java: '25', artifact: bootJar }
+    defaults:
+      run:
+        working-directory: backend/${{ matrix.project }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6  # v6.0.1
         with:
           distribution: temurin
-          java-version: '21'
-          cache: maven
+          java-version: ${{ matrix.java }}
 
-      - name: Test Gateway
-        working-directory: backend/Gateway
-        run: mvn -B test
+      - name: Set up Gradle (cache)
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6  # v6.4.0
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/dev' && github.ref != 'refs/heads/main' }}
+
+      - name: Unit tests, ArchUnit (T-ARCH-01), contracts
+        run: |
+          chmod +x ./gradlew
+          ./gradlew test --no-daemon
+
+      - name: Integration tests (Testcontainers)
+        run: ./gradlew integrationTest --no-daemon
+
+      - name: JaCoCo report + gate (ADR-020, ≥ 75 % line and branch)
+        run: ./gradlew jacocoTestReport jacocoTestCoverageVerification --no-daemon
+
+      - name: Package (${{ matrix.artifact }})
+        run: ./gradlew ${{ matrix.artifact }} --no-daemon
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reports-${{ matrix.project }}
+          path: |
+            backend/${{ matrix.project }}/build/reports/jacoco
+            backend/${{ matrix.project }}/build/reports/tests
+            backend/${{ matrix.project }}/build/test-results
+          if-no-files-found: warn
+          retention-days: 14
+
+  # ==================================================================================================================
+  # Kubernetes manifests: kustomize build of both overlays + schema validation (note 50 §2, note 19)
+  # ==================================================================================================================
+  k8s-validate:
+    name: Kubernetes manifests (kustomize + kubeconform)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        overlay: [ local, local-lite ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install kubeconform
+        run: |
+          curl -sSfL -o kubeconform.tar.gz \
+            "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo "${KUBECONFORM_SHA256}  kubeconform.tar.gz" | sha256sum -c -
+          tar -xzf kubeconform.tar.gz kubeconform
+          sudo install -m 0755 kubeconform /usr/local/bin/kubeconform
+
+      - name: Prepare overlay (random .env.secrets + realm template, both git-ignored)
+        run: bash k8s/scripts/prepare.sh "${{ matrix.overlay }}"
+
+      - name: kustomize build | kubeconform
+        run: |
+          kubectl version --client
+          kubectl kustomize "k8s/overlays/${{ matrix.overlay }}" > rendered.yaml
+          kubeconform -strict -summary -kubernetes-version 1.31.0 \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            rendered.yaml
+
+      - name: Alert rules (promtool check + unit tests of the six NFR-008 alerts)
+        if: matrix.overlay == 'local'
+        run: |
+          curl -sSfL -o prometheus.tar.gz \
+            "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz"
+          echo "${PROMETHEUS_SHA256}  prometheus.tar.gz" | sha256sum -c -
+          tar -xzf prometheus.tar.gz --strip-components=1 "prometheus-${PROMETHEUS_VERSION}.linux-amd64/promtool"
+          ./promtool check rules k8s/components/monitoring/files/alert-rules.yml
+          ./promtool test rules k8s/components/monitoring/files/alert-rules.test.yml
+
+  # ==================================================================================================================
+  # Docker images (context backend/ for services, frontend/ for the SPA) + Trivy image scan, CRITICAL → fail
+  # ==================================================================================================================
+  images:
+    name: Image (${{ matrix.image }})
+    needs: [ backend, frontend ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: gateway,      context: backend,  dockerfile: backend/Gateway/Dockerfile }
+          - { image: users,        context: backend,  dockerfile: backend/users/Dockerfile }
+          - { image: orders,       context: backend,  dockerfile: backend/orders/Dockerfile }
+          - { image: inventory,    context: backend,  dockerfile: backend/inventory/Dockerfile }
+          - { image: logistic,     context: backend,  dockerfile: backend/logistic/Dockerfile }
+          - { image: billing,      context: backend,  dockerfile: backend/billing/Dockerfile }
+          - { image: notification, context: backend,  dockerfile: backend/notification/Dockerfile }
+          - { image: analytics,    context: backend,  dockerfile: backend/analytics/Dockerfile }
+          - { image: rfq,          context: backend,  dockerfile: backend/rfq/Dockerfile }
+          - { image: integration,  context: backend,  dockerfile: backend/integration/Dockerfile }
+          - { image: frontend,     context: frontend, dockerfile: frontend/Dockerfile }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Build nexlify/${{ matrix.image }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          tags: nexlify/${{ matrix.image }}:ci-${{ github.sha }}
+          load: true
+          push: false
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - name: Install Trivy
+        run: |
+          curl -sSfL -o trivy.tar.gz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz trivy
+          sudo install -m 0755 trivy /usr/local/bin/trivy
+
+      - name: SBOM (CycloneDX, OS packages + application dependencies of the image)
+        run: |
+          trivy image --no-progress --format cyclonedx --output "sbom-${{ matrix.image }}.cdx.json" \
+            "nexlify/${{ matrix.image }}:ci-${{ github.sha }}"
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: sbom-${{ matrix.image }}
+          path: sbom-${{ matrix.image }}.cdx.json
+          if-no-files-found: error
+
+      - name: Trivy image scan (CRITICAL → fail)
+        run: |
+          trivy image --no-progress --scanners vuln \
+            --severity CRITICAL --ignore-unfixed --exit-code 1 \
+            "nexlify/${{ matrix.image }}:ci-${{ github.sha }}"
+
+  # ==================================================================================================================
+  # Push to GHCR (note 50 §2–§3, §6): only for main — a push to main or a manual run on main, never dev or pull
+  # requests. Runs after every gate is green; rebuilds from the GHA layer cache of `images`, attaches the BuildKit SBOM
+  # and provenance to the pushed image. Tags: sha-<short>, main and, when a tag v<X.Y.Z> points at the commit
+  # (tag main, then "Run workflow" on main), <X.Y.Z>. packages: write only here.
+  # ==================================================================================================================
+  publish:
+    name: Publish (${{ matrix.image }}) → GHCR
+    needs: [ gitleaks, trivy-fs, k8s-validate, images ]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: gateway,      context: backend,  dockerfile: backend/Gateway/Dockerfile }
+          - { image: users,        context: backend,  dockerfile: backend/users/Dockerfile }
+          - { image: orders,       context: backend,  dockerfile: backend/orders/Dockerfile }
+          - { image: inventory,    context: backend,  dockerfile: backend/inventory/Dockerfile }
+          - { image: logistic,     context: backend,  dockerfile: backend/logistic/Dockerfile }
+          - { image: billing,      context: backend,  dockerfile: backend/billing/Dockerfile }
+          - { image: notification, context: backend,  dockerfile: backend/notification/Dockerfile }
+          - { image: analytics,    context: backend,  dockerfile: backend/analytics/Dockerfile }
+          - { image: rfq,          context: backend,  dockerfile: backend/rfq/Dockerfile }
+          - { image: integration,  context: backend,  dockerfile: backend/integration/Dockerfile }
+          - { image: frontend,     context: frontend, dockerfile: frontend/Dockerfile }
+    steps:
+      - name: Checkout (with tags, for the version tag)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Image name and tags
+        id: meta
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nexlify-${IMAGE}"
+          tags="${repo}:sha-${GITHUB_SHA::7},${repo}:main"
+          version="$(git tag --points-at HEAD --list 'v[0-9]*' | sort -V | tail -n 1)"
+          if [[ -n "$version" ]]; then tags="${tags},${repo}:${version#v}"; fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+          echo "pushing: ${tags}"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.image }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          push: true
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=${{ matrix.image }}

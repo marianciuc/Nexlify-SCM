@@ -1,0 +1,65 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: analytics-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=analytics}
+    username: ${SPRING_DATASOURCE_USERNAME:svc_analytics}
+    password: ${SPRING_DATASOURCE_PASSWORD:svc_analytics}  # dev default (compose); real value from Secret
+  flyway:
+    enabled: true
+    schemas: analytics
+    locations: classpath:db/migration,classpath:db/commons
+    default-schema: analytics
+    create-schemas: true
+    baseline-on-migrate: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: analytics-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      missing-topics-fatal: false
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+nexlify:
+  analytics:
+    # Company of the platform carrier (same variable as billing): savings and logistics KPIs count its runs only (WS-6).
+    platform-company-id: ${PLATFORM_COMPANY_ID:00000000-0000-0000-0000-000000000001}
+    # Topics projected into the analytics read model (note 13 §2). user-events feeds the company dimension.
+    topics: order-events,billing-events,logistics-events,inventory-events,rfq-events,user-events
+    consumer-group: analytics-projections
+    logistics:
+      # ADR-013 / T-AN-02: savings KPIs count only GraphHopper runs unless this is true (local profile).
+      include-fallback-runs: false
+    risk-job-cron: "0 0 3 * * *"
+    # Unchanged buyer tiers are republished (CompanyRiskScored heartbeat, note 36 §6) once the last publication is
+    # this old; < 24 h so each nightly run is a heartbeat and orders' R8 (48 h) never fires for a quiet buyer.
+    risk-heartbeat: PT20H
+    profit:
+      # Profit marts (BL-52, note 35 §11): own group, so its first start replays the retained topics (backfill).
+      topics: order-events,billing-events,logistics-events,inventory-events
+      consumer-group: analytics-profit-marts
+    demand:
+      # WS-5 demand projection (spec 5.2): own group, so its first start replays the retained topics.
+      topics: inventory-events,user-events
+      consumer-group: analytics-demand
+    inventory:
+      # WS-5 replenishment snapshot of inventory (spec 5.10), read with the system identity.
+      base-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+      timeout: PT10S
+    forecast:
+      # WS-5 nightly recalculation (spec 5.11): companies with FORECAST and activity within 400 days, 03:30 Warsaw.
+      enabled: true
+      cron: "0 30 3 * * *"

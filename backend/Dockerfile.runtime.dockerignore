@@ -1,0 +1,3 @@
+*
+!*/build/libs/*-SNAPSHOT.jar
+*/build/libs/*-plain.jar

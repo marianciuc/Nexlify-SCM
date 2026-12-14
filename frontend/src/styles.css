@@ -1,0 +1,663 @@
+@import 'tailwindcss';
+@import 'leaflet/dist/leaflet.css';
+
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Nexlify design tokens — world "RAL fan deck" (DESIGN.md).
+ * Every colour is a named industrial enamel (RAL code in the comment) and never appears without a label or code.
+ * Flat enamel only: no gradients, no glass. Values: oklch (sRGB hex in comments).
+ * New tokens: add to :root AND .dark, then to @theme inline.
+ */
+
+:root {
+    /* Enamel primitives (theme-independent; prefer semantic tokens in components) */
+    --enamel-5010: oklch(0.372 0.097 259.2); /* #1e3f73 RAL 5010 Enzianblau — rail */
+    --enamel-5015: oklch(0.543 0.121 247.3); /* #2874b2 RAL 5015 Himmelblau */
+    --enamel-1003: oklch(0.813 0.167 82.0); /* #f7b500 RAL 1003 Signalgelb — action, selection */
+    --enamel-2009: oklch(0.635 0.185 42.2); /* #e2590f RAL 2009 Verkehrsorange */
+    --enamel-3020: oklch(0.536 0.202 27.9); /* #c8201e RAL 3020 Verkehrsrot */
+    --enamel-6024: oklch(0.542 0.118 162.3); /* #00845a RAL 6024 Verkehrsgrün */
+    --enamel-4005: oklch(0.575 0.087 292.3); /* #7a6fa8 RAL 4005 Blaulila */
+    --enamel-4006: oklch(0.476 0.146 342.0); /* #903373 RAL 4006 Verkehrspurpur */
+    --enamel-1005: oklch(0.629 0.127 87.8); /* #a98307 RAL 1005 Honiggelb */
+    --enamel-7016: oklch(0.360 0.011 236.9); /* #383e42 RAL 7016 Anthrazitgrau */
+    --enamel-9016: oklch(0.958 0.007 97.4); /* #f2f1ec RAL 9016 Verkehrsweiß */
+    --enamel-9005: oklch(0.205 0.006 271.1); /* #16171a RAL 9005 Tiefschwarz */
+
+    /* Neutral scale (basalt, cool-warm balanced). `steel-*` kept as alias for legacy classes. */
+    --basalt-50: oklch(0.973 0.005 95.1); /* #f7f6f2 */
+    --basalt-100: oklch(0.958 0.007 97.4); /* #f2f1ec */
+    --basalt-200: oklch(0.928 0.010 93.6); /* #e9e7e0 */
+    --basalt-300: oklch(0.869 0.011 95.2); /* #d6d4cc */
+    --basalt-400: oklch(0.757 0.014 93.0); /* #b3b0a6 */
+    --basalt-500: oklch(0.630 0.014 91.6); /* #8c8980 */
+    --basalt-600: oklch(0.480 0.011 258.4); /* #5a5e64 */
+    --basalt-700: oklch(0.375 0.011 264.4); /* #3e4147 */
+    --basalt-800: oklch(0.276 0.008 264.4); /* #26282c */
+    --basalt-900: oklch(0.230 0.007 258.4); /* #1b1d20 */
+    --basalt-950: oklch(0.187 0.006 271.1); /* #121316 */
+
+    --radius: 0.25rem; /* lg = 4px */
+
+    /* Surfaces & actions */
+    --background: oklch(0.958 0.007 97.4); /* #f2f1ec RAL 9016 */
+    --foreground: oklch(0.205 0.006 271.1); /* #16171a RAL 9005 */
+    --card: oklch(1.000 0.000 0); /* #ffffff */
+    --card-foreground: oklch(0.205 0.006 271.1); /* #16171a */
+    --popover: oklch(1.000 0.000 0); /* #ffffff */
+    --popover-foreground: oklch(0.205 0.006 271.1); /* #16171a */
+    --primary: oklch(0.439 0.133 259.3); /* #1f4f9a gentian, readable as text and fill */
+    --primary-foreground: oklch(1.000 0.000 0); /* #ffffff */
+    --signal: oklch(0.813 0.167 82.0); /* #f7b500 RAL 1003 — primary action fill, current selection */
+    --signal-hover: oklch(0.768 0.158 81.3); /* #e6a700 */
+    --signal-foreground: oklch(0.205 0.006 271.1); /* #16171a */
+    --secondary: oklch(0.928 0.010 93.6); /* #e9e7e0 */
+    --secondary-foreground: oklch(0.205 0.006 271.1); /* #16171a */
+    --muted: oklch(0.928 0.010 93.6); /* #e9e7e0 */
+    --muted-foreground: oklch(0.480 0.011 258.4); /* #5a5e64 */
+    --accent: oklch(0.941 0.014 258.3); /* #e6ecf5 */
+    --accent-foreground: oklch(0.321 0.085 259.2); /* #16325e */
+    --destructive: oklch(0.536 0.202 27.9); /* #c8201e RAL 3020 */
+    --destructive-foreground: oklch(1.000 0.000 0); /* #ffffff */
+    --border: oklch(0.869 0.011 95.2); /* #d6d4cc */
+    --input: oklch(0.630 0.014 91.6); /* #8c8980 */
+    --ring: oklch(0.439 0.133 259.3); /* #1f4f9a Feedback */
+    --success: oklch(0.542 0.118 162.3); /* #00845a RAL 6024 */
+    --success-foreground: oklch(1.000 0.000 0); /* #ffffff */
+    --warning: oklch(0.735 0.161 58.8); /* #f28c28 RAL 2003 */
+    --warning-foreground: oklch(0.205 0.006 271.1); /* #16171a */
+    --info: oklch(0.543 0.121 247.3); /* #2874b2 RAL 5015 */
+    --info-foreground: oklch(1.000 0.000 0); /* #ffffff Scrim under dialogs / sheets */
+    --overlay: rgb(18 19 22 / 0.52);
+
+    /* Rail (sidebar) — RAL 5010 */
+    --sidebar: oklch(0.372 0.097 259.2); /* #1e3f73 */
+    --sidebar-foreground: oklch(0.923 0.017 259.4); /* #dfe6f1 */
+    --sidebar-primary: oklch(0.813 0.167 82.0); /* #f7b500 */
+    --sidebar-primary-foreground: oklch(0.205 0.006 271.1); /* #16171a */
+    --sidebar-accent: oklch(0.423 0.104 258.8); /* #284d86 */
+    --sidebar-accent-foreground: oklch(1.000 0.000 0); /* #ffffff */
+    --sidebar-border: oklch(0.454 0.104 257.9); /* #2f568f */
+    --sidebar-ring: oklch(0.813 0.167 82.0); /* #f7b500 Charts — enamel series */
+    --chart-1: oklch(0.439 0.133 259.3); /* #1f4f9a */
+    --chart-2: oklch(0.635 0.185 42.2); /* #e2590f */
+    --chart-3: oklch(0.542 0.118 162.3); /* #00845a */
+    --chart-4: oklch(0.575 0.087 292.3); /* #7a6fa8 */
+    --chart-5: oklch(0.536 0.202 27.9); /* #c8201e Status tones — chip = tint bg + dark fg + enamel swatch (border); always icon/swatch + text */
+    --status-neutral-fg: oklch(0.375 0.011 264.4); /* #3e4147 */
+    --status-neutral-bg: oklch(0.939 0.008 98.9); /* #ecebe5 */
+    --status-neutral-border: oklch(0.630 0.014 91.6); /* #8c8980 */
+    --status-info-fg: oklch(0.455 0.106 247.7); /* #1a5a8e */
+    --status-info-bg: oklch(0.947 0.017 242.4); /* #e4eff8 */
+    --status-info-border: oklch(0.543 0.121 247.3); /* #2874b2 */
+    --status-progress-fg: oklch(0.450 0.099 290.0); /* #554a88 */
+    --status-progress-bg: oklch(0.946 0.015 298.6); /* #eeebf6 */
+    --status-progress-border: oklch(0.575 0.087 292.3); /* #7a6fa8 */
+    --status-warning-fg: oklch(0.462 0.099 72.2); /* #7a4e00 */
+    --status-warning-bg: oklch(0.964 0.039 91.2); /* #fdf3d6 */
+    --status-warning-border: oklch(0.813 0.167 82.0); /* #f7b500 */
+    --status-success-fg: oklch(0.451 0.099 161.9); /* #006644 */
+    --status-success-bg: oklch(0.946 0.022 167.5); /* #e0f2ea */
+    --status-success-border: oklch(0.542 0.118 162.3); /* #00845a */
+    --status-danger-fg: oklch(0.466 0.173 27.7); /* #a51b19 */
+    --status-danger-bg: oklch(0.944 0.022 21.0); /* #fbe7e6 */
+    --status-danger-border: oklch(0.536 0.202 27.9); /* #c8201e */
+    --status-muted-fg: oklch(0.480 0.011 258.4); /* #5a5e64 */
+    --status-muted-bg: oklch(0.958 0.007 97.4); /* #f2f1ec */
+    --status-muted-border: oklch(0.757 0.014 93.0); /* #b3b0a6 Map routes — colour + number, repeat after 8 */
+    --route-1: oklch(0.439 0.133 259.3); /* #1f4f9a */
+    --route-2: oklch(0.635 0.185 42.2); /* #e2590f */
+    --route-3: oklch(0.575 0.087 292.3); /* #7a6fa8 */
+    --route-4: oklch(0.542 0.118 162.3); /* #00845a */
+    --route-5: oklch(0.536 0.202 27.9); /* #c8201e */
+    --route-6: oklch(0.543 0.121 247.3); /* #2874b2 */
+    --route-7: oklch(0.629 0.127 87.8); /* #a98307 */
+    --route-8: oklch(0.476 0.146 342.0); /* #903373 Workspace enamels — swatch/marker, never a button fill */
+    --ws-buyer: oklch(0.543 0.121 247.3); /* #2874b2 RAL 5015 */
+    --ws-seller: oklch(0.575 0.087 292.3); /* #7a6fa8 RAL 4005 */
+    --ws-warehouse: oklch(0.813 0.167 82.0); /* #f7b500 RAL 1003 */
+    --ws-logistics: oklch(0.542 0.118 162.3); /* #00845a RAL 6024 */
+    --ws-driver: oklch(0.635 0.185 42.2); /* #e2590f RAL 2009 */
+    --ws-platform: oklch(0.536 0.202 27.9); /* #c8201e RAL 3020 */
+    --ws-company: oklch(0.360 0.011 236.9); /* #383e42 RAL 7016 */
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --dur-instant: 100ms;
+    --dur-fast: 140ms;
+    --dur-base: 200ms;
+    --dur-overlay: 260ms;
+}
+
+.dark {
+    /* Night shift: RAL 9005 ground, enamels lifted for contrast */
+    --background: oklch(0.187 0.006 271.1); /* #121316 */
+    --foreground: oklch(0.939 0.007 97.4); /* #ecebe6 */
+    --card: oklch(0.230 0.007 258.4); /* #1b1d20 */
+    --card-foreground: oklch(0.939 0.007 97.4); /* #ecebe6 */
+    --popover: oklch(0.247 0.008 264.4); /* #1f2125 */
+    --popover-foreground: oklch(0.939 0.007 97.4); /* #ecebe6 */
+    --primary: oklch(0.754 0.089 260.8); /* #8fb0e8 */
+    --primary-foreground: oklch(0.219 0.043 261.6); /* #0f1a2e */
+    --signal: oklch(0.813 0.167 82.0); /* #f7b500 */
+    --signal-hover: oklch(0.853 0.162 85.0); /* #ffc533 */
+    --signal-foreground: oklch(0.205 0.006 271.1); /* #16171a */
+    --secondary: oklch(0.276 0.008 264.4); /* #26282c */
+    --secondary-foreground: oklch(0.939 0.007 97.4); /* #ecebe6 */
+    --muted: oklch(0.276 0.008 264.4); /* #26282c */
+    --muted-foreground: oklch(0.713 0.010 106.6); /* #a3a39c */
+    --accent: oklch(0.288 0.042 261.2); /* #1f2b40 */
+    --accent-foreground: oklch(0.909 0.032 260.0); /* #d5e2f7 */
+    --destructive: oklch(0.673 0.179 24.3); /* #f0605d */
+    --destructive-foreground: oklch(0.158 0.037 26.2); /* #1a0605 */
+    --border: oklch(0.316 0.010 260.7); /* #2f3237 */
+    --input: oklch(0.529 0.006 118.0); /* #6b6c68 */
+    --ring: oklch(0.754 0.089 260.8); /* #8fb0e8 */
+
+    --success: oklch(0.732 0.139 163.1); /* #3cc38f */
+    --success-foreground: oklch(0.185 0.031 164.5); /* #04170f */
+    --warning: oklch(0.787 0.143 65.6); /* #f7a54a */
+    --warning-foreground: oklch(0.205 0.006 271.1); /* #16171a */
+    --info: oklch(0.714 0.104 246.2); /* #6aa9e0 */
+    --info-foreground: oklch(0.209 0.041 250.2); /* #08192a */
+
+    --overlay: rgb(0 0 0 / 0.66);
+
+    --sidebar: oklch(0.267 0.069 258.9); /* #0f2547 */
+    --sidebar-foreground: oklch(0.883 0.026 261.1); /* #cfd9ea */
+    --sidebar-primary: oklch(0.813 0.167 82.0); /* #f7b500 */
+    --sidebar-primary-foreground: oklch(0.205 0.006 271.1); /* #16171a */
+    --sidebar-accent: oklch(0.328 0.081 259.6); /* #1a345e */
+    --sidebar-accent-foreground: oklch(1.000 0.000 0); /* #ffffff */
+    --sidebar-border: oklch(0.360 0.089 259.6); /* #1f3c6b */
+    --sidebar-ring: oklch(0.813 0.167 82.0); /* #f7b500 */
+
+    --chart-1: oklch(0.754 0.089 260.8); /* #8fb0e8 */
+    --chart-2: oklch(0.732 0.146 50.4); /* #f08a4b */
+    --chart-3: oklch(0.732 0.139 163.1); /* #3cc38f */
+    --chart-4: oklch(0.735 0.076 292.2); /* #aaa1d6 */
+    --chart-5: oklch(0.673 0.179 24.3); /* #f0605d */
+
+    --status-neutral-fg: oklch(0.893 0.010 100.0); /* #dddcd5 */
+    --status-neutral-bg: oklch(0.276 0.008 264.4); /* #26282c */
+    --status-neutral-border: oklch(0.630 0.014 91.6); /* #8c8980 */
+    --status-info-fg: oklch(0.833 0.060 246.3); /* #a9cdee */
+    --status-info-bg: oklch(0.263 0.046 250.0); /* #12263a */
+    --status-info-border: oklch(0.644 0.118 246.9); /* #4b93d1 */
+    --status-progress-fg: oklch(0.833 0.059 292.7); /* #c9c2ec */
+    --status-progress-bg: oklch(0.257 0.046 290.1); /* #231f38 */
+    --status-progress-border: oklch(0.684 0.094 291.6); /* #9a8fcf */
+    --status-warning-fg: oklch(0.893 0.127 87.9); /* #ffd773 */
+    --status-warning-bg: oklch(0.262 0.046 87.8); /* #2e2306 */
+    --status-warning-border: oklch(0.813 0.167 82.0); /* #f7b500 */
+    --status-success-fg: oklch(0.852 0.097 165.2); /* #8fe3bf */
+    --status-success-bg: oklch(0.258 0.043 164.6); /* #0b2a1e */
+    --status-success-border: oklch(0.676 0.133 162.3); /* #2fb07e */
+    --status-danger-fg: oklch(0.834 0.092 21.7); /* #ffb1ae */
+    --status-danger-bg: oklch(0.247 0.064 22.9); /* #3a1212 */
+    --status-danger-border: oklch(0.623 0.203 26.2); /* #e8423f */
+    --status-muted-fg: oklch(0.713 0.010 106.6); /* #a3a39c */
+    --status-muted-bg: oklch(0.230 0.007 258.4); /* #1b1d20 */
+    --status-muted-border: oklch(0.416 0.007 264.5); /* #4a4c50 */
+
+    --route-1: oklch(0.754 0.089 260.8); /* #8fb0e8 */
+    --route-2: oklch(0.732 0.146 50.4); /* #f08a4b */
+    --route-3: oklch(0.735 0.076 292.2); /* #aaa1d6 */
+    --route-4: oklch(0.732 0.139 163.1); /* #3cc38f */
+    --route-5: oklch(0.673 0.179 24.3); /* #f0605d */
+    --route-6: oklch(0.714 0.104 246.2); /* #6aa9e0 */
+    --route-7: oklch(0.795 0.144 89.9); /* #e0b73a */
+    --route-8: oklch(0.701 0.135 342.1); /* #d77bb6 */
+
+    --ws-buyer: oklch(0.644 0.118 246.9); /* #4b93d1 */
+    --ws-seller: oklch(0.684 0.094 291.6); /* #9a8fcf */
+    --ws-warehouse: oklch(0.813 0.167 82.0); /* #f7b500 */
+    --ws-logistics: oklch(0.676 0.133 162.3); /* #2fb07e */
+    --ws-driver: oklch(0.732 0.146 50.4); /* #f08a4b */
+    --ws-platform: oklch(0.623 0.203 26.2); /* #e8423f */
+    --ws-company: oklch(0.668 0.012 234.9); /* #8e969b */
+}
+
+@theme inline {
+    --font-sans: 'Barlow', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-label: 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Radius: enamel plates are near-square — sm 2 · md 3 (fields, buttons) · lg 4 (cards, dialogs) · xl 6 */
+    --radius-sm: 0.125rem;
+    --radius-md: 0.1875rem;
+    --radius-lg: var(--radius);
+    --radius-xl: 0.375rem;
+
+    /* Elevation: only overlays lift; tight offset + soft blur, tinted RAL 9005 */
+    --shadow-xs: 0 1px 0 0 rgb(22 23 26 / 0.04);
+    --shadow-sm: 0 1px 2px 0 rgb(22 23 26 / 0.06);
+    --shadow-md: 0 4px 12px -2px rgb(22 23 26 / 0.14), 0 1px 2px 0 rgb(22 23 26 / 0.06);
+    --shadow-lg: 0 12px 28px -6px rgb(22 23 26 / 0.22), 0 2px 4px 0 rgb(22 23 26 / 0.06);
+    --shadow-xl: 0 20px 44px -10px rgb(22 23 26 / 0.3), 0 2px 6px 0 rgb(22 23 26 / 0.08);
+
+    --ease-out-expo: var(--ease-out);
+
+    --color-enamel-5010: var(--enamel-5010);
+    --color-enamel-5015: var(--enamel-5015);
+    --color-enamel-1003: var(--enamel-1003);
+    --color-enamel-2009: var(--enamel-2009);
+    --color-enamel-3020: var(--enamel-3020);
+    --color-enamel-6024: var(--enamel-6024);
+    --color-enamel-4005: var(--enamel-4005);
+    --color-enamel-4006: var(--enamel-4006);
+    --color-enamel-1005: var(--enamel-1005);
+    --color-enamel-7016: var(--enamel-7016);
+    --color-enamel-9016: var(--enamel-9016);
+    --color-enamel-9005: var(--enamel-9005);
+    --color-basalt-50: var(--basalt-50);
+    --color-basalt-100: var(--basalt-100);
+    --color-basalt-200: var(--basalt-200);
+    --color-basalt-300: var(--basalt-300);
+    --color-basalt-400: var(--basalt-400);
+    --color-basalt-500: var(--basalt-500);
+    --color-basalt-600: var(--basalt-600);
+    --color-basalt-700: var(--basalt-700);
+    --color-basalt-800: var(--basalt-800);
+    --color-basalt-900: var(--basalt-900);
+    --color-basalt-950: var(--basalt-950);
+    --color-steel-50: var(--basalt-50);
+    --color-steel-100: var(--basalt-100);
+    --color-steel-200: var(--basalt-200);
+    --color-steel-300: var(--basalt-300);
+    --color-steel-400: var(--basalt-400);
+    --color-steel-500: var(--basalt-500);
+    --color-steel-600: var(--basalt-600);
+    --color-steel-700: var(--basalt-700);
+    --color-steel-800: var(--basalt-800);
+    --color-steel-900: var(--basalt-900);
+    --color-steel-950: var(--basalt-950);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-signal: var(--signal);
+    --color-signal-hover: var(--signal-hover);
+    --color-signal-foreground: var(--signal-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-overlay: var(--overlay);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+    --color-status-neutral-fg: var(--status-neutral-fg);
+    --color-status-neutral-bg: var(--status-neutral-bg);
+    --color-status-neutral-border: var(--status-neutral-border);
+    --color-status-info-fg: var(--status-info-fg);
+    --color-status-info-bg: var(--status-info-bg);
+    --color-status-info-border: var(--status-info-border);
+    --color-status-progress-fg: var(--status-progress-fg);
+    --color-status-progress-bg: var(--status-progress-bg);
+    --color-status-progress-border: var(--status-progress-border);
+    --color-status-warning-fg: var(--status-warning-fg);
+    --color-status-warning-bg: var(--status-warning-bg);
+    --color-status-warning-border: var(--status-warning-border);
+    --color-status-success-fg: var(--status-success-fg);
+    --color-status-success-bg: var(--status-success-bg);
+    --color-status-success-border: var(--status-success-border);
+    --color-status-danger-fg: var(--status-danger-fg);
+    --color-status-danger-bg: var(--status-danger-bg);
+    --color-status-danger-border: var(--status-danger-border);
+    --color-status-muted-fg: var(--status-muted-fg);
+    --color-status-muted-bg: var(--status-muted-bg);
+    --color-status-muted-border: var(--status-muted-border);
+    --color-route-1: var(--route-1);
+    --color-route-2: var(--route-2);
+    --color-route-3: var(--route-3);
+    --color-route-4: var(--route-4);
+    --color-route-5: var(--route-5);
+    --color-route-6: var(--route-6);
+    --color-route-7: var(--route-7);
+    --color-route-8: var(--route-8);
+    --color-ws-buyer: var(--ws-buyer);
+    --color-ws-seller: var(--ws-seller);
+    --color-ws-warehouse: var(--ws-warehouse);
+    --color-ws-logistics: var(--ws-logistics);
+    --color-ws-driver: var(--ws-driver);
+    --color-ws-platform: var(--ws-platform);
+    --color-ws-company: var(--ws-company);
+}
+
+/*
+ * Typography — Barlow (UI), Barlow Semi Condensed (labels, codes), JetBrains Mono (identifiers, amounts).
+ * Tight 1.125–1.2 scale; rank by weight and case, working-screen headings never exceed 24px.
+ * display        28/34 700 −1.5%    type-display
+ * heading/1      24/30 600 −1%      type-heading-1
+ * heading/2      20/26 600 −0.5%    type-heading-2
+ * heading/3      16/22 600          type-heading-3
+ * body           14/20 400          type-body
+ * body/strong    14/20 500          type-body-strong
+ * body/lg        16/24 400          type-body-lg
+ * caption        12/16 400          type-caption
+ * caption/strong 12/16 500          type-caption-strong
+ * label          11/14 600 caps +6% type-label          (table heads, swatch codes, field groups)
+ * kpi            28/32 600 tnum     type-kpi
+ * mono           13/20 400          type-mono          (NIP, GTIN, HU, IBAN, document numbers)
+ * mono/strong    13/20 500          type-mono-strong
+ */
+@utility type-display {
+    font-family: var(--font-sans);
+    font-size: 1.75rem;
+    line-height: 2.125rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+@utility type-heading-1 {
+    font-family: var(--font-sans);
+    font-size: 1.5rem;
+    line-height: 1.875rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+@utility type-heading-2 {
+    font-family: var(--font-sans);
+    font-size: 1.25rem;
+    line-height: 1.625rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+}
+@utility type-heading-3 {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 600;
+}
+@utility type-body {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 400;
+}
+@utility type-body-strong {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+}
+@utility type-body-lg {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 400;
+}
+@utility type-body-lg-strong {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 500;
+}
+@utility type-caption {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 400;
+}
+@utility type-caption-strong {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+}
+@utility type-label {
+    font-family: var(--font-label);
+    font-size: 0.6875rem;
+    line-height: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+@utility type-kpi {
+    font-family: var(--font-sans);
+    font-size: 1.75rem;
+    line-height: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+@utility type-mono {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums slashed-zero;
+}
+@utility type-mono-strong {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/*
+ * Swatch form = state (never colour alone): solid — done/live, hatched — pending, outline — stale/idle,
+ * struck — cancelled. `--swatch` sets the enamel; defaults to currentColor.
+ */
+@utility swatch-solid {
+    background-color: var(--swatch, currentColor);
+    border: 1px solid var(--swatch, currentColor);
+}
+@utility swatch-hatched {
+    background-color: color-mix(in oklch, var(--swatch, currentColor) 14%, transparent);
+    background-image: repeating-linear-gradient(
+        -45deg,
+        var(--swatch, currentColor) 0 2px,
+        transparent 2px 5px
+    );
+    border: 1px solid var(--swatch, currentColor);
+}
+@utility swatch-outline {
+    background-color: transparent;
+    border: 1.5px solid var(--swatch, currentColor);
+}
+@utility swatch-struck {
+    background-color: transparent;
+    background-image: linear-gradient(
+        to top right,
+        transparent calc(50% - 0.75px),
+        var(--swatch, currentColor) calc(50% - 0.75px) calc(50% + 0.75px),
+        transparent calc(50% + 0.75px)
+    );
+    border: 1.5px solid var(--swatch, currentColor);
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
+body {
+    @apply m-0 bg-background text-foreground;
+    font-family: var(--font-sans);
+    font-feature-settings: 'tnum' 0, 'kern' 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+code, kbd, samp, pre {
+    font-family: var(--font-mono);
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    /* Focus: 2px ring with 2px offset; signal yellow on the rail */
+    :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+
+    [data-sidebar] :focus-visible,
+    [data-slot='rail'] :focus-visible {
+        outline-color: var(--sidebar-ring);
+    }
+
+    body {
+        @apply bg-background text-foreground;
+        caret-color: var(--primary);
+    }
+
+    ::selection {
+        background-color: color-mix(in oklch, var(--signal) 45%, transparent);
+        color: var(--foreground);
+    }
+
+    a {
+        text-underline-offset: 0.2em;
+        text-decoration-thickness: 1px;
+    }
+
+    input,
+    textarea,
+    select {
+        accent-color: var(--primary);
+    }
+
+    ::placeholder {
+        color: var(--muted-foreground);
+        opacity: 1;
+    }
+}
+
+/* Accessibility: Skip to Content link */
+.skip-to-content {
+    position: absolute;
+    top: -9999px;
+    left: 1rem;
+    z-index: 9999;
+    padding: 0.625rem 1.25rem;
+    background: var(--signal);
+    color: var(--signal-foreground);
+    font-weight: 600;
+    font-size: 0.875rem;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    transition: top var(--dur-fast) var(--ease-out);
+}
+
+.skip-to-content:focus {
+    top: 1rem;
+}
+
+/* Tabular numbers for currencies, quantities, coordinates and timestamps */
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbars — thin basalt rule */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 45%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--muted-foreground) 40%, transparent);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklch, var(--muted-foreground) 70%, transparent);
+}
+
+/* Motion: 140 ms feedback, 200 ms state, 260 ms overlay, expo ease-out; reduced motion = instant */
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Route content arrives without page-load choreography: a single 160 ms settle */
+@keyframes nx-settle {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.nx-settle {
+    animation: nx-settle 160ms var(--ease-out) both;
+}
+
+.interactive-card {
+    transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .interactive-card:hover {
+        border-color: color-mix(in oklch, var(--primary) 55%, var(--border));
+    }
+}
+
+.metric-number {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
+/* Leaflet controls in the enamel world */
+.leaflet-container {
+    font-family: var(--font-sans);
+    background: var(--muted);
+}
+
+.leaflet-bar a {
+    border-radius: 0 !important;
+    color: var(--foreground);
+}

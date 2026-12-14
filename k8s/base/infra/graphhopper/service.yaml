@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: graphhopper
+  labels:
+    app.kubernetes.io/name: graphhopper
+    app.kubernetes.io/component: routing
+spec:
+  selector:
+    app.kubernetes.io/name: graphhopper
+  ports:
+    - { name: http, port: 8989, targetPort: http, protocol: TCP }

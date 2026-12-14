@@ -1,0 +1,48 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Demo data for the stand (BL-40): adds the services' dev seed migrations (classpath:db/seed, the same data as the
+# `local` profile: shared demo tenants, catalog, orders, tenders; the users ids match the realm's seeded Keycloak
+# users, e.g. purchaser@baltyk.pl) without activating `local` (which would enable password login, ADR-022).
+# Stand-in for the API seed Job of note 19 §11 (not implemented yet). Seeds are idempotent Flyway migrations, so a
+# restart re-applies nothing. Billing: offline FAKE payment gateway (no Stripe key on the stand).
+configMapGenerator:
+  - name: users-config
+    behavior: merge
+    literals:
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/commons,classpath:db/seed
+  - name: orders-config
+    behavior: merge
+    literals:
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/commons,classpath:db/seed
+  - name: inventory-config
+    behavior: merge
+    literals:
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/commons,classpath:db/seed
+      - SPRING_FLYWAY_OUTOFORDER=true
+  - name: logistic-config
+    behavior: merge
+    literals:
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/commons,classpath:db/seed
+  - name: billing-config
+    behavior: merge
+    literals:
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/commons,classpath:db/seed
+      - BILLING_PAYMENTS_ALLOWFAKE=true
+      - BILLING_PAYMENTS_FAKECHECKOUTURL=http://app.nexlify.localhost/buyer/payments/stripe
+  - name: notification-config
+    behavior: merge
+    literals:
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/commons,classpath:db/seed
+  - name: analytics-config
+    behavior: merge
+    literals:
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/commons,classpath:db/seed
+  - name: rfq-config
+    behavior: merge
+    literals:
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/commons,classpath:db/seed
+  - name: integration-config
+    behavior: merge
+    literals:
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/commons,classpath:db/seed
+      - SPRING_FLYWAY_OUTOFORDER=true

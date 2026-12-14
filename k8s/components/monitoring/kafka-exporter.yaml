@@ -1,0 +1,69 @@
+# Broker-side consumer lag for alert A4 (note 20 §2/§5): kafka-exporter asks the broker for every consumer group's
+# committed offsets and the partitions' end offsets (kafka_consumergroup_lag{consumergroup,topic,partition},
+# kafka_consumergroup_lag_sum{consumergroup,topic}). Unlike the consumer's own
+# kafka_consumer_fetch_manager_records_lag_max, the lag of a stopped consumer (all members gone, group Empty) keeps
+# being reported, so A4 also fires for a dead consumer. Scraped by job nexlify-pods through the pod annotations;
+# NetworkPolicies: allow-kafka-exporter / allow-kafka-from-exporter (networkpolicies.yaml).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-exporter
+  labels: { app.kubernetes.io/name: kafka-exporter, app.kubernetes.io/component: monitoring }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app.kubernetes.io/name: kafka-exporter }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: kafka-exporter, app.kubernetes.io/component: monitoring }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9308"
+        prometheus.io/path: /metrics
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: { type: RuntimeDefault }
+      # kafka_exporter exits when the broker is unreachable at start; wait for it instead of crash-looping
+      # (the stand's smoke check counts restarts). Same image: busybox nc.
+      initContainers:
+        - name: wait-kafka
+          image: danielqsj/kafka-exporter:v1.9.0
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "until nc -w 2 kafka 9092 < /dev/null; do echo waiting for kafka:9092; sleep 3; done"]
+          resources:
+            requests: { cpu: 5m, memory: 8Mi }
+            limits: { memory: 32Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      containers:
+        - name: kafka-exporter
+          image: danielqsj/kafka-exporter:v1.9.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - --kafka.server=kafka:9092
+            - --kafka.version=3.7.0
+            - --web.listen-address=:9308
+            # offset.show-all (default true): lag of Empty groups too — that is the point of A4 on a dead consumer
+          ports:
+            - { name: metrics, containerPort: 9308, protocol: TCP }
+          readinessProbe:
+            httpGet: { path: /healthz, port: metrics }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: metrics }
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 10m, memory: 24Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }

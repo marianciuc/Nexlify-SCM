@@ -1,0 +1,4 @@
+# Dev profile: adds the demo seed (companies, catalog projection, tenders, bids, counter-offer, award).
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/commons,classpath:db/seed

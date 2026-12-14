@@ -1,0 +1,121 @@
+server:
+  port: 0
+
+spring:
+  application:
+    name: users
+  servlet:
+    multipart:
+      # vault 37 §3.1: KYB documents ≤ 10 MB (413 DOCUMENT_TOO_LARGE above), one file per request
+      max-file-size: 10MB
+      max-request-size: 11MB
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=users}
+    username: ${SPRING_DATASOURCE_USERNAME:svc_users}
+    # No default: the dev value lives in application-local.yaml, real values come from the Secret.
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    locations: classpath:db/migration,classpath:db/commons
+    baseline-on-migrate: true
+    schemas: users
+    default-schema: users
+    create-schemas: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: users
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+nexlify:
+  users:
+    # note 31 §2: opaque access ≤ Keycloak access JWT (5 min, capped by its exp), refresh = Keycloak SSO idle (30 min)
+    access-ttl: 5m
+    refresh-ttl: 30m
+    invite-ttl: 72h
+    kyb-sla: 24h
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
+    keycloak:
+      url: ${KEYCLOAK_URL:http://localhost:9090}
+      realm: ${KEYCLOAK_REALM:nexlify}
+      client-id: ${KEYCLOAK_CLIENT_ID:application-client}
+      # Secret only from the environment (blank → login / code exchange answer 503 SSO_NOT_CONFIGURED).
+      client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+  # WS-0 plan catalogue (zł/month; an absent limit = unlimited) and modules (pricing: COMMISSION | PER_VEHICLE |
+  # PER_LABEL | PARTNER_FEE; only available modules can be switched on).
+  plans:
+    publisher-enabled: false  # tests call EntitlementsPublisher.publishPending() directly
+    plans:
+      START:
+        price-pln: 0
+        max-warehouses: 1
+        max-users: 1
+        max-documents-per-month: 50
+      MAGAZYN:
+        price-pln: 49
+        max-warehouses: 3
+        max-users: 3
+      "[MAGAZYN_PRO]":
+        price-pln: 129
+        max-users: 10
+        features: FORECAST, BIN_LOCATIONS, API
+    modules:
+      MARKET:
+        available: true
+        pricing: COMMISSION
+      TRANSPORT:
+        available: true
+        pricing: PER_VEHICLE
+        price-pln-per-vehicle: ${TRANSPORT_PRICE_PLN_PER_VEHICLE:39}
+      COURIERS:
+        available: false
+        pricing: PER_LABEL
+      "[DEFERRED_PAYMENT]":
+        available: false
+        pricing: PARTNER_FEE
+  # ADR-022: password login (Keycloak direct grant) only in the `local` and `test` profiles; elsewhere 404.
+  auth:
+    password-login:
+      enabled: false
+  # Resource server (platform-commons): JWKS + issuer come from NEXLIFY_SECURITY_JWT_JWK_SET_URI /
+  # NEXLIFY_SECURITY_JWT_ISSUER (defaults: dev Keycloak on localhost:9090); system token secret from
+  # NEXLIFY_INTERNAL_CLIENT_SECRET.
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+# ---- test overrides (Testcontainers provide datasource + redis via @ServiceConnection) -------------------------------
+---
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/commons,classpath:db/seed
+nexlify:
+  outbox:
+    relay:
+      enabled: false
+  auth:
+    password-login:
+      enabled: true
+  users:
+    keycloak:
+      # Keycloak is replaced by fakes in tests (TestKeycloak): no user-events consumer.
+      sync-listener-enabled: false
+      orphan-cleanup:
+        enabled: false
+    kyb:
+      # integration is replaced by TestRegistry; never reach a real one from tests
+      integration-url: http://localhost:1
+      dispatch-async: false
+      registry-listener-enabled: false

@@ -1,0 +1,63 @@
+
+--uuid:a646e6bd-753b-411b-9494-304dbc9ff03e+id=565678
+Content-ID: <http://tempuri.org/0>
+Content-Transfer-Encoding: 8bit
+Content-Type: application/xop+xml;charset=utf-8;type="application/soap+xml"
+
+<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:a="http://www.w3.org/2005/08/addressing"><s:Header><a:Action s:mustUnderstand="1">http://CIS/BIR/PUBL/2014/07/IUslugaBIRzewnPubl/DanePobierzPelnyRaportResponse</a:Action></s:Header><s:Body><DanePobierzPelnyRaportResponse xmlns="http://CIS/BIR/PUBL/2014/07"><DanePobierzPelnyRaportResult>&lt;root&gt;&#xD;
+  &lt;dane&gt;&#xD;
+    &lt;praw_regon9&gt;610188201&lt;/praw_regon9&gt;&#xD;
+    &lt;praw_nip&gt;7740001454&lt;/praw_nip&gt;&#xD;
+    &lt;praw_statusNip /&gt;&#xD;
+    &lt;praw_nazwa&gt;POLSKI KONCERN NAFTOWY ORLEN SPÓŁKA AKCYJNA&lt;/praw_nazwa&gt;&#xD;
+    &lt;praw_nazwaSkrocona&gt;PKN ORLEN S.A.&lt;/praw_nazwaSkrocona&gt;&#xD;
+    &lt;praw_numerWRejestrzeEwidencji&gt;0000028860&lt;/praw_numerWRejestrzeEwidencji&gt;&#xD;
+    &lt;praw_dataWpisuDoRejestruEwidencji&gt;2008-07-25&lt;/praw_dataWpisuDoRejestruEwidencji&gt;&#xD;
+    &lt;praw_dataPowstania&gt;1993-07-01&lt;/praw_dataPowstania&gt;&#xD;
+    &lt;praw_dataRozpoczeciaDzialalnosci&gt;1993-07-01&lt;/praw_dataRozpoczeciaDzialalnosci&gt;&#xD;
+    &lt;praw_dataWpisuDoRegon /&gt;&#xD;
+    &lt;praw_dataZawieszeniaDzialalnosci /&gt;&#xD;
+    &lt;praw_dataWznowieniaDzialalnosci /&gt;&#xD;
+    &lt;praw_dataZaistnieniaZmiany&gt;2013-08-28&lt;/praw_dataZaistnieniaZmiany&gt;&#xD;
+    &lt;praw_dataZakonczeniaDzialalnosci /&gt;&#xD;
+    &lt;praw_dataSkresleniaZRegon /&gt;&#xD;
+    &lt;praw_dataOrzeczeniaOUpadlosci /&gt;&#xD;
+    &lt;praw_dataZakonczeniaPostepowaniaUpadlosciowego /&gt;&#xD;
+    &lt;praw_adSiedzKraj_Symbol&gt;PL&lt;/praw_adSiedzKraj_Symbol&gt;&#xD;
+    &lt;praw_adSiedzWojewodztwo_Symbol&gt;14&lt;/praw_adSiedzWojewodztwo_Symbol&gt;&#xD;
+    &lt;praw_adSiedzPowiat_Symbol&gt;62&lt;/praw_adSiedzPowiat_Symbol&gt;&#xD;
+    &lt;praw_adSiedzGmina_Symbol&gt;011&lt;/praw_adSiedzGmina_Symbol&gt;&#xD;
+    &lt;praw_adSiedzKodPocztowy&gt;09411&lt;/praw_adSiedzKodPocztowy&gt;&#xD;
+    &lt;praw_adSiedzMiejscowoscPoczty_Symbol&gt;0968687&lt;/praw_adSiedzMiejscowoscPoczty_Symbol&gt;&#xD;
+    &lt;praw_adSiedzMiejscowosc_Symbol&gt;0968687&lt;/praw_adSiedzMiejscowosc_Symbol&gt;&#xD;
+    &lt;praw_adSiedzUlica_Symbol&gt;24261&lt;/praw_adSiedzUlica_Symbol&gt;&#xD;
+    &lt;praw_adSiedzNumerNieruchomosci&gt;7&lt;/praw_adSiedzNumerNieruchomosci&gt;&#xD;
+    &lt;praw_adSiedzNumerLokalu /&gt;&#xD;
+    &lt;praw_adSiedzNietypoweMiejsceLokalizacji /&gt;&#xD;
+    &lt;praw_adresEmail /&gt;&#xD;
+    &lt;praw_adresStronyinternetowej /&gt;&#xD;
+    &lt;praw_adSiedzKraj_Nazwa&gt;POLSKA&lt;/praw_adSiedzKraj_Nazwa&gt;&#xD;
+    &lt;praw_adSiedzWojewodztwo_Nazwa&gt;MAZOWIECKIE&lt;/praw_adSiedzWojewodztwo_Nazwa&gt;&#xD;
+    &lt;praw_adSiedzPowiat_Nazwa&gt;m. Płock&lt;/praw_adSiedzPowiat_Nazwa&gt;&#xD;
+    &lt;praw_adSiedzGmina_Nazwa&gt;M. Płock&lt;/praw_adSiedzGmina_Nazwa&gt;&#xD;
+    &lt;praw_adSiedzMiejscowosc_Nazwa&gt;Płock&lt;/praw_adSiedzMiejscowosc_Nazwa&gt;&#xD;
+    &lt;praw_adSiedzMiejscowoscPoczty_Nazwa&gt;Płock&lt;/praw_adSiedzMiejscowoscPoczty_Nazwa&gt;&#xD;
+    &lt;praw_adSiedzUlica_Nazwa&gt;ul. Test-Wilcza&lt;/praw_adSiedzUlica_Nazwa&gt;&#xD;
+    &lt;praw_podstawowaFormaPrawna_Symbol&gt;1&lt;/praw_podstawowaFormaPrawna_Symbol&gt;&#xD;
+    &lt;praw_szczegolnaFormaPrawna_Symbol&gt;116&lt;/praw_szczegolnaFormaPrawna_Symbol&gt;&#xD;
+    &lt;praw_formaFinansowania_Symbol&gt;1&lt;/praw_formaFinansowania_Symbol&gt;&#xD;
+    &lt;praw_formaWlasnosci_Symbol&gt;234&lt;/praw_formaWlasnosci_Symbol&gt;&#xD;
+    &lt;praw_organZalozycielski_Symbol&gt;017000000&lt;/praw_organZalozycielski_Symbol&gt;&#xD;
+    &lt;praw_organRejestrowy_Symbol&gt;071010060&lt;/praw_organRejestrowy_Symbol&gt;&#xD;
+    &lt;praw_rodzajRejestruEwidencji_Symbol&gt;138&lt;/praw_rodzajRejestruEwidencji_Symbol&gt;&#xD;
+    &lt;praw_podstawowaFormaPrawna_Nazwa&gt;OSOBA PRAWNA&lt;/praw_podstawowaFormaPrawna_Nazwa&gt;&#xD;
+    &lt;praw_szczegolnaFormaPrawna_Nazwa&gt;SPÓŁKI AKCYJNE&lt;/praw_szczegolnaFormaPrawna_Nazwa&gt;&#xD;
+    &lt;praw_formaFinansowania_Nazwa&gt;JEDNOSTKA SAMOFINANSUJĄCA NIE BĘDĄCA JEDNOSTKĄ BUDŻETOWĄ LUB SAMORZĄDOWYM ZAKŁADEM BUDŻETOWYM&lt;/praw_formaFinansowania_Nazwa&gt;&#xD;
+    &lt;praw_formaWlasnosci_Nazwa&gt;WŁASNOŚĆ MIESZANA MIĘDZY SEKTORAMI Z PRZEWAGĄ WŁASNOŚCI SEKTORA PRYWATNEGO, W TYM Z PRZEWAGĄ WŁASNOŚCI KRAJOWYCH OSÓB FIZYCZNYCH&lt;/praw_formaWlasnosci_Nazwa&gt;&#xD;
+    &lt;praw_organZalozycielski_Nazwa&gt;MINISTER SKARBU PAŃSTWA&lt;/praw_organZalozycielski_Nazwa&gt;&#xD;
+    &lt;praw_organRejestrowy_Nazwa&gt;SĄD REJONOWY DLA M.ST.WARSZAWY W WARSZAWIE,XIV WYDZIAŁ GOSPODARCZY KRAJOWEGO REJESTRU SĄDOWEGO&lt;/praw_organRejestrowy_Nazwa&gt;&#xD;
+    &lt;praw_rodzajRejestruEwidencji_Nazwa&gt;REJESTR PRZEDSIĘBIORCÓW&lt;/praw_rodzajRejestruEwidencji_Nazwa&gt;&#xD;
+    &lt;praw_liczbaJednLokalnych&gt;0&lt;/praw_liczbaJednLokalnych&gt;&#xD;
+  &lt;/dane&gt;&#xD;
+&lt;/root&gt;</DanePobierzPelnyRaportResult></DanePobierzPelnyRaportResponse></s:Body></s:Envelope>
+--uuid:a646e6bd-753b-411b-9494-304dbc9ff03e+id=565678--

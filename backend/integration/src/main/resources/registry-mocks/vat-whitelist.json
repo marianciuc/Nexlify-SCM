@@ -1,0 +1,299 @@
+{
+  "comment": "WireMock-style stubs (mappings format) for the demo NIPs = backend/README.md canonical identity. Dates use WireMock response templating ({{now offset=...}}). Unknown NIPs are synthesized by MockRegistryTransport (note 24 §5.5 suffix rules).",
+  "mappings": [
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/search/nip/5252812355"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "result": {
+            "subject": {
+              "name": "NEXLIFY PLATFORM SP. Z O.O.",
+              "nip": "5252812355",
+              "statusVat": "Czynny",
+              "regon": "325252812",
+              "pesel": null,
+              "krs": "0000812345",
+              "residenceAddress": null,
+              "workingAddress": "UL. WAŁY CHROBREGO 1, 70-500 SZCZECIN",
+              "representatives": [],
+              "authorizedClerks": [],
+              "partners": [],
+              "registrationLegalDate": "{{now offset='-4 years' format='yyyy-MM-dd'}}",
+              "registrationDenialBasis": null,
+              "registrationDenialDate": null,
+              "restorationBasis": null,
+              "restorationDate": null,
+              "removalBasis": null,
+              "removalDate": null,
+              "accountNumbers": [
+                "61109010140000071219812874"
+              ],
+              "hasVirtualAccounts": false
+            },
+            "requestId": "mock-5252812355",
+            "requestDateTime": "{{now format='dd-MM-yyyy HH:mm:ss'}}"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/search/nip/5833012343"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "result": {
+            "subject": {
+              "name": "HURTOWNIA BAŁTYK SP. Z O.O.",
+              "nip": "5833012343",
+              "statusVat": "Czynny",
+              "regon": "325833012",
+              "pesel": null,
+              "krs": "0000234567",
+              "residenceAddress": null,
+              "workingAddress": "UL. DŁUGIE POBRZEŻE 12, 80-888 GDAŃSK",
+              "representatives": [],
+              "authorizedClerks": [],
+              "partners": [],
+              "registrationLegalDate": "{{now offset='-9 years' format='yyyy-MM-dd'}}",
+              "registrationDenialBasis": null,
+              "registrationDenialDate": null,
+              "restorationBasis": null,
+              "restorationDate": null,
+              "removalBasis": null,
+              "removalDate": null,
+              "accountNumbers": [
+                "27114020040000300201355387"
+              ],
+              "hasVirtualAccounts": false
+            },
+            "requestId": "mock-5833012343",
+            "requestDateTime": "{{now format='dd-MM-yyyy HH:mm:ss'}}"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/search/nip/7122903451"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "result": {
+            "subject": {
+              "name": "AGRO-POL S.A.",
+              "nip": "7122903451",
+              "statusVat": "Czynny",
+              "regon": "327122903",
+              "pesel": null,
+              "krs": "0000345678",
+              "residenceAddress": null,
+              "workingAddress": "UL. ROLNICZA 7, 70-001 SZCZECIN",
+              "representatives": [],
+              "authorizedClerks": [],
+              "partners": [],
+              "registrationLegalDate": "{{now offset='-12 years' format='yyyy-MM-dd'}}",
+              "registrationDenialBasis": null,
+              "registrationDenialDate": null,
+              "restorationBasis": null,
+              "restorationDate": null,
+              "removalBasis": null,
+              "removalDate": null,
+              "accountNumbers": [
+                "84101010230000261395123456"
+              ],
+              "hasVirtualAccounts": false
+            },
+            "requestId": "mock-7122903451",
+            "requestDateTime": "{{now format='dd-MM-yyyy HH:mm:ss'}}"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/search/nip/7781405674"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "result": {
+            "subject": {
+              "name": "MEGA-TRADE SP. Z O.O.",
+              "nip": "7781405674",
+              "statusVat": "Czynny",
+              "regon": "327781405",
+              "pesel": null,
+              "krs": "0000456789",
+              "residenceAddress": null,
+              "workingAddress": "UL. GŁOGOWSKA 210, 60-104 POZNAŃ",
+              "representatives": [],
+              "authorizedClerks": [],
+              "partners": [],
+              "registrationLegalDate": "{{now offset='-6 years' format='yyyy-MM-dd'}}",
+              "registrationDenialBasis": null,
+              "registrationDenialDate": null,
+              "restorationBasis": null,
+              "restorationDate": null,
+              "removalBasis": null,
+              "removalDate": null,
+              "accountNumbers": [
+                "10105000997603123456789123"
+              ],
+              "hasVirtualAccounts": false
+            },
+            "requestId": "mock-7781405674",
+            "requestDateTime": "{{now format='dd-MM-yyyy HH:mm:ss'}}"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/search/nip/9591183208"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "result": {
+            "subject": {
+              "name": "HURTOWNIA BRACIA NOWAK SP. J.",
+              "nip": "9591183208",
+              "statusVat": "Czynny",
+              "regon": "329591183",
+              "pesel": null,
+              "krs": "0000567890",
+              "residenceAddress": null,
+              "workingAddress": "UL. PRZEMYSŁOWA 14, 26-600 RADOM",
+              "representatives": [],
+              "authorizedClerks": [],
+              "partners": [],
+              "registrationLegalDate": "{{now offset='-7 years' format='yyyy-MM-dd'}}",
+              "registrationDenialBasis": null,
+              "registrationDenialDate": null,
+              "restorationBasis": null,
+              "restorationDate": null,
+              "removalBasis": null,
+              "removalDate": null,
+              "accountNumbers": [
+                "34109010140000071219812875"
+              ],
+              "hasVirtualAccounts": false
+            },
+            "requestId": "mock-9591183208",
+            "requestDateTime": "{{now format='dd-MM-yyyy HH:mm:ss'}}"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/search/nip/5830000026"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "result": {
+            "subject": {
+              "name": "POMORZE BUD SP. Z O.O.",
+              "nip": "5830000026",
+              "statusVat": "Czynny",
+              "regon": "325830000",
+              "pesel": null,
+              "krs": "0000678901",
+              "residenceAddress": null,
+              "workingAddress": "UL. PORTOWA 3, 81-350 GDYNIA",
+              "representatives": [],
+              "authorizedClerks": [],
+              "partners": [],
+              "registrationLegalDate": "{{now offset='-8 months' format='yyyy-MM-dd'}}",
+              "registrationDenialBasis": null,
+              "registrationDenialDate": null,
+              "restorationBasis": null,
+              "restorationDate": null,
+              "removalBasis": null,
+              "removalDate": null,
+              "accountNumbers": [
+                "20102055581111123456789012"
+              ],
+              "hasVirtualAccounts": false
+            },
+            "requestId": "mock-5830000026",
+            "requestDateTime": "{{now format='dd-MM-yyyy HH:mm:ss'}}"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/search/nip/2040000036"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "result": {
+            "subject": {
+              "name": "LIKWIDATOR TRADE SP. Z O.O.",
+              "nip": "2040000036",
+              "statusVat": "Czynny",
+              "regon": "146000000",
+              "pesel": null,
+              "krs": "0000789012",
+              "residenceAddress": null,
+              "workingAddress": "UL. SMUTNA 1, 00-001 WARSZAWA",
+              "representatives": [],
+              "authorizedClerks": [],
+              "partners": [],
+              "registrationLegalDate": "{{now offset='-3 years' format='yyyy-MM-dd'}}",
+              "registrationDenialBasis": null,
+              "registrationDenialDate": null,
+              "restorationBasis": null,
+              "restorationDate": null,
+              "removalBasis": null,
+              "removalDate": null,
+              "accountNumbers": [
+                "48105000997603123456780000"
+              ],
+              "hasVirtualAccounts": false
+            },
+            "requestId": "mock-2040000036",
+            "requestDateTime": "{{now format='dd-MM-yyyy HH:mm:ss'}}"
+          }
+        }
+      }
+    }
+  ]
+}

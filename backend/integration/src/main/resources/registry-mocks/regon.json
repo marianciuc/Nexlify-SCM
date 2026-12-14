@@ -1,0 +1,187 @@
+{
+  "comment": "WireMock-style stubs (mappings format) for the demo NIPs = backend/README.md canonical identity. Dates use WireMock response templating ({{now offset=...}}). Unknown NIPs are synthesized by MockRegistryTransport (note 24 §5.5 suffix rules).",
+  "mappings": [
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/bir/regon/5252812355"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "regon": "325252812",
+          "nip": "5252812355",
+          "nazwa": "Nexlify Platform sp. z o.o.",
+          "ulica": "ul. Wały Chrobrego 1",
+          "kodPocztowy": "70-500",
+          "miejscowosc": "Szczecin",
+          "pkdPrzewazajace": "46.90.Z",
+          "dataRozpoczeciaDzialalnosci": "{{now offset='-4 years' format='yyyy-MM-dd'}}",
+          "dataZakonczeniaDzialalnosci": null,
+          "formaPrawna": "sp. z o.o.",
+          "typ": "P",
+          "krs": "0000812345"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/bir/regon/5833012343"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "regon": "325833012",
+          "nip": "5833012343",
+          "nazwa": "Hurtownia Bałtyk sp. z o.o.",
+          "ulica": "ul. Długie Pobrzeże 12",
+          "kodPocztowy": "80-888",
+          "miejscowosc": "Gdańsk",
+          "pkdPrzewazajace": "46.90.Z",
+          "dataRozpoczeciaDzialalnosci": "{{now offset='-9 years' format='yyyy-MM-dd'}}",
+          "dataZakonczeniaDzialalnosci": null,
+          "formaPrawna": "sp. z o.o.",
+          "typ": "P",
+          "krs": "0000234567"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/bir/regon/7122903451"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "regon": "327122903",
+          "nip": "7122903451",
+          "nazwa": "Agro-Pol S.A.",
+          "ulica": "ul. Rolnicza 7",
+          "kodPocztowy": "70-001",
+          "miejscowosc": "Szczecin",
+          "pkdPrzewazajace": "46.90.Z",
+          "dataRozpoczeciaDzialalnosci": "{{now offset='-12 years' format='yyyy-MM-dd'}}",
+          "dataZakonczeniaDzialalnosci": null,
+          "formaPrawna": "S.A.",
+          "typ": "P",
+          "krs": "0000345678"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/bir/regon/7781405674"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "regon": "327781405",
+          "nip": "7781405674",
+          "nazwa": "Mega-Trade sp. z o.o.",
+          "ulica": "ul. Głogowska 210",
+          "kodPocztowy": "60-104",
+          "miejscowosc": "Poznań",
+          "pkdPrzewazajace": "46.90.Z",
+          "dataRozpoczeciaDzialalnosci": "{{now offset='-6 years' format='yyyy-MM-dd'}}",
+          "dataZakonczeniaDzialalnosci": null,
+          "formaPrawna": "sp. z o.o.",
+          "typ": "P",
+          "krs": "0000456789"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/bir/regon/9591183208"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "regon": "329591183",
+          "nip": "9591183208",
+          "nazwa": "Hurtownia Bracia Nowak sp. j.",
+          "ulica": "ul. Przemysłowa 14",
+          "kodPocztowy": "26-600",
+          "miejscowosc": "Radom",
+          "pkdPrzewazajace": "46.90.Z",
+          "dataRozpoczeciaDzialalnosci": "{{now offset='-7 years' format='yyyy-MM-dd'}}",
+          "dataZakonczeniaDzialalnosci": null,
+          "formaPrawna": "sp. j.",
+          "typ": "P",
+          "krs": "0000567890"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/bir/regon/5830000026"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "regon": "325830000",
+          "nip": "5830000026",
+          "nazwa": "Pomorze Bud sp. z o.o.",
+          "ulica": "ul. Portowa 3",
+          "kodPocztowy": "81-350",
+          "miejscowosc": "Gdynia",
+          "pkdPrzewazajace": "46.90.Z",
+          "dataRozpoczeciaDzialalnosci": "{{now offset='-8 months' format='yyyy-MM-dd'}}",
+          "dataZakonczeniaDzialalnosci": null,
+          "formaPrawna": "sp. z o.o.",
+          "typ": "P",
+          "krs": "0000678901"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/bir/regon/2040000036"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "regon": "146000000",
+          "nip": "2040000036",
+          "nazwa": "Likwidator Trade sp. z o.o.",
+          "ulica": "ul. Smutna 1",
+          "kodPocztowy": "00-001",
+          "miejscowosc": "Warszawa",
+          "pkdPrzewazajace": "46.90.Z",
+          "dataRozpoczeciaDzialalnosci": "{{now offset='-3 years' format='yyyy-MM-dd'}}",
+          "dataZakonczeniaDzialalnosci": null,
+          "formaPrawna": "sp. z o.o.",
+          "typ": "P",
+          "krs": "0000789012"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Local development against Configuration/compose.yml only.
+spring:
+  flyway:
+    # dev only: demo notifications for the seeded users (db/seed/R__notification_demo_seed.sql)
+    locations: classpath:db/migration,classpath:db/commons,classpath:db/seed

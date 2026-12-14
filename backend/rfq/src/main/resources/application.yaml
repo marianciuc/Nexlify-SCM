@@ -1,0 +1,46 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: rfq-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=rfq}
+    username: ${SPRING_DATASOURCE_USERNAME:svc_rfq}
+    password: ${SPRING_DATASOURCE_PASSWORD:svc_rfq}  # dev default (compose); real value from Secret
+  flyway:
+    enabled: true
+    schemas: rfq
+    locations: classpath:db/migration,classpath:db/commons
+    default-schema: rfq
+    create-schemas: true
+    baseline-on-migrate: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: rfq
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      missing-topics-fatal: false
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+nexlify:
+  rfq:
+    # Topics projected by rfq (note 23 §8): order linkage of awards, seller offers/products, companies, reliability.
+    topics: order-events,inventory-events,user-events,analytics-events
+    consumer-group: rfq
+    lifecycle-job-delay-ms: 60000
+    # Bid delivery quotes (note 23 §4.1): logistic POST /api/v1/logistics/quotes, estimator fallback on failure.
+    logistics-url: ${LOGISTIC_SERVICE_URL:http://localhost:8084}
+    logistics-quotes-enabled: ${RFQ_LOGISTICS_QUOTES_ENABLED:true}
+    logistics-timeout: ${RFQ_LOGISTICS_TIMEOUT:2s}

@@ -1,0 +1,114 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/component: identity
+spec:
+  replicas: 1                     # no Infinispan cluster on the stand
+  strategy: { type: Recreate }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: keycloak
+        app.kubernetes.io/component: identity
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 0
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        # Realm template (ConfigMap, rendered by k8s/scripts/prepare.sh) -> realm with the client secrets of
+        # application-client / nexlify-internal taken from nexlify-secrets. Import runs only into an empty realm.
+        - name: render-realm
+          image: quay.io/keycloak/keycloak:26.0.0
+          command:
+            - /bin/bash
+            - -ec
+            - |
+              # Keycloak exits on its first DB connect when Postgres is not accepting yet (from-scratch stand run 8:
+              # 1 restart, "Connection to postgres:5432 refused") — wait for it here (bash /dev/tcp, no extra image).
+              until (exec 3<>/dev/tcp/postgres/5432) 2>/dev/null; do echo "waiting for postgres:5432"; sleep 2; done
+              realm="$(cat /realm-template/realm-export.json)"
+              [ -n "$KEYCLOAK_CLIENT_SECRET" ] && [ -n "$NEXLIFY_INTERNAL_CLIENT_SECRET" ] || { echo "client secrets missing" >&2; exit 1; }
+              realm="${realm//__KEYCLOAK_CLIENT_SECRET__/$KEYCLOAK_CLIENT_SECRET}"
+              realm="${realm//__NEXLIFY_INTERNAL_CLIENT_SECRET__/$NEXLIFY_INTERNAL_CLIENT_SECRET}"
+              printf '%s\n' "$realm" > /realm/realm-export.json
+          env:
+            - name: KEYCLOAK_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: KEYCLOAK_CLIENT_SECRET } }
+            - name: NEXLIFY_INTERNAL_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: NEXLIFY_INTERNAL_CLIENT_SECRET } }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: realm-template, mountPath: /realm-template, readOnly: true }
+            - { name: realm, mountPath: /realm }
+      containers:
+        - name: keycloak
+          # k8s/images/keycloak: keycloak 26.0.0 with KC_DB/health/metrics built in -> `start --optimized`
+          image: nexlify/keycloak
+          args: ["start", "--optimized", "--import-realm"]
+          env:
+            - { name: KC_DB, value: postgres }
+            - { name: KC_DB_URL, value: "jdbc:postgresql://postgres:5432/keycloak" }
+            - { name: KC_DB_USERNAME, value: keycloak }
+            - name: KC_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: KEYCLOAK_DB_PASSWORD } }
+            # Hostname v2: the frontend URL fixes `iss` = http://auth.nexlify.localhost/realms/nexlify (what every
+            # service checks, NEXLIFY_SECURITY_JWT_ISSUER) even for tokens fetched over http://keycloak:8080.
+            - { name: KC_HOSTNAME, value: "http://auth.nexlify.localhost" }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }        # services use http://keycloak:8080
+            - { name: KC_HTTP_ENABLED, value: "true" }
+            - { name: KC_HTTP_PORT, value: "8080" }
+            - { name: KC_PROXY_HEADERS, value: xforwarded }                   # behind Traefik
+            # Keycloak's default heap (70 % of the limit, initial 50 %) + non-heap exceeded 1 Gi while it created
+            # its schema: OOMKilled on the first full `local` run.
+            - { name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=10" }
+            # No CPU limit → the JVM sees every node core (20 on the build host) and starts as many JIT compiler and
+            # GC threads; their native arenas during the first start still blew a 1.5 Gi limit. 4 is plenty here.
+            - { name: JAVA_OPTS_APPEND, value: "-XX:ActiveProcessorCount=4 -XX:ReservedCodeCacheSize=128m" }
+            - { name: KC_HEALTH_ENABLED, value: "true" }
+            - { name: KC_METRICS_ENABLED, value: "true" }
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: nexlify-secrets, key: KEYCLOAK_ADMIN_PASSWORD } }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: management, containerPort: 9000 }
+          startupProbe:
+            httpGet: { path: /health/started, port: management }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health/ready, port: management }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/live, port: management }
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            # 1 Gi was OOMKilled during the first start (schema creation + realm import) even with a 50 % heap:
+            # steady state ≈ 0.9 Gi working set on the full stand.
+            requests: { cpu: 250m, memory: 768Mi }
+            limits: { memory: 1536Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: realm, mountPath: /opt/keycloak/data/import, readOnly: true }
+      volumes:
+        - name: realm-template
+          configMap: { name: keycloak-realm }
+        - name: realm
+          emptyDir: { sizeLimit: 16Mi }

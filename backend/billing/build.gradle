@@ -1,0 +1,188 @@
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'org.springframework.boot' version '4.1.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+// CVE-2026-65182 (CRITICAL, Trivy gate): Spring Boot 4.1.1 manages tomcat 11.0.24
+ext['tomcat.version'] = '11.0.25'
+
+group = 'com.marianciuc.nexifly'
+version = '0.0.1-SNAPSHOT'
+description = 'billing'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    set('springCloudVersion', "2025.1.3")
+    set('shedlockVersion', '7.12.0')
+    // Official Stripe SDK: Checkout Session, Refund, Session.expire and webhook signature verification
+    // (Webhook.Signature.verifyHeader with tolerance) — no hand-rolled HMAC/HTTP code for a payment provider.
+    set('stripeVersion', '34.2.0')
+    // PDF of the Faktura VAT (ADR-012): OpenPDF is LGPL/MPL (iText 7 is AGPL), pure Java, no native fonts needed —
+    // the built-in Helvetica with Cp1250 encoding covers Polish diacritics. 2.0.x keeps the com.lowagie API.
+    set('openPdfVersion', '2.0.5')
+    // KSeF (WS-3): only the self-signed TEST certificate is built with BouncyCastle; XAdES, AES and RSA-OAEP use the JDK.
+    set('bouncyCastleVersion', '1.87')
+    // QR code (KSeF "KOD I") on the PDF of an accepted direct invoice: the core module only, the PNG is written with ImageIO.
+    set('zxingVersion', '3.5.3')
+}
+
+dependencies {
+    implementation 'com.marianciuc.nexifly:platform-commons'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-kafka'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
+    // @SchedulerLock on the overdue / commission jobs (the provider + table come from platform-commons).
+    implementation "net.javacrumbs.shedlock:shedlock-spring:${shedlockVersion}"
+    implementation "com.stripe:stripe-java:${stripeVersion}"
+    implementation "com.github.librepdf:openpdf:${openPdfVersion}"
+    implementation "org.bouncycastle:bcpkix-jdk18on:${bouncyCastleVersion}"
+    implementation "com.google.zxing:core:${zxingVersion}"
+    compileOnly 'org.projectlombok:lombok'
+    runtimeOnly 'org.postgresql:postgresql'
+    annotationProcessor 'org.projectlombok:lombok'
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-kafka-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    testImplementation testFixtures('com.marianciuc.nexifly:platform-commons')
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+    testCompileOnly 'org.projectlombok:lombok'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+    }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// =====================================================================================================================
+// Quality gates (BL-42 / WP-24): unit vs integration split, ArchUnit, JaCoCo (ADR-020, vault notes 16 §2/§8, 50 §2)
+//   ./gradlew test                 unit + ArchUnit (T-ARCH-01) + contract tests, no Docker
+//   ./gradlew integrationTest      @Tag("integration") — Testcontainers (PostgreSQL 16 / Kafka / Redis)
+//   ./gradlew jacocoTestReport jacocoTestCoverageVerification   merged unit + integration coverage, gate ≥ 75 %
+// =====================================================================================================================
+dependencies {
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
+}
+
+jacoco {
+    toolVersion = '0.8.16'
+}
+
+tasks.named('test') {
+    useJUnitPlatform {
+        excludeTags 'integration', 'ksef-live'
+    }
+}
+
+def integrationTest = tasks.register('integrationTest', Test) {
+    description = 'Testcontainers integration tests (@Tag("integration"), vault note 16 §2).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'integration'
+    }
+    shouldRunAfter tasks.named('test')
+}
+
+tasks.named('check') {
+    dependsOn integrationTest
+}
+
+// WS-3 Task 1: LIVE probe against KSeF 2.0 TEST (@Tag("ksef-live"), network, shared test data). Never part of `check`.
+//   ./gradlew ksefLiveTest -Dksef.live=true [-Dksef.auth=own|sdk]   → evidence in build/ksef-live/
+tasks.register('ksefLiveTest', Test) {
+    description = 'LIVE KSeF 2.0 TEST probe (@Tag("ksef-live"), real api-test.ksef.mf.gov.pl).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'ksef-live'
+    }
+    ['ksef.live', 'ksef.auth', 'ksef.baseUrl'].each { key ->
+        def value = System.getProperty(key)
+        if (value != null) {
+            systemProperty key, value
+        }
+    }
+    systemProperty 'ksef.outDir', layout.buildDirectory.dir('ksef-live').get().asFile.absolutePath
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
+
+// ADR-020: line + branch ≥ 75 % per package of the business-logic layer; controllers/web, DTOs and configuration are
+// not counted. Scope = the ADR-020 package names (note 50 §2);
+// feature packages without these names are reported, not gated (owner decision, OQ-2).
+def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexifly.*.service*',
+                        'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*',
+                        'com.marianciuc.nexifly.billing.ksef*', 'com.marianciuc.nexifly.billing.direct*',
+                        'com.marianciuc.nexifly.billing.settlement*']
+def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
+
+def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
+        .exclude('ksefLiveTest.exec') // the LIVE probe is evidence, never coverage
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test'), integrationTest
+    executionData.setFrom(allExecData)
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn tasks.named('test'), integrationTest
+    executionData.setFrom(allExecData)
+    violationRules {
+        rule {
+            element = 'PACKAGE'
+            includes = coverageIncludes
+            excludes = coverageExcludes
+            limit {
+                counter = 'LINE'
+                minimum = 0.75
+            }
+            limit {
+                counter = 'BRANCH'
+                minimum = 0.75
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('jacocoTestCoverageVerification')
+}

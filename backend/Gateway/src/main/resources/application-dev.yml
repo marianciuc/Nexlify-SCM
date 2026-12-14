@@ -1,0 +1,86 @@
+# Spring configuration
+spring:
+  application:
+    name: gateway
+
+# Logging configuration
+logging:
+  level:
+    root: INFO
+    com.marianciuc.nexifly.gateway: DEBUG
+    org.springframework.web: INFO
+    org.springframework.security: INFO
+    org.springframework.cloud.gateway: INFO
+  request-response:
+    enabled: true
+    include-payload: true
+    max-payload-length: 10000
+
+# Actuator configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    circuitbreakers:
+      enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans
+
+# SpringDoc OpenAPI configuration
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: gateway
+        url: /v3/api-docs
+      - name: aggregated
+        url: /v3/api-docs/aggregated
+    # UI customization options
+    doc-expansion: list
+    default-models-expand-depth: 1
+    default-model-expand-depth: 1
+    display-request-duration: true
+    filter: true
+    deep-linking: true
+    syntax-highlight:
+      activated: true
+      theme: monokai
+    operations-sorter: alpha
+    tags-sorter: alpha
+    try-it-out-enabled: true
+    disable-swagger-default-url: true
+    display-operation-id: false
+    persist-authorization: true
+    # Custom CSS
+    theme: flattop
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+    groups:
+      enabled: true
+  cache:
+    disabled: true
+  group-configs:
+    - group: gateway
+      paths-to-match: /fallback/**
+      packages-to-scan: com.marianciuc.nexifly.gateway
+
+# OpenAPI Aggregation Configuration
+gateway:
+  openapi:
+    aggregation:
+      enabled: true
+      excluded-services:
+        - keycloak
+        - gateway
+      static-service-urls:
+        user-service: http://localhost:8081

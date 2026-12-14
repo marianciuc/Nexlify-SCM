@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19 24" width="19" height="24" fill="none">
+  <!-- Nexlify fan-deck mark: RAL 1003 · 5015 · 6024 enamel strips (frontend NexlifyIcon) -->
+  <rect x="0" y="0" width="5" height="24" rx="1" fill="#f7b500"/>
+  <rect x="7" y="0" width="5" height="24" rx="1" fill="#2874b2"/>
+  <rect x="14" y="0" width="5" height="24" rx="1" fill="#00845a"/>
+</svg>

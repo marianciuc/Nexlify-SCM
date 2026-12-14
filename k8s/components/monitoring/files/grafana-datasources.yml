@@ -1,0 +1,23 @@
+# Grafana provisioning (note 20 §4). Prometheus = metrics; PostgreSQL = dashboard «Бизнес» (analytics schema).
+# The analytics role is used until a read-only role exists (vault note 20 §1: read-only role on the analytics schema).
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData: { timeInterval: 15s }
+  - name: Analytics
+    uid: analytics-pg
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: svc_analytics
+    jsonData:
+      database: nexlify
+      sslmode: disable
+      postgresVersion: 1600
+    secureJsonData:
+      password: $__env{ANALYTICS_DB_PASSWORD}

@@ -1,0 +1,1258 @@
+{
+  "trade": {
+    "kind": {
+      "CUSTOMER": "Customer",
+      "SUPPLIER": "Supplier"
+    },
+    "errors": {
+      "generic": {
+        "title": "The operation failed",
+        "description": "Try again in a moment. If it keeps failing, contact your administrator.",
+        "descriptionWithId": "Try again in a moment. Reference for your administrator: {{id}}."
+      },
+      "COUNTERPARTY_NOT_FOUND": {
+        "title": "Counterparty not found",
+        "description": "The counterparty was removed or belongs to another company."
+      },
+      "COUNTERPARTY_ARCHIVED": {
+        "title": "The counterparty is archived",
+        "description": "Restore the counterparty or choose another one."
+      },
+      "COUNTERPARTY_INVALID": {
+        "title": "The counterparty data is invalid",
+        "description": "Check the form fields and try again."
+      },
+      "COUNTERPARTY_KIND_REQUIRED": {
+        "title": "Choose the counterparty role",
+        "description": "A counterparty must be a customer, a supplier or both."
+      },
+      "COUNTERPARTY_NIP_INVALID": {
+        "title": "Invalid NIP",
+        "description": "A NIP has 10 digits and a valid check digit."
+      },
+      "COUNTERPARTY_NIP_EXISTS": {
+        "title": "A counterparty with this NIP already exists",
+        "description": "Open the existing card instead of adding a second one."
+      },
+      "COUNTERPARTY_ROLE_REQUIRED": {
+        "title": "The counterparty has another role",
+        "description": "This counterparty is not a customer (customer order) or a supplier (supplier order)."
+      },
+      "PRICE_LIST_NOT_FOUND": {
+        "title": "Price list not found",
+        "description": "The price list was removed or belongs to another company."
+      },
+      "PRICE_LIST_NAME_EXISTS": {
+        "title": "A price list with this name already exists",
+        "description": "Choose another name."
+      },
+      "PRICE_PERIOD_INVALID": {
+        "title": "Invalid validity period",
+        "description": "The end date must not be before the start date."
+      },
+      "PRICE_QUANTITY_INVALID": {
+        "title": "Invalid tier quantity",
+        "description": "A tier is a whole number from 1."
+      },
+      "PRICE_TIER_INVALID": {
+        "title": "Invalid price tier",
+        "description": "The price must be above zero and a tier must not repeat."
+      },
+      "PRODUCT_NOT_FOUND": {
+        "title": "Product not found",
+        "description": "The product was removed or belongs to another company."
+      },
+      "VALIDATION_FAILED": {
+        "title": "Fix the form data",
+        "description": "Fill in the required fields."
+      },
+      "SALES_ORDER_OVER_ISSUE": {
+        "title": "The issue exceeds the order",
+        "description": "Reduce the quantity on the WZ document."
+      },
+      "SALES_ORDER_NOT_FOUND": {
+        "title": "Order not found",
+        "description": "The order was removed or belongs to another company."
+      },
+      "SALES_ORDER_NOT_EDITABLE": {
+        "title": "The order cannot be edited",
+        "description": "Only a draft can be edited."
+      },
+      "SALES_ORDER_INVALID_TRANSITION": {
+        "title": "This action is not possible now",
+        "description": "The order status does not allow it."
+      },
+      "SALES_ORDER_LINE_PRICE_MISSING": {
+        "title": "A line has no price",
+        "description": "Add the price and confirm again."
+      },
+      "SALES_ORDER_EMPTY": {
+        "title": "The order is empty",
+        "description": "Add at least one line."
+      },
+      "SALES_ORDER_OPEN_DOCUMENT": {
+        "title": "The order has an open WZ draft",
+        "description": "Post or delete the draft document."
+      },
+      "SALES_ORDER_NOTHING_TO_ISSUE": {
+        "title": "Nothing to issue",
+        "description": "There is no stock for the open lines."
+      },
+      "SALES_ORDER_PRODUCT_ARCHIVED": {
+        "title": "A product is archived",
+        "description": "Remove the line or restore the product."
+      },
+      "PURCHASE_ORDER_NOT_FOUND": {
+        "title": "Order not found",
+        "description": "The order was removed or belongs to another company."
+      },
+      "PURCHASE_ORDER_NOT_EDITABLE": {
+        "title": "The order cannot be edited",
+        "description": "Only a draft can be edited."
+      },
+      "PURCHASE_ORDER_INVALID_TRANSITION": {
+        "title": "This action is not possible now",
+        "description": "The order status does not allow it."
+      },
+      "PURCHASE_ORDER_PRICE_MISSING": {
+        "title": "A line has no price",
+        "description": "Type the price and send again."
+      },
+      "PURCHASE_ORDER_EMPTY": {
+        "title": "The order is empty",
+        "description": "Add at least one line."
+      },
+      "PURCHASE_ORDER_OPEN_DOCUMENT": {
+        "title": "The order has an open PZ draft",
+        "description": "Post or delete the draft document."
+      },
+      "PURCHASE_ORDER_NOTHING_TO_RECEIVE": {
+        "title": "Nothing to receive",
+        "description": "Everything ordered has been received."
+      },
+      "PURCHASE_ORDER_PRODUCT_ARCHIVED": {
+        "title": "A product is archived",
+        "description": "Remove the line or restore the product."
+      },
+      "TRADE_REPORT_RANGE_INVALID": {
+        "title": "Invalid report period",
+        "description": "The period can be at most 366 days and must not end before it starts."
+      },
+      "WAREHOUSE_NOT_FOUND": {
+        "title": "Warehouse not found",
+        "description": "Choose a warehouse of your company."
+      },
+      "SALES_ORDER_HAS_ADVANCES": {
+        "title": "The order cannot be cancelled while it has advances",
+        "description": "Correct the advance invoices to zero or cancel them; the payment is refunded in Settlements."
+      }
+    },
+    "docErrors": {
+      "title": "The document of the order was not saved"
+    },
+    "orderStatus": {
+      "DRAFT": "Draft",
+      "CONFIRMED": "Confirmed",
+      "PARTIALLY_ISSUED": "Partially issued",
+      "ISSUED": "Issued",
+      "SENT": "Sent",
+      "PARTIALLY_RECEIVED": "Partially received",
+      "RECEIVED": "Received",
+      "CLOSED": "Closed",
+      "CANCELLED": "Cancelled"
+    },
+    "counterparties": {
+      "title": "Counterparties",
+      "subtitle": "Your company's customers and suppliers — for orders, WZ issues and PZ receipts.",
+      "add": "Add counterparty",
+      "back": "Counterparties",
+      "tableLabel": "Counterparties list",
+      "filteredEmpty": "No counterparties match these filters",
+      "clearFilters": "Clear filters",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "columns": {
+        "name": "Name",
+        "nip": "NIP",
+        "kind": "Role",
+        "terms": "Payment",
+        "discount": "Discount",
+        "status": "Status"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "ARCHIVED": "Archived"
+      },
+      "actions": {
+        "open": "Open card",
+        "edit": "Edit",
+        "archive": "Archive",
+        "restore": "Restore"
+      },
+      "archive": {
+        "done": "Counterparty {{name}} archived"
+      },
+      "restore": {
+        "done": "Counterparty {{name}} restored"
+      },
+      "filters": {
+        "search": "Search by name or NIP",
+        "kind": "Role",
+        "kindAll": "Everyone",
+        "status": "Status",
+        "archivedOption": "Show archived",
+        "archivedChip": "Including archived"
+      },
+      "empty": {
+        "title": "You have no counterparties yet",
+        "description": "Add a customer or a supplier — we fetch the data from the registry by NIP.",
+        "add": "Add the first counterparty"
+      },
+      "crumbs": {
+        "new": "New counterparty"
+      },
+      "form": {
+        "titleNew": "New counterparty",
+        "titleEdit": "Edit counterparty",
+        "subtitleNew": "Enter the NIP and fetch the data from the registry, or fill it in by hand.",
+        "cancel": "Cancel",
+        "save": "Save counterparty",
+        "saved": "Counterparty {{name}} saved",
+        "required": "Required field",
+        "kindRequired": "Select customer, supplier or both.",
+        "daysInvalid": "Enter a number of days (0 or more).",
+        "discountInvalid": "Enter a discount from 0 to 100 %.",
+        "noAccess": {
+          "title": "You cannot edit counterparties",
+          "text": "Your role allows viewing only."
+        },
+        "nip": "NIP",
+        "nipHint": "10 digits; the PL prefix and dashes are ignored.",
+        "nipInvalid": "Invalid NIP — check the digits and the check digit.",
+        "nipExists": "A counterparty with this NIP already exists.",
+        "registry": {
+          "title": "Company registry",
+          "description": "Name, address, REGON and KRS from the public registries.",
+          "fetch": "Fetch from registry",
+          "unavailable": {
+            "title": "The registry is unavailable",
+            "text": "We could not fetch the data — enter it by hand. You can save the counterparty without verification."
+          },
+          "inactive": {
+            "title": "The entity is inactive in the registry",
+            "text": "The registry says the company has ceased business. You can still save it, but check the data before issuing documents."
+          },
+          "notFound": {
+            "title": "Entity not found",
+            "text": "The registry does not know this NIP. Enter the data by hand."
+          },
+          "inDirectory": {
+            "title": "This counterparty is already in your directory",
+            "text": "Saving will fail with a duplicate NIP. Open the existing card."
+          },
+          "filled": "Name, address, REGON and KRS filled in.",
+          "mock": "test data"
+        },
+        "company": "Company details",
+        "name": "Name",
+        "shortName": "Short name",
+        "regon": "REGON",
+        "krs": "KRS",
+        "street": "Street and number",
+        "postalCode": "Postal code",
+        "city": "City",
+        "country": "Country",
+        "countryHint": "Two-letter code, e.g. PL.",
+        "email": "Email",
+        "phone": "Phone",
+        "terms": "Commercial terms",
+        "roles": "Counterparty role",
+        "paymentTermDays": "Payment term",
+        "daysSuffix": "days",
+        "discountPct": "Standing discount",
+        "discountHint": "Applied to the price list and the base price; an individual price gets no discount.",
+        "priceList": "Price list",
+        "priceListHint": "Tier prices for this customer when there is no individual price.",
+        "noPriceList": "No price list",
+        "note": "Note",
+        "archivedList": "{{name}} (archived)"
+      },
+      "card": {
+        "title": "Counterparty",
+        "data": "Details",
+        "address": "Address",
+        "vatStatus": "VAT status",
+        "platformCompany": "Company on the platform",
+        "summary": {
+          "title": "Summary",
+          "loading": "Loading the summary…",
+          "error": "The summary could not be loaded.",
+          "openSales": "Open customer orders",
+          "openPurchase": "Open supplier orders",
+          "turnover": "Net turnover (12 months)"
+        },
+        "lastOrders": "Latest orders",
+        "noOrders": "No orders yet",
+        "lastDocuments": "Latest documents",
+        "noDocuments": "No documents yet",
+        "columns": {
+          "number": "Number",
+          "kind": "Kind",
+          "type": "Type",
+          "status": "Status",
+          "date": "Date"
+        },
+        "orderKind": {
+          "SALES": "Customer order",
+          "PURCHASE": "Supplier order"
+        },
+        "prices": {
+          "title": "Individual prices",
+          "description": "Net prices of this customer, with tiers and a period; they take precedence over the price list and the discount.",
+          "edit": "Edit prices",
+          "none": "This customer has no individual prices.",
+          "save": "Save prices",
+          "saved": "Individual prices saved",
+          "fromQty": "from {{count}}"
+        },
+        "tabs": {
+          "label": "Counterparty card",
+          "data": "Details",
+          "settlements": "Settlements"
+        }
+      }
+    },
+    "pricing": {
+      "back": "Price lists",
+      "status": {
+        "ACTIVE": "Active",
+        "ARCHIVED": "Archived"
+      },
+      "list": {
+        "title": "Price lists",
+        "subtitle": "Net prices with quantity tiers for customers — a counterparty's individual price takes precedence.",
+        "add": "Add price list",
+        "search": "Search by name",
+        "status": "Status",
+        "archivedOption": "Show archived",
+        "archivedChip": "Including archived",
+        "tableLabel": "Price lists",
+        "noPeriod": "no limits",
+        "filteredEmpty": "No price lists match these filters",
+        "clearFilters": "Clear filters",
+        "empty": {
+          "title": "You have no price lists yet",
+          "description": "A price list collects net prices of products with quantity tiers; you assign it to a customer on their card.",
+          "add": "Add the first price list"
+        },
+        "columns": {
+          "name": "Name",
+          "period": "Valid",
+          "items": "Items",
+          "status": "Status"
+        }
+      },
+      "card": {
+        "title": "Price list",
+        "titleNew": "New price list",
+        "subtitle": "Price tiers of each product: from what quantity which net price applies.",
+        "saved": "Price list {{name}} saved",
+        "required": "Required field",
+        "header": "Header",
+        "name": "Name",
+        "nameTaken": "A price list with this name already exists.",
+        "validFrom": "Valid from",
+        "validTo": "Valid to",
+        "openDate": "No limit",
+        "periodHint": "Empty fields = no limit.",
+        "tiers": "Price tiers",
+        "tiersHint": "Net prices in PLN per base unit of the product, up to 4 decimals. A tier \"from 1\" is the base price.",
+        "archive": "Archive",
+        "save": "Save price list",
+        "readOnly": {
+          "title": "Read-only",
+          "text": "Your role can view price lists but not change them."
+        }
+      },
+      "archive": {
+        "title": "Archive price list {{name}}?",
+        "description": "Customers assigned to the list lose its prices; orders already issued do not change.",
+        "confirm": "Archive",
+        "done": "Price list {{name}} archived"
+      },
+      "editor": {
+        "empty": "Add a product to set its price tiers.",
+        "removeProduct": "Remove product",
+        "minQty": "From quantity",
+        "netPrice": "Net price",
+        "validFrom": "From",
+        "validTo": "To",
+        "minQtyOf": "Quantity tier — {{name}}",
+        "netPriceOf": "Net price — {{name}}",
+        "validFromOf": "Valid from — {{name}}",
+        "validToOf": "Valid to — {{name}}",
+        "openDate": "No limit",
+        "removeTier": "Remove tier — {{name}}",
+        "addTier": "Add tier",
+        "addProduct": "Add a product",
+        "errors": {
+          "minQty": {
+            "invalid": "A tier is a whole number from 1.",
+            "duplicate": "This tier of the product already exists."
+          },
+          "netPrice": "Enter a price above zero (up to 4 decimals).",
+          "validTo": "The end date must not be before the start date."
+        }
+      }
+    },
+    "product": {
+      "salePriceNet": "Net sale price",
+      "salePriceHint": "Base price per base unit (up to 4 decimals); an empty field removes the price.",
+      "salePriceInvalid": "Enter a price from 0 (up to 4 decimals).",
+      "salePriceNone": "no price",
+      "movements": {
+        "counterparty": "Counterparty"
+      }
+    },
+    "docs": {
+      "counterparty": "Counterparty",
+      "counterpartyOptional": "Optional — for a document without an order.",
+      "counterpartyPlaceholder": "Choose a counterparty",
+      "counterpartySearch": "Search counterparties",
+      "counterpartyEmpty": "No counterparty found",
+      "counterpartyClear": "Remove counterparty",
+      "counterpartyFixed": "The counterparty comes from the order and cannot be changed.",
+      "order": "Order",
+      "openOrder": "Open order {{number}}",
+      "addBatch": "Add batch",
+      "addBatchFor": "Add another batch for this order line",
+      "linkedLine": "from the order",
+      "wz": {
+        "title": "External issue (WZ)",
+        "subtitle": "Draft · the number is assigned on posting",
+        "header": "WZ header",
+        "warehouse": "Warehouse",
+        "date": "Issue date",
+        "note": "Posting reduces the stock of the chosen batches. An issue against a customer order cannot exceed the ordered quantity.",
+        "tab": "WZ · external issue"
+      }
+    },
+    "priceSource": {
+      "INDIVIDUAL": "Individual price",
+      "PRICE_LIST": "Price list",
+      "BASE": "Base price",
+      "MANUAL": "Manual"
+    },
+    "orders": {
+      "noDocuments": "No stock documents for this order yet.",
+      "draftDocument": "Draft {{type}}",
+      "docStatus": {
+        "DRAFT": "Draft",
+        "POSTED": "Posted",
+        "CANCELLED": "Cancelled"
+      },
+      "unitOf": "Unit: {{name}}",
+      "estimate": "estimate",
+      "estimateTotals": "Estimated amounts; the server calculates them on save.",
+      "priceClearedByUnit": "The unit changed: the typed price was for the previous one."
+    },
+    "sales": {
+      "title": "Customer orders",
+      "subtitle": "Direct sales: orders, stock issues and prices.",
+      "add": "New order",
+      "tableLabel": "Customer orders",
+      "draftNumber": "draft",
+      "columns": {
+        "number": "Number",
+        "counterparty": "Customer",
+        "orderDate": "Order date",
+        "expected": "Expected issue date",
+        "lines": "Lines",
+        "totalNet": "Net",
+        "totalGross": "Gross",
+        "status": "Status"
+      },
+      "actions": {
+        "open": "Open order",
+        "save": "Save draft",
+        "confirm": "Confirm",
+        "issue": "Issue",
+        "cancel": "Cancel",
+        "close": "Close",
+        "draftDocOpen": "The order has an open WZ draft. Post or delete it to continue."
+      },
+      "filters": {
+        "status": "Status",
+        "statusAll": "All statuses",
+        "counterparty": "Customer",
+        "counterpartyAll": "All customers"
+      },
+      "filteredEmpty": "No orders match these filters",
+      "clearFilters": "Clear filters",
+      "empty": {
+        "title": "No customer orders yet",
+        "description": "Add the first order to issue goods from the warehouse."
+      },
+      "back": "Back to customer orders",
+      "newTitle": "New customer order",
+      "newSubtitle": "Draft · the number is assigned on confirmation",
+      "draftTitle": "Customer order draft",
+      "crumbs": {
+        "new": "New order"
+      },
+      "saved": "Order saved",
+      "confirmed": "Order {{number}} confirmed",
+      "cancelled": "Order {{number}} cancelled",
+      "closed": "Order {{number}} closed",
+      "documents": "Stock documents",
+      "readOnly": {
+        "title": "View only",
+        "text": "Your role cannot edit customer orders."
+      },
+      "issue": {
+        "created": "WZ draft created",
+        "forbiddenTitle": "You cannot issue goods",
+        "needsWarehouseRole": "Issuing goods needs a warehouse role (operator or supervisor)."
+      },
+      "cancelDialog": {
+        "title": "Cancel order {{number}}?",
+        "description": "The order will be cancelled and can no longer be issued. This cannot be undone.",
+        "confirm": "Cancel order"
+      },
+      "closeDialog": {
+        "title": "Close order {{number}}?",
+        "description": "The part not yet issued will be closed. This cannot be undone.",
+        "confirm": "Close order"
+      },
+      "form": {
+        "header": "Order header",
+        "counterparty": "Customer",
+        "warehouse": "Warehouse",
+        "warehousePlaceholder": "Choose a warehouse",
+        "orderDate": "Order date",
+        "dueDate": "Expected issue date",
+        "dueDateHint": "Optional, never filled in automatically.",
+        "noDate": "No date",
+        "term": "Payment term",
+        "termHint": "Customer default: {{days}}",
+        "days": "days",
+        "customerRef": "Customer reference",
+        "note": "Note",
+        "discountHint": "The customer has a fixed {{pct}} % discount: it is already included in the price list or base price.",
+        "required": "This field is required.",
+        "dateRange": "Enter a date between 2000 and 2100.",
+        "dueBeforeOrder": "The issue date cannot be before the order date.",
+        "termRange": "Enter a number of days from 0 to 365."
+      },
+      "lines": {
+        "title": "Lines",
+        "tableLabel": "Order lines",
+        "addProduct": "Add a product",
+        "empty": "The order has no lines yet. Add a product.",
+        "no": "No.",
+        "product": "Product",
+        "quantity": "Quantity",
+        "issued": "Issued",
+        "price": "Net price",
+        "discount": "Discount",
+        "net": "Net value",
+        "availability": "Availability",
+        "margin": "Margin",
+        "remove": "Remove line",
+        "removeLine": "Remove line: {{name}}",
+        "quantityOf": "Quantity: {{name}}",
+        "priceOf": "Net price: {{name}}",
+        "discountOf": "Discount %: {{name}}",
+        "noPrice": "No price",
+        "pricing": "Pricing…",
+        "discountIncluded": "includes the customer discount {{pct}} %",
+        "availableNow": "Available now: {{value}}",
+        "availableAfter": "After other orders: {{value}}",
+        "shortage": "Shortage",
+        "belowCost": "Below cost",
+        "availabilityHint": "Availability is informational: an order does not reserve stock. You can confirm even with a shortage.",
+        "pricingFailed": "The price could not be fetched.",
+        "pricingRetry": "Retry"
+      },
+      "totals": {
+        "title": "Totals",
+        "net": "Net",
+        "vat": "VAT",
+        "gross": "Gross",
+        "unpriced": "Lines without a price: {{value}}. Add prices before confirming."
+      }
+    },
+    "purchase": {
+      "title": "Purchase orders",
+      "subtitle": "Purchasing: orders to suppliers, PDF and goods receipt.",
+      "add": "New order",
+      "tableLabel": "Purchase orders",
+      "draftNumber": "draft",
+      "columns": {
+        "number": "Number",
+        "counterparty": "Supplier",
+        "orderDate": "Order date",
+        "expected": "Expected delivery",
+        "lines": "Lines",
+        "totalNet": "Net",
+        "totalGross": "Gross",
+        "status": "Status"
+      },
+      "actions": {
+        "open": "Open order",
+        "save": "Save draft",
+        "send": "Send",
+        "pdf": "PDF",
+        "receive": "Receive",
+        "cancel": "Cancel",
+        "close": "Close",
+        "draftDocOpen": "The order has an open PZ draft. Post or delete it to continue."
+      },
+      "filters": {
+        "status": "Status",
+        "statusAll": "All statuses",
+        "counterparty": "Supplier",
+        "counterpartyAll": "All suppliers"
+      },
+      "filteredEmpty": "No orders match these filters",
+      "clearFilters": "Clear filters",
+      "empty": {
+        "title": "No purchase orders yet",
+        "description": "Add the first order to buy goods from a supplier."
+      },
+      "back": "Back to purchase orders",
+      "newTitle": "New purchase order",
+      "newSubtitle": "Draft · the number is assigned when sent",
+      "draftTitle": "Purchase order draft",
+      "crumbs": {
+        "new": "New order"
+      },
+      "saved": "Order saved",
+      "sent": "Order {{number}} sent",
+      "cancelled": "Order {{number}} cancelled",
+      "closed": "Order {{number}} closed",
+      "documents": "Stock documents",
+      "readOnly": {
+        "title": "View only",
+        "text": "Your role cannot edit purchase orders."
+      },
+      "cancelledNotice": {
+        "title": "Order cancelled",
+        "text": "The PDF of this order is marked ANULOWANE (cancelled)."
+      },
+      "receive": {
+        "created": "PZ draft created",
+        "forbiddenTitle": "You cannot receive goods",
+        "needsWarehouseRole": "Receiving goods needs a warehouse role (operator or supervisor)."
+      },
+      "cancelDialog": {
+        "title": "Cancel order {{number}}?",
+        "description": "The order will be cancelled and its PDF marked ANULOWANE. This cannot be undone.",
+        "confirm": "Cancel order"
+      },
+      "closeDialog": {
+        "title": "Close order {{number}}?",
+        "description": "The part not yet received will be closed. This cannot be undone.",
+        "confirm": "Close order"
+      },
+      "form": {
+        "header": "Order header",
+        "counterparty": "Supplier",
+        "warehouse": "Warehouse",
+        "warehousePlaceholder": "Choose a warehouse",
+        "orderDate": "Order date",
+        "expectedDate": "Expected delivery date",
+        "expectedDateHint": "Optional, never filled in automatically.",
+        "noDate": "No date",
+        "supplierRef": "Supplier reference",
+        "note": "Note",
+        "required": "This field is required.",
+        "dateRange": "Enter a date between 2000 and 2100.",
+        "expectedBeforeOrder": "The delivery date cannot be before the order date."
+      },
+      "lines": {
+        "title": "Lines",
+        "tableLabel": "Order lines",
+        "addProduct": "Add a product",
+        "empty": "The order has no lines yet. Add a product.",
+        "no": "No.",
+        "product": "Product",
+        "quantity": "Quantity",
+        "received": "Received",
+        "overReceived": "Over-received: {{value}}",
+        "price": "Net price",
+        "net": "Net value",
+        "remove": "Remove line",
+        "removeLine": "Remove line: {{name}}",
+        "quantityOf": "Quantity: {{name}}",
+        "priceOf": "Net price: {{name}}",
+        "pricePlaceholder": "last price",
+        "noPrice": "No price",
+        "priceHint": "An empty price means the last purchase price of the product, set when you save. If the product was never bought, type the price before sending."
+      },
+      "totals": {
+        "title": "Totals",
+        "net": "Net",
+        "vat": "VAT",
+        "gross": "Gross",
+        "unpriced": "Lines without a price: {{value}}. The server proposes it or type it before sending."
+      }
+    },
+    "reports": {
+      "title": "Sales and purchase reports",
+      "crumb": "Reports",
+      "subtitle": "Turnover of posted WZ and PZ documents in the chosen period.",
+      "csv": "Download CSV",
+      "kind": "Report type",
+      "sales": "Sales",
+      "purchases": "Purchases",
+      "groupBy": "Group by",
+      "group": {
+        "counterparty": "Counterparty",
+        "product": "Product",
+        "month": "Month"
+      },
+      "period": "Period",
+      "presets": {
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "last3": "Last 3 months",
+        "thisYear": "This year",
+        "custom": "Custom period"
+      },
+      "from": "From",
+      "to": "To",
+      "customer": "Customer",
+      "supplier": "Supplier",
+      "product": "Product",
+      "all": "All",
+      "range": {
+        "order": "The end date is before the start date.",
+        "long": "The period can be at most 366 days.",
+        "bounds": "Enter dates between 2000 and 2100."
+      },
+      "tableTitle": {
+        "sales": "Sales in the period",
+        "purchases": "Purchases in the period"
+      },
+      "pickPeriod": "Choose a valid period.",
+      "empty": "No data in this period",
+      "totals": "Total",
+      "columns": {
+        "quantity": "Quantity",
+        "revenueNet": "Net revenue",
+        "cogsNet": "Cost of goods",
+        "marginNet": "Net margin",
+        "marginPct": "Margin %",
+        "amountNet": "Net purchases",
+        "avgNetPrice": "Average net price"
+      },
+      "failed": "The report could not be loaded",
+      "retry": "Try again"
+    },
+    "invoices": {
+      "title": "Invoicing",
+      "loadError": "Could not load the order invoices",
+      "retry": "Try again",
+      "empty": "No invoices have been issued for this order yet.",
+      "kind": {
+        "PROFORMA": "Pro forma",
+        "ADVANCE": "Advance invoice",
+        "DIRECT": "Invoice",
+        "DIRECT_CORRECTION": "Invoice correction"
+      },
+      "faKind": {
+        "VAT": "VAT invoice",
+        "ZAL": "Advance invoice",
+        "ROZ": "Settlement invoice",
+        "KOR": "Invoice correction",
+        "KOR_ZAL": "Advance invoice correction",
+        "KOR_ROZ": "Settlement invoice correction"
+      },
+      "status": {
+        "CANCELLED": "Cancelled"
+      },
+      "ksef": {
+        "NOT_APPLICABLE": "Not sent to KSeF",
+        "PENDING": "Waiting to be sent to KSeF",
+        "SENT": "Sent to KSeF",
+        "ACCEPTED": "Accepted by KSeF",
+        "REJECTED": "Rejected by KSeF"
+      },
+      "ksefNumber": "KSeF number",
+      "ksefProblem": {
+        "title": "The invoice did not reach KSeF",
+        "generic": "KSeF rejected the invoice.",
+        "retry": "Send again",
+        "retried": "The invoice is back in the KSeF queue."
+      },
+      "orderStatus": {
+        "NOT_INVOICED": "Not invoiced",
+        "PARTIALLY_INVOICED": "Partially invoiced",
+        "INVOICED": "Invoiced",
+        "column": "Invoices"
+      },
+      "columns": {
+        "kind": "Kind",
+        "number": "Number",
+        "issuedAt": "Issued",
+        "gross": "Gross",
+        "ksef": "KSeF",
+        "payment": "Payment"
+      },
+      "actions": {
+        "proforma": "Pro forma",
+        "advance": "Advance invoice",
+        "issue": "Issue invoice"
+      },
+      "reason": {
+        "nothingToInvoice": "There is no issued stock left to invoice.",
+        "covered": "Advances cover the whole order."
+      },
+      "lines": {
+        "title": "Invoicing by line",
+        "product": "Product",
+        "issued": "Issued",
+        "progress": "Invoiced / left to invoice",
+        "progressValue": "{{invoiced}} / {{remaining}} {{unit}}"
+      },
+      "advances": {
+        "summary": "Advances: {{gross}}, still to settle: {{remaining}}"
+      },
+      "coveredNote": "Advances cover the whole order value, so no further VAT invoice is issued.",
+      "closedWarning": {
+        "title": "Advances exceed the issued goods: issue a correction of the advance invoice",
+        "text": "{{remaining}} is left unsettled."
+      },
+      "vatNote": "VAT is calculated on the sum of net values in each rate, so it can differ by a few grosze from the VAT of the order.",
+      "readOnlyNote": "You can view invoices; issuing needs the seller, finance or admin role.",
+      "paymentMethod": {
+        "PRZELEW": "Bank transfer",
+        "GOTOWKA": "Cash",
+        "KARTA": "Card"
+      },
+      "issue": {
+        "title": {
+          "PROFORMA": "Issue a pro forma",
+          "DIRECT": "Issue an invoice"
+        },
+        "description": {
+          "PROFORMA": "The pro forma covers every order line and is not sent to KSeF.",
+          "DIRECT": "The invoice covers what has been issued and not yet invoiced. Advances are settled automatically."
+        },
+        "paymentMethod": "Payment method",
+        "splitPayment": "Split payment",
+        "submit": {
+          "PROFORMA": "Issue pro forma",
+          "DIRECT": "Issue invoice"
+        },
+        "issued": "Issued {{number}}",
+        "createdTitle": "Document issued",
+        "paymentMethodDefault": "Default (from company settings)"
+      },
+      "advance": {
+        "title": "Issue an advance invoice",
+        "description": "An advance invoice documents the customer's payment before the goods are issued. The payment must be registered: pick an existing one or register a new one.",
+        "amount": "Advance amount (gross)",
+        "amountHint": "{{remaining}} is left to take as advances.",
+        "submit": "Issue advance invoice",
+        "errors": {
+          "amountRequired": "Enter an amount above zero (up to 2 decimals).",
+          "amountAbove": "The amount is above what is left for advances ({{remaining}}).",
+          "paymentRequired": "Choose the payment the invoice is issued from.",
+          "amountAbovePayment": "The amount is above the unallocated part of the payment ({{left}})."
+        },
+        "source": "Where the payment comes from",
+        "fromPayment": "From a registered payment",
+        "registerNow": "Register a payment now",
+        "paymentsLabel": "Unallocated payments of the counterparty",
+        "paymentLeft": "{{left}} left",
+        "noPayments": "This counterparty has no unallocated payments. Register a payment now.",
+        "paymentsLoading": "Loading the counterparty's payments…",
+        "paymentsError": "Could not load the counterparty's payments.",
+        "paymentsCapped": "Showing the first {{count}} of {{total}} unallocated payments. The rest are in Payments."
+      },
+      "errors": {
+        "generic": {
+          "title": "The operation failed",
+          "description": "Try again in a moment. If it keeps failing, contact your administrator.",
+          "descriptionWithId": "Try again in a moment. Reference for your administrator: {{id}}."
+        },
+        "INVOICE_NOTHING_TO_INVOICE": {
+          "title": "Nothing to invoice",
+          "description": "All issued stock is already invoiced. Issue more goods or correct an invoice."
+        },
+        "INVOICE_ORDER_COVERED_BY_ADVANCES": {
+          "title": "Advances cover the order",
+          "description": "No further VAT invoice is issued for this order."
+        },
+        "INVOICE_ADVANCE_AMOUNT_INVALID": {
+          "title": "Invalid advance amount or date",
+          "description": "Enter an amount above zero and a payment date no later than today."
+        },
+        "INVOICE_ADVANCE_EXCEEDS_ORDER": {
+          "title": "Advances exceed the order value",
+          "description": "Not that much is left to invoice on the order. Lower the advance amount; to cancel a correction that lowered an invoice, cancel or correct the advance first."
+        },
+        "INVOICE_BUYER_DATA_INVALID": {
+          "title": "The customer details are incomplete",
+          "description": "Complete the name, tax ID and address on the counterparty card."
+        },
+        "INVOICE_SELLER_DATA_INVALID": {
+          "title": "The company details are incomplete",
+          "description": "Complete the company profile (name, tax ID, address)."
+        },
+        "INVOICE_EXEMPTION_REASON_MISSING": {
+          "title": "No VAT exemption basis",
+          "description": "A line is exempt from VAT. Set the exemption basis in the invoicing settings."
+        },
+        "INVOICE_ORDER_STATUS_INVALID": {
+          "title": "The order is in another status",
+          "description": "This document cannot be issued for an order in its current status."
+        },
+        "INVOICE_ORDER_PRICE_MISSING": {
+          "title": "An order line has no price",
+          "description": "Set the price on the order."
+        },
+        "INVOICE_KSEF_IN_PROGRESS": {
+          "title": "The invoice is still being sent to KSeF",
+          "description": "Try again when KSeF has answered."
+        },
+        "INVOICE_KSEF_UNRESOLVED": {
+          "title": "KSeF rejected a document this depends on",
+          "description": "An advance, its correction or an earlier correction of this invoice was rejected by KSeF. Send it again or cancel it, then try again."
+        },
+        "INVOICE_CANCEL_NOT_ALLOWED": {
+          "title": "The document cannot be cancelled",
+          "description": "An invoice accepted by KSeF is corrected, not cancelled; cancel dependent documents first."
+        },
+        "INVOICE_NOT_CORRECTABLE": {
+          "title": "The document cannot be corrected",
+          "description": "The invoice must be issued and accepted by KSeF (or not subject to it)."
+        },
+        "INVOICE_CORRECTION_EMPTY": {
+          "title": "The correction changes nothing",
+          "description": "Change the quantity, price or VAT rate of at least one line."
+        },
+        "INVOICE_CORRECTION_LINE_UNKNOWN": {
+          "title": "Unknown correction line",
+          "description": "The line is not on this invoice or is listed twice."
+        },
+        "INVOICE_CORRECTION_QUANTITY_INVALID": {
+          "title": "Invalid correction quantity",
+          "description": "The quantity can only go down and cannot be negative."
+        },
+        "INVOICE_CORRECTION_REASON_REQUIRED": {
+          "title": "Give a reason for the correction",
+          "description": "The reason is required and its length is limited."
+        },
+        "INVOICE_XML_NOT_AVAILABLE": {
+          "title": "No XML file",
+          "description": "A pro forma has no FA(3) document."
+        },
+        "INVOICE_UPO_NOT_AVAILABLE": {
+          "title": "No UPO",
+          "description": "KSeF has not confirmed this invoice with a UPO."
+        },
+        "INVOICE_PDF_NOT_AVAILABLE": {
+          "title": "No PDF file",
+          "description": "There is no PDF for this document yet."
+        },
+        "INVOICE_XML_INVALID": {
+          "title": "The invoice data fails FA(3) validation",
+          "description": "Fix the counterparty or company data and try again."
+        },
+        "INVOICE_PAYMENT_METHOD_INVALID": {
+          "title": "Invalid payment method",
+          "description": "Choose transfer, cash or card."
+        },
+        "INVOICE_VAT_CODE_INVALID": {
+          "title": "Invalid VAT rate",
+          "description": "Choose a rate allowed in this correction."
+        },
+        "INVOICE_SETTINGS_INVALID": {
+          "title": "Invalid invoice settings",
+          "description": "The exemption basis needs a kind and a text (up to 256 characters)."
+        },
+        "INVOICE_KIND_INVALID": {
+          "title": "This document kind cannot be issued",
+          "description": "Choose a pro forma, an advance invoice or an invoice."
+        },
+        "INVOICE_INVALID_TRANSITION": {
+          "title": "The document is already in another state",
+          "description": "Reload the page and check its status."
+        },
+        "KSEF_RETRY_NOT_ALLOWED": {
+          "title": "Sending cannot be retried",
+          "description": "Only a rejected, uncancelled invoice can be sent again."
+        },
+        "KSEF_DISABLED": {
+          "title": "KSeF is switched off on this deployment",
+          "description": "Sending to KSeF is unavailable; contact the platform administrator."
+        },
+        "KSEF_NOT_ENABLED": {
+          "title": "KSeF is not enabled for the company",
+          "description": "Enable KSeF in the invoicing settings before checking the connection."
+        },
+        "KSEF_SHARED_ENV_NOT_ACKNOWLEDGED": {
+          "title": "Confirm the shared test environment",
+          "description": "The KSeF test environment is shared by everyone: tick the confirmation to enable KSeF."
+        },
+        "KSEF_CONTEXT_NIP_INVALID": {
+          "title": "Invalid context tax ID",
+          "description": "Enter a valid 10-digit NIP or leave the field empty."
+        },
+        "KSEF_CREDENTIALS_UNREADABLE": {
+          "title": "The KSeF credentials cannot be read",
+          "description": "Contact the platform administrator."
+        },
+        "KSEF_MASTER_KEY_MISSING": {
+          "title": "No KSeF encryption key",
+          "description": "Contact the platform administrator."
+        },
+        "CONCURRENT_UPDATE": {
+          "title": "The data was changed by someone else",
+          "description": "We reloaded the form: check the values and save again."
+        },
+        "DEPENDENCY_UNAVAILABLE": {
+          "title": "A service is temporarily unavailable",
+          "description": "The document was not issued and no number was used. Try again shortly."
+        },
+        "NOT_FOUND": {
+          "title": "Not found",
+          "description": "The document was removed or belongs to another company."
+        },
+        "FORBIDDEN_ROLE": {
+          "title": "Not allowed",
+          "description": "Your role does not allow this operation."
+        },
+        "VALIDATION_FAILED": {
+          "title": "Invalid data",
+          "description": "Check the values you entered."
+        },
+        "IDEMPOTENCY_IN_PROGRESS": {
+          "title": "The previous request is still running",
+          "description": "Wait a moment and try again; the document will not be issued twice."
+        },
+        "IDEMPOTENCY_KEY_REUSED": {
+          "title": "The operation was already done differently",
+          "description": "Close the dialog and open it again."
+        }
+      },
+      "ksefCodes": {
+        "KSEF_UNREACHABLE": "KSeF did not answer within 24 hours: the invoice was not accepted.",
+        "KSEF_UNAUTHORIZED": "KSeF refused the company sign-in: check the permissions and the certificate.",
+        "KSEF_TIMEOUT": "KSeF did not answer in time.",
+        "KSEF_SERVER_ERROR": "KSeF reported a server error: try again later.",
+        "KSEF_SEND_SERVER_ERROR": "KSeF answered with an error while sending (e.g. an expired session): the send will be retried.",
+        "KSEF_RATE_LIMITED": "KSeF is rate limiting requests: try again shortly.",
+        "KSEF_NETWORK": "No connection to KSeF.",
+        "KSEF_BAD_RESPONSE": "KSeF returned an unexpected answer.",
+        "KSEF_BAD_CONTEXT_NIP": "The context tax ID is invalid.",
+        "KSEF_CONTEXT_NIP_INVALID": "The context tax ID is invalid.",
+        "KSEF_DISABLED": "Sending to KSeF is switched off on this deployment.",
+        "KSEF_NOT_ENABLED": "KSeF is not enabled for the company.",
+        "KSEF_CREDENTIALS_UNREADABLE": "The stored KSeF credentials cannot be read: contact the administrator.",
+        "KSEF_MASTER_KEY_MISSING": "No KSeF encryption key is configured: contact the administrator.",
+        "KSEF_CHECK_FAILED": "The KSeF connection check failed.",
+        "KSEF_DUPLICATE_UNRESOLVED": "KSeF reported a duplicate that could not be matched."
+      },
+      "pdf": "PDF",
+      "pdfOf": "PDF of {{number}}",
+      "list": {
+        "title": "Invoices",
+        "subtitle": "Documents issued to customers from sales orders.",
+        "tableLabel": "Invoice list",
+        "open": "Open invoice",
+        "columns": {
+          "kind": "Kind",
+          "number": "Number",
+          "counterparty": "Counterparty",
+          "date": "Date",
+          "net": "Net",
+          "gross": "Gross",
+          "ksef": "KSeF",
+          "payment": "Payment"
+        },
+        "filters": {
+          "kind": "Kind",
+          "kindAll": "All kinds",
+          "ksef": "KSeF",
+          "ksefAll": "All KSeF statuses",
+          "payment": "Payment",
+          "paymentAll": "All payments",
+          "due": "Due date",
+          "dueAll": "All due dates",
+          "overdue": "Overdue"
+        },
+        "filteredEmpty": "No invoices for these filters",
+        "clearFilters": "Clear filters",
+        "empty": {
+          "title": "No invoices yet",
+          "description": "Issue an invoice from a sales order."
+        },
+        "paymentStatus": {
+          "UNPAID": "Unpaid",
+          "PARTIALLY_PAID": "Partly paid",
+          "PAID": "Paid",
+          "TO_REFUND": "To refund"
+        }
+      },
+      "card": {
+        "back": "All invoices",
+        "title": "Invoice",
+        "document": "Document",
+        "type": "Kind",
+        "issuedAt": "Issue date",
+        "saleDate": "Sale date",
+        "dueDate": "Due date",
+        "paymentMethod": "Payment method",
+        "splitPayment": "Split payment",
+        "bankAccount": "Bank account",
+        "yes": "Yes",
+        "order": "Order",
+        "corrects": "Corrects invoice",
+        "reason": "Reason for the correction",
+        "exemption": "VAT exemption basis",
+        "seller": "Seller",
+        "buyer": "Buyer",
+        "nip": "Tax ID",
+        "noNip": "No tax ID",
+        "ksef": "KSeF",
+        "ksefNotApplicable": "This invoice is not sent to KSeF.",
+        "ksefAcceptedAt": "Accepted in KSeF",
+        "linesTitle": "Lines",
+        "correctionLines": "Correction lines (before and after)",
+        "noLines": "The document has no lines.",
+        "lines": {
+          "name": "Line",
+          "state": "State",
+          "before": "Before",
+          "after": "After",
+          "quantity": "Quantity",
+          "price": "Net price",
+          "vatCode": "VAT rate",
+          "net": "Net",
+          "vat": "VAT",
+          "gross": "Gross"
+        },
+        "totalsTitle": "Totals by VAT rate",
+        "correctionTotals": "Difference by VAT rate",
+        "totals": {
+          "net": "Net",
+          "vat": "VAT",
+          "gross": "Gross",
+          "sum": "Total",
+          "diff": {
+            "net": "Net difference",
+            "vat": "VAT difference",
+            "gross": "Gross difference",
+            "sum": "Total"
+          },
+          "deliverySum": "Total (value of the delivery)"
+        },
+        "deductions": "Settled advances",
+        "deductedTotal": "Advances deducted (gross)",
+        "amountDue": "Due after deduction",
+        "corrections": "Corrections of this document",
+        "files": "Files",
+        "download": {
+          "pdf": "Download PDF",
+          "xml": "Download XML (FA(3))",
+          "upo": "Download UPO"
+        },
+        "actions": {
+          "correct": "Correct",
+          "cancel": "Cancel"
+        },
+        "cancelledTitle": "Document cancelled",
+        "cancelledText": "This document was cancelled and has no accounting effect.",
+        "cancelled": "Document {{number}} cancelled",
+        "cancelDialog": {
+          "title": "Cancel document {{number}}?",
+          "description": "The document will be cancelled and the invoiced quantities return to the order. This cannot be undone.",
+          "confirm": "Cancel document",
+          "releasesPayments": "Assigned payments ({{settled}}) will go back to the counterparty's unallocated payments."
+        },
+        "deliveryTotals": "Value of the delivery by VAT rate",
+        "deliveryValue": "Value of the delivery (gross)"
+      },
+      "correction": {
+        "title": "Correction of invoice {{number}}",
+        "description": "Change the quantity (down only), net price or VAT rate of a line. Lines are shown as they stand after earlier corrections.",
+        "descriptionAdvance": "Correcting an advance changes its amount per part; the VAT rate cannot change.",
+        "submit": "Issue correction",
+        "zeroAll": "Correct to zero",
+        "loadError": "The earlier corrections of this invoice could not be loaded.",
+        "loading": "Loading lines…",
+        "proposalTitle": "Suggestion after a goods-issue storno",
+        "proposalText": "Quantities are set so the invoice matches what was actually issued. You can change them.",
+        "stornoReason": "Correction after a goods-issue storno",
+        "current": "Current",
+        "quantityAfter": "Quantity after",
+        "priceAfter": "Net price after",
+        "netAfter": "Net after",
+        "quantityOf": "Quantity after: {{name}}",
+        "priceOf": "Net price after: {{name}}",
+        "vatOf": "VAT rate: {{name}}",
+        "reason": "Reason for the correction",
+        "reasonHint": "Required, up to 255 characters.",
+        "preview": "Preview of the difference by VAT rate",
+        "previewEmpty": "Change a quantity, price or rate to see the difference.",
+        "previewNote": "The preview is indicative; the server computes the correction.",
+        "created": "Correction {{number}} issued",
+        "errors": {
+          "quantityInvalid": "Enter a quantity: digits and up to 3 decimals.",
+          "quantityAboveCurrent": "The quantity cannot exceed the current one.",
+          "priceInvalid": "Enter a price: digits and up to 4 decimals.",
+          "reasonRequired": "Enter the reason for the correction.",
+          "nothingChanged": "The correction changes nothing: change a quantity, price or VAT rate."
+        }
+      },
+      "outcomeUnknown": {
+        "title": "The previous attempt may have succeeded",
+        "text": "We do not know whether the server processed the previous attempt - the document may have been issued. Check the invoice list before starting over. \"Try again\" sends the same request, so no second document is created; closing the dialog starts afresh.",
+        "retry": "Try again"
+      }
+    },
+    "delivery": {
+      "title": "Delivery",
+      "mode": {
+        "PICKUP": "Customer pickup",
+        "OWN_FLEET": "Own-fleet delivery"
+      },
+      "street": "Street and number",
+      "postalCode": "Postal code",
+      "city": "City",
+      "locate": "Find coordinates",
+      "coordsHint": "Find the coordinates of the address to confirm the order.",
+      "notFound": "Address not found. Check the street and city.",
+      "date": "Delivery date",
+      "noDate": "No date",
+      "windowFrom": "Window from",
+      "windowTo": "Window to",
+      "note": "Note for the driver",
+      "required": "Fill in this field",
+      "statusLabel": "Delivery status",
+      "address": "Delivery address",
+      "shipment": "Shipment",
+      "eta": "Planned delivery",
+      "deliveredAt": "Delivered",
+      "switchToPickup": "Switch to pickup",
+      "switched": "The order is now a pickup",
+      "column": "Delivery",
+      "filter": "To deliver",
+      "filterAll": "All",
+      "status": {
+        "NONE": "Pickup",
+        "REQUESTED": "Requested",
+        "READY": "Ready to plan",
+        "PLANNED": "Planned",
+        "IN_TRANSIT": "In transit",
+        "DELIVERED": "Delivered",
+        "FAILED": "Failed",
+        "CANCELLED": "Cancelled"
+      }
+    }
+  }
+}

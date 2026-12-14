@@ -1,0 +1,898 @@
+{
+  "settlement": {
+    "method": {
+      "CASH": "Cash",
+      "BANK_TRANSFER": "Bank transfer",
+      "CARD": "Card",
+      "OTHER": "Other"
+    },
+    "direction": {
+      "IN": "Receipt",
+      "OUT": "Payout"
+    },
+    "docType": {
+      "KP": "KP – cash receipt",
+      "KW": "KW – cash payment"
+    },
+    "purpose": {
+      "COUNTERPARTY": "Settlement with a counterparty",
+      "BANK_DEPOSIT": "Bank deposit",
+      "BANK_WITHDRAWAL": "Bank withdrawal",
+      "OTHER": "Other"
+    },
+    "paymentStatus": {
+      "NOT_APPLICABLE": "Not applicable",
+      "UNPAID": "Unpaid",
+      "PARTIALLY_PAID": "Partially paid",
+      "PAID": "Paid",
+      "TO_REFUND": "To refund"
+    },
+    "recordStatus": {
+      "POSTED": "Posted",
+      "CANCELLED": "Cancelled"
+    },
+    "reportStatus": {
+      "CLOSED": "Closed",
+      "REOPENED": "Reopened"
+    },
+    "registerStatus": {
+      "ACTIVE": "Active",
+      "ARCHIVED": "Archived"
+    },
+    "allocationStatus": {
+      "LIVE": "Active",
+      "RELEASED": "Released"
+    },
+    "allocationOrigin": {
+      "USER": "Manual",
+      "AUTO": "Automatic (oldest first)",
+      "ADVANCE_INVOICE": "Advance invoice",
+      "CORRECTION": "Invoice correction",
+      "INVOICE_CANCELLED": "Invoice cancelled",
+      "PAYMENT_CANCELLED": "Payment cancelled",
+      "STORNO": "Storno"
+    },
+    "targetType": {
+      "SALES_INVOICE": "Sales invoice",
+      "PURCHASE_INVOICE": "Supplier invoice",
+      "PAYMENT": "Payment"
+    },
+    "warning": {
+      "CASH_LIMIT": "The amount exceeds the cash payment limit between businesses.",
+      "SPLIT_PAYMENT": "The invoice is under split payment (MPP) and the chosen method is not a bank transfer."
+    },
+    "side": {
+      "RECEIVABLE": "Receivable",
+      "PAYABLE": "Payable"
+    },
+    "bucket": {
+      "NOT_DUE": "Not due",
+      "D1_30": "1–30 days",
+      "D31_60": "31–60 days",
+      "D61_90": "61–90 days",
+      "D90_PLUS": "Over 90 days"
+    },
+    "exception": {
+      "ADVANCE_WITHOUT_PAYMENT": "Advance invoice without a payment",
+      "TO_REFUND": "To refund",
+      "UNALLOCATED_PAYMENT": "Unallocated payment",
+      "ACKNOWLEDGED_WARNING": "Acknowledged warning"
+    },
+    "errors": {
+      "generic": {
+        "title": "The operation failed",
+        "description": "Try again in a moment. If the error persists, contact your administrator.",
+        "descriptionWithId": "Try again in a moment. Report number for your administrator: {{id}}."
+      },
+      "NOT_FOUND": {
+        "title": "Record not found",
+        "description": "The record was removed or belongs to another company. Go back to the list and refresh it."
+      },
+      "IDEMPOTENCY_IN_PROGRESS": {
+        "title": "The previous request is still running",
+        "description": "The same operation is being processed right now. Wait a moment and check the list before trying again."
+      },
+      "IDEMPOTENCY_KEY_REUSED": {
+        "title": "This request cannot be repeated",
+        "description": "The key was already used with different data. Close the dialog, reopen it and save again."
+      },
+      "VALIDATION_FAILED": {
+        "title": "The data is invalid",
+        "description": "Check the highlighted fields and try again."
+      },
+      "DEPENDENCY_UNAVAILABLE": {
+        "title": "The service is temporarily unavailable",
+        "description": "Counterparty or order data could not be loaded. Try again in a moment."
+      },
+      "CASH_REGISTER_CODE_TAKEN": {
+        "title": "This cash register code is already used",
+        "description": "Choose another code; register codes are unique in the company."
+      },
+      "CASH_REGISTER_CODE_IMMUTABLE": {
+        "title": "The cash register code cannot be changed",
+        "description": "To use another code, create a new register."
+      },
+      "CASH_REGISTER_INVALID": {
+        "title": "The cash register data is invalid",
+        "description": "Enter a code, a name, an opening date (not in the future) and an opening balance."
+      },
+      "CASH_REGISTER_OPENING_LOCKED": {
+        "title": "The register opening cannot be changed",
+        "description": "The register already has documents or reports, so its opening date and balance are locked."
+      },
+      "CASH_REGISTER_ARCHIVED": {
+        "title": "The cash register is archived",
+        "description": "No documents can be issued and no reports closed in an archived register."
+      },
+      "CASH_REGISTER_HAS_BALANCE": {
+        "title": "The cash register is not empty",
+        "description": "Only a register with a zero balance can be archived. Withdraw or transfer the cash and try again."
+      },
+      "CASH_REGISTER_PERIOD_OPEN": {
+        "title": "The cash register has documents in its open period",
+        "description": "Close the cash report for the current period, then archive the register."
+      },
+      "CASH_DATE_INVALID": {
+        "title": "The document date is not valid",
+        "description": "The date cannot be in the future or before the register was opened."
+      },
+      "CASH_DATE_IN_CLOSED_PERIOD": {
+        "title": "The date is in a closed report",
+        "description": "The document must be dated in the open period. To add an earlier document, reopen the latest report (owner only)."
+      },
+      "CASH_INSUFFICIENT_FUNDS": {
+        "title": "Not enough cash in the register",
+        "description": "After this operation the balance on some day would be negative. Lower the amount or take a receipt first."
+      },
+      "CASH_CANCEL_NOT_ALLOWED": {
+        "title": "The document cannot be cancelled",
+        "description": "The document is in a closed cash report or has a storno. Use storno, or cancel the storno first."
+      },
+      "CASH_STORNO_NOT_ALLOWED": {
+        "title": "A storno cannot be issued",
+        "description": "Storno applies only to KP and KW documents of a closed report that are not yet reversed and are not a reversal themselves."
+      },
+      "CASH_REPORT_PERIOD_INVALID": {
+        "title": "The report period end is not valid",
+        "description": "The report can end on a day from the start of the open period up to today."
+      },
+      "CASH_REPORT_NOT_LATEST": {
+        "title": "The report cannot be reopened",
+        "description": "Only the latest closed report of the register can be reopened."
+      },
+      "PAYMENT_INPUT_INVALID": {
+        "title": "The payment fields do not fit together",
+        "description": "Check the combination: cash needs a register, a transfer has none, and a counterparty payment needs a description or an allocation."
+      },
+      "PAYMENT_COUNTERPARTY_UNKNOWN": {
+        "title": "Unknown counterparty",
+        "description": "Pick a counterparty from the company list."
+      },
+      "PAYMENT_WARNINGS_NOT_ACKNOWLEDGED": {
+        "title": "Confirm the warnings",
+        "description": "The payment needs its warnings confirmed. Tick the confirmation and save again."
+      },
+      "PAYMENT_DUPLICATE_REFERENCE": {
+        "title": "This reference already exists",
+        "description": "A payment with this bank reference has already been posted."
+      },
+      "PAYMENT_NOT_POSTED": {
+        "title": "The payment is cancelled",
+        "description": "This operation cannot be done on a cancelled payment."
+      },
+      "PAYMENT_PDF_NOT_AVAILABLE": {
+        "title": "No printout for this payment",
+        "description": "Only KP and KW cash documents have a printout."
+      },
+      "ALLOCATION_TARGET_INVALID": {
+        "title": "The payment cannot be allocated to this document",
+        "description": "The document must belong to the same counterparty, be open and match the payment direction. Do not combine rows with automatic allocation."
+      },
+      "ALLOCATION_EXCEEDS_PAYMENT": {
+        "title": "The amount exceeds the unallocated part of the payment",
+        "description": "Lower the allocation to what is left of the payment."
+      },
+      "ALLOCATION_EXCEEDS_OPEN": {
+        "title": "The amount exceeds the document balance",
+        "description": "The document accepts at most what is still open. Lower the amount."
+      },
+      "ALLOCATION_ALREADY_RELEASED": {
+        "title": "The allocation has already been released",
+        "description": "Refresh the page to see the current state of the payment."
+      },
+      "PURCHASE_INVOICE_INVALID": {
+        "title": "The supplier invoice data is invalid",
+        "description": "Enter a supplier, a number, dates (not in the future) and amounts where net + VAT = gross."
+      },
+      "PURCHASE_INVOICE_DUPLICATE": {
+        "title": "This invoice is already registered",
+        "description": "This supplier already has a registered document with that number."
+      },
+      "PURCHASE_INVOICE_HAS_ALLOCATIONS": {
+        "title": "The invoice has payments allocated",
+        "description": "Release the payments before changing the amounts or split payment (MPP)."
+      },
+      "PURCHASE_INVOICE_NOT_REGISTERED": {
+        "title": "The invoice is cancelled",
+        "description": "This operation cannot be done on a cancelled supplier invoice."
+      },
+      "SETTLEMENT_NOTHING_OVERDUE": {
+        "title": "Nothing is overdue",
+        "description": "The counterparty has no overdue sales invoice today, so there is nothing to demand."
+      },
+      "SETTLEMENT_DEMAND_TOO_LARGE": {
+        "title": "Too many overdue invoices",
+        "description": "A payment demand lists a limited number of invoices. Settle part of the receivables and try again."
+      },
+      "INVOICE_ADVANCE_PAYMENT_INVALID": {
+        "title": "This payment does not fit the advance invoice",
+        "description": "The payment must come from this counterparty, have an unallocated amount and the same date; give an existing payment or a new one, not both."
+      },
+      "SALES_ORDER_HAS_ADVANCES": {
+        "title": "An order with advances cannot be cancelled",
+        "description": "$t(trade.errors.SALES_ORDER_HAS_ADVANCES.description)"
+      },
+      "ALLOCATION_NOT_RELEASABLE": {
+        "title": "This allocation cannot be released",
+        "description": "It ties a document to its storno and keeps the balance even."
+      }
+    },
+    "outcomeUnknown": {
+      "title": "The previous attempt may have succeeded",
+      "text": "We do not know whether the server saved the previous attempt. Check the document list before starting over. “Try again” sends the same request, so no second document is created; closing the window starts from scratch."
+    },
+    "reason": {
+      "label": "Reason",
+      "hint": "Up to 255 characters. The reason goes to the action log.",
+      "required": "Enter a reason.",
+      "tooLong": "The reason may have at most {{max}} characters.",
+      "retry": "Try again"
+    },
+    "payment": {
+      "titleIn": "New receipt",
+      "titleOut": "New payout",
+      "description": {
+        "BANK_TRANSFER": "A bank transfer recorded in the payment journal.",
+        "CARD": "A card payment recorded in the payment journal.",
+        "OTHER": "Another form of payment recorded in the payment journal.",
+        "CASH_IN": "Cash: a KP (receipt) document in the chosen register.",
+        "CASH_OUT": "Cash: a KW (payout) document in the chosen register."
+      },
+      "method": "Payment method",
+      "register": "Register",
+      "registerPlaceholder": "Choose a register",
+      "registerHint": "Open period since {{date}}",
+      "bankReference": "Bank operation number",
+      "bankReferenceHint": "Helps avoid recording the same transfer twice.",
+      "date": "Payment date",
+      "amount": "Amount",
+      "splitPayment": "Split payment (MPP)",
+      "purpose": "Payment type",
+      "counterparty": "Counterparty",
+      "payer": "Payer",
+      "payee": "Payee",
+      "titleField": "Payment title",
+      "submitIn": "Save receipt",
+      "submitOut": "Save payout",
+      "retry": "Try again",
+      "saved": "Payment {{number}} saved",
+      "insufficientFunds": "Not enough cash in register {{register}}. Register balance: {{balance}}. Reduce the amount or take a receipt first.",
+      "alloc": {
+        "title": "Allocation to documents",
+        "auto": "Allocate automatically (oldest first)",
+        "loading": "Loading open documents…",
+        "none": "The counterparty has no open documents. The payment will be saved as unallocated.",
+        "left": "Will stay unallocated: {{amount}}",
+        "document": "Document",
+        "open": "To settle",
+        "amount": "Amount",
+        "amountFor": "Amount to allocate to {{number}}",
+        "whole": "Whole",
+        "wholeFor": "Allocate the whole of {{number}}",
+        "due": "due {{date}}",
+        "overdue": "due {{date}}, {{days}} days overdue",
+        "noDue": "no due date",
+        "capped": "Showing the first {{count}} of {{total}} open documents. Allocate the rest separately.",
+        "fixed": "Refund of an overpayment on",
+        "fixedHint": "This refund is part of the payment. Close the dialog to drop it."
+      },
+      "warnings": {
+        "title": "Check before saving",
+        "acknowledge": "I understand, save"
+      },
+      "errors": {
+        "amountRequired": "Enter an amount above zero with at most two decimal places.",
+        "dateRequired": "Enter the payment date.",
+        "dateFuture": "The date cannot be in the future.",
+        "registerRequired": "Choose a register.",
+        "counterpartyRequired": "Choose a counterparty.",
+        "descriptionRequired": "Enter the payment title.",
+        "rowInvalid": "The allocated amount must be positive with at most two decimal places.",
+        "rowsAboveAmount": "The allocations add up to more than the payment.",
+        "rowAboveOpen": "The allocated amount exceeds the document balance.",
+        "periodClosedToday": "This register is closed through today, so no cash document can be dated today. Reopen the latest report (owner) or wait until {{openFrom}}.",
+        "dateClosedPeriod": "The register period before {{openFrom}} is closed; choose a date from {{openFrom}}."
+      }
+    },
+    "cash": {
+      "list": {
+        "title": "Cash desk",
+        "subtitle": "The company's cash registers, their balance and today's turnover.",
+        "balance": "Register balance",
+        "openFrom": "Open since",
+        "today": "Today: received / paid out",
+        "new": "New register",
+        "empty": {
+          "title": "You have no cash register yet",
+          "description": "Create a register to issue KP and KW documents and close cash reports.",
+          "descriptionReadOnly": "A register is created by the company owner or the finance team."
+        }
+      },
+      "form": {
+        "titleNew": "New register",
+        "titleEdit": "Edit register",
+        "description": "The register keeps cash in zloty. The code is part of the document numbers, so it cannot be changed.",
+        "code": "Register code",
+        "codeHint": "1–6 characters: capital letters and digits, e.g. K1.",
+        "codeLocked": "The code cannot be changed.",
+        "name": "Name",
+        "openingDate": "Opening date",
+        "openingBalance": "Opening balance",
+        "openingLocked": "The register already has documents or reports, so the opening date and balance are locked.",
+        "submitNew": "Create register",
+        "submitEdit": "Save changes",
+        "created": "Register {{code}} created",
+        "updated": "Register {{code}} saved",
+        "errors": {
+          "codeInvalid": "The code has 1–6 characters: capital letters and digits.",
+          "nameRequired": "Enter the register name.",
+          "dateRequired": "Enter the opening date.",
+          "dateFuture": "The opening date cannot be in the future.",
+          "balanceInvalid": "Enter the opening balance: zero or a positive amount with at most two decimal places."
+        },
+        "note": "Note",
+        "noteHint": "Up to 255 characters, visible only here."
+      },
+      "close": {
+        "title": "Close cash report {{code}}",
+        "description": "The report covers the register's documents from {{from}} to the chosen day. A closed period cannot be edited; an earlier document can be added after the report is reopened.",
+        "periodTo": "Last day of the report",
+        "hint": "From {{from}} to today.",
+        "submit": "Close report",
+        "closed": "Report {{number}} closed",
+        "errors": {
+          "required": "Enter the last day of the report.",
+          "future": "The report cannot end in the future.",
+          "before": "The report cannot end before {{from}}."
+        }
+      },
+      "register": {
+        "title": "Register",
+        "back": "Back to registers",
+        "balance": "Register balance",
+        "openFrom": "Open period since",
+        "todayIn": "Received today",
+        "todayOut": "Paid out today",
+        "closeReport": "Close report",
+        "edit": "Edit",
+        "archive": "Archive",
+        "archiveTitle": "Archive register {{code}}?",
+        "archiveText": "An archived register stays in the list, but you cannot issue documents or close reports in it. It cannot be restored; create a new one.",
+        "archiveConfirm": "Archive register",
+        "archived": "Register {{code}} archived",
+        "archivedTitle": "The register is archived",
+        "archivedText": "Documents and reports stay available, but you cannot issue new ones.",
+        "tabs": {
+          "documents": "Documents",
+          "reports": "Cash reports"
+        }
+      },
+      "docs": {
+        "from": "From",
+        "to": "To",
+        "status": "Status",
+        "statusAll": "All",
+        "clear": "Clear filters",
+        "loadError": "Could not load the register's documents.",
+        "retry": "Try again",
+        "empty": "This register has no documents yet",
+        "emptyHint": "Use “KP” to receive cash or “KW” to pay it out.",
+        "emptyFiltered": "No documents for the selected filters",
+        "tableLabel": "Register documents",
+        "noParty": "—",
+        "columns": {
+          "date": "Date",
+          "number": "Number",
+          "party": "Counterparty and title",
+          "amount": "Amount",
+          "status": "Status"
+        },
+        "pdfFor": "Download PDF of {{number}}",
+        "warningShort": {
+          "CASH_LIMIT": "Cash limit",
+          "SPLIT_PAYMENT": "Split payment"
+        }
+      },
+      "reports": {
+        "loadError": "Could not load the cash reports.",
+        "empty": "There are no cash reports yet",
+        "emptyHint": "Close a report when you want to end the period and print it.",
+        "tableLabel": "Cash reports",
+        "columns": {
+          "number": "Number",
+          "period": "Period",
+          "opening": "Opening",
+          "in": "Receipts",
+          "out": "Payouts",
+          "closing": "Closing",
+          "status": "Status"
+        },
+        "reopenedAt": "reopened {{at}}",
+        "reopen": "Reopen",
+        "reopenTitle": "Reopen report {{number}}?",
+        "reopenText": "The report returns to editing: documents of its period can be added and cancelled again. The action goes to the action log.",
+        "reopened": "Report {{number}} is open again",
+        "pdfFor": "Download PDF of {{number}}"
+      }
+    },
+    "payments": {
+      "title": "Payments",
+      "subtitle": "Receipts and payouts: cash, transfers, cards and other, with allocation to documents.",
+      "newIn": "New receipt",
+      "newOut": "New payout",
+      "csv": "Export CSV",
+      "csvTruncated": "The file holds the first 10,000 rows. Narrow the filters to get the rest.",
+      "csvError": "Could not download the CSV file",
+      "searchPlaceholder": "Number, counterparty or title",
+      "tableLabel": "Payment journal",
+      "open": "Open",
+      "noParty": "—",
+      "filters": {
+        "from": "From",
+        "to": "To",
+        "direction": "Direction",
+        "directionAll": "All",
+        "method": "Method",
+        "methodAll": "All",
+        "register": "Register",
+        "registerAll": "All",
+        "status": "Status",
+        "statusAll": "All",
+        "counterparty": "Counterparty",
+        "counterpartyChosen": "selected",
+        "unallocatedOnly": "Unallocated only"
+      },
+      "columns": {
+        "date": "Date",
+        "number": "Number",
+        "kind": "Type",
+        "party": "Counterparty and title",
+        "amount": "Amount",
+        "unallocated": "Unallocated",
+        "author": "Author"
+      },
+      "empty": {
+        "title": "The payment journal is empty",
+        "description": "Register the first receipt or payout."
+      },
+      "filteredEmpty": "No payments match the filters",
+      "clearFilters": "Clear filters",
+      "reverses": "Storno of {{number}}",
+      "reversedBy": "Reversed: {{number}}"
+    },
+    "paymentCard": {
+      "back": "Back to payments",
+      "title": "Payment",
+      "pdf": "PDF",
+      "allocate": "Allocate",
+      "refundOverpayment": "Refund overpayment",
+      "cancel": "Cancel",
+      "storno": "Storno",
+      "cancelTitle": "Cancel document {{number}}?",
+      "cancelText": "The document will be marked as cancelled and its allocations released. The action goes to the action log.",
+      "cancelConfirm": "Cancel document",
+      "cancelled": "Document {{number}} cancelled",
+      "cancelledTitle": "The document is cancelled",
+      "cancelledText": "Cancelled {{at}} ({{who}}). Reason: {{reason}}",
+      "sections": {
+        "details": "Payment details",
+        "allocations": "Allocations",
+        "summary": "Amounts"
+      },
+      "fields": {
+        "direction": "Direction",
+        "method": "Method",
+        "purpose": "Payment type",
+        "docType": "Document",
+        "date": "Date",
+        "register": "Register",
+        "counterparty": "Counterparty",
+        "nip": "Tax ID",
+        "description": "Title",
+        "bankReference": "Bank operation number",
+        "splitPayment": "Split payment (MPP)",
+        "yes": "Yes",
+        "created": "Created",
+        "warnings": "Warnings",
+        "reverses": "Storno of",
+        "reversedBy": "Reversed by"
+      },
+      "summary": {
+        "amount": "Amount",
+        "allocated": "Allocated",
+        "unallocated": "Unallocated"
+      },
+      "alloc": {
+        "target": "Document",
+        "amount": "Amount",
+        "status": "Status",
+        "origin": "Source",
+        "release": "Release",
+        "releaseFor": "Release the allocation to {{number}}",
+        "releasedInfo": "Released {{at}} ({{who}}). Reason: {{reason}}",
+        "none": "This payment has no allocations yet.",
+        "noneHint": "Use “Allocate” to assign it to the counterparty's documents."
+      },
+      "releaseTitle": "Release the allocation to {{number}}?",
+      "releaseText": "{{amount}} returns to this payment's unallocated funds and the document is payable again.",
+      "released": "Released the allocation to {{number}}",
+      "history": {
+        "title": "History",
+        "empty": "No entries in the action log.",
+        "loadError": "Could not load the history.",
+        "retry": "Try again",
+        "reason": "Reason: {{reason}}",
+        "unknown": "Change to the document",
+        "actions": {
+          "PAYMENT_POSTED": "Payment posted",
+          "PAYMENT_CANCELLED": "Payment cancelled",
+          "PAYMENT_STORNO": "Storno issued",
+          "WARNINGS_ACKNOWLEDGED": "Warnings acknowledged",
+          "ALLOCATION_CREATED": "Allocated to a document",
+          "ALLOCATION_RELEASED": "Allocation released"
+        }
+      }
+    },
+    "allocate": {
+      "title": "Allocate payment {{number}}",
+      "description": "To allocate: {{amount}}",
+      "submit": "Allocate",
+      "retry": "Try again",
+      "saved": "Payment {{number}} allocated",
+      "noCounterparty": "This payment has no counterparty, so there is nothing to allocate it to.",
+      "errors": {
+        "rowsRequired": "Enter an amount for at least one document.",
+        "aboveUnallocated": "The allocations add up to more than the unallocated amount of the payment.",
+        "rowInvalid": "An allocation amount must be positive with at most two decimal places.",
+        "rowAboveOpen": "The amount exceeds what is still payable: {{open}}."
+      },
+      "autoNothing": "Automatic allocation found no documents to settle. Select advance invoices by hand.",
+      "rowGone": "A document you had filled in was settled meanwhile and left the list. Check the amounts."
+    },
+    "storno": {
+      "title": "Storno of {{number}}",
+      "description": "The storno issues the opposite document ({{opposite}}) in the open period of the register. The document of the closed report stays as it is.",
+      "date": "Storno date",
+      "dateHint": "The register period is open from {{date}}.",
+      "submit": "Issue storno",
+      "saved": "Storno {{number}} issued"
+    },
+    "targetKind": {
+      "PURCHASE_INVOICE": "Supplier invoice",
+      "PURCHASE_CORRECTION": "Supplier invoice correction"
+    },
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "interestNote": "estimate, from the current overdue amount",
+    "openItems": {
+      "columns": {
+        "document": "Document",
+        "counterparty": "Counterparty",
+        "due": "Due",
+        "payable": "Payable",
+        "open": "Left",
+        "delay": "Delay",
+        "interest": "Interest"
+      },
+      "issued": "issued {{date}}",
+      "notDue": "not due",
+      "noRate": "no rate"
+    },
+    "settlements": {
+      "title": "Settlements",
+      "subtitle": "Balances, receivables and payables per counterparty, aging and the matters to clear up.",
+      "csv": "Export CSV",
+      "csvSide": {
+        "RECEIVABLE": "Export CSV: receivables",
+        "PAYABLE": "Export CSV: payables"
+      },
+      "csvTruncated": "The file holds the first 10,000 rows. Narrow the filters to get the rest.",
+      "csvError": "Could not download the CSV file",
+      "tabsLabel": "Settlement views",
+      "tabs": {
+        "counterparties": "Counterparties",
+        "receivables": "Receivables",
+        "payables": "Payables",
+        "aging": "Aging",
+        "exceptions": "To clear up"
+      },
+      "balanceHint": "A positive balance: the counterparty owes us. A negative balance: we owe the counterparty.",
+      "filteredEmpty": "No results for the selected filters",
+      "clearFilters": "Clear filters",
+      "filters": {
+        "search": "Search",
+        "searchPlaceholder": "Counterparty name or tax ID",
+        "overdueOnly": "Overdue only",
+        "bucket": "Bucket",
+        "bucketAll": "All",
+        "counterpartyChosen": "Chosen counterparty"
+      },
+      "counterparties": {
+        "tableLabel": "Counterparty balances",
+        "empty": {
+          "title": "No settlements yet",
+          "description": "Counterparties with open invoices or unallocated payments appear here."
+        },
+        "columns": {
+          "name": "Counterparty",
+          "receivable": "Receivables",
+          "payable": "Payables",
+          "unallocated": "Unallocated",
+          "net": "Balance",
+          "delay": "Delay"
+        },
+        "overdueIn": "overdue {{amount}}",
+        "unallocatedIn": "receipts {{amount}}",
+        "unallocatedOut": "payments {{amount}}",
+        "owesUs": "counterparty owes us",
+        "weOwe": "we owe"
+      },
+      "receivables": {
+        "tableLabel": "Open receivables",
+        "empty": "No open receivables"
+      },
+      "payables": {
+        "tableLabel": "Open payables",
+        "empty": "No open payables"
+      },
+      "exceptions": {
+        "group": "{{label}} ({{count}})",
+        "hint": {
+          "ADVANCE_WITHOUT_PAYMENT": "The advance invoice is issued but no payment is registered.",
+          "TO_REFUND": "More was paid than the document says. Refund the overpayment or allocate it to another document.",
+          "UNALLOCATED_PAYMENT": "The payment is not fully assigned to documents.",
+          "ACKNOWLEDGED_WARNING": "The payment was saved despite a warning (cash limit, split payment). Check that it was intended."
+        },
+        "noCounterparty": "no counterparty",
+        "loadError": "Could not load the list",
+        "retry": "Try again",
+        "empty": {
+          "title": "Nothing to clear up",
+          "description": "Every payment is allocated and every advance invoice has its payment."
+        },
+        "total": "Items to clear up: {{number}}",
+        "truncated": "Showing {{shown}} of {{total}} items. Clear some and refresh, the rest will appear here."
+      }
+    },
+    "aging": {
+      "asOf": "as of {{date}}",
+      "loadError": "Could not load the aging report",
+      "retry": "Try again",
+      "empty": "No open items",
+      "tableLabel": "Aging: {{side}}",
+      "counterparty": "Counterparty",
+      "total": "Total"
+    },
+    "counterpartyCard": {
+      "title": "Counterparty settlements",
+      "back": "Settlements",
+      "registerIn": "Register receipt",
+      "registerOut": "Register payment",
+      "dunning": "Payment demand",
+      "summary": {
+        "receivable": "Receivables",
+        "payable": "Payables",
+        "unallocated": "Unallocated receipts",
+        "net": "Balance",
+        "delay": "Oldest overdue",
+        "overdue": "overdue {{amount}}",
+        "unallocatedOut": "unallocated payments {{amount}}",
+        "interest": "interest estimate {{amount}}",
+        "lastPayment": "last payment {{date}}"
+      },
+      "itemsLabel": "Items: {{side}}",
+      "itemsNone": "No open items.",
+      "capped": "Showing the 100 latest items. Full list:",
+      "unallocated": "Unallocated payments",
+      "unallocatedNone": "Every payment is allocated.",
+      "recent": "Recent payments",
+      "recentNone": "No payments.",
+      "allPayments": "All payments",
+      "paymentTitle": "Description",
+      "cappedAll": "see all in Settlements"
+    },
+    "dunning": {
+      "title": "Payment demand",
+      "description": "Counterparty: {{name}} — the demand covers the overdue sales invoices.",
+      "submit": "Download PDF",
+      "deadline": "Payment deadline (days)",
+      "deadlineHint": "Counted from today: 1 to 30 days.",
+      "deadlineInvalid": "Enter a number of days from {{min}} to {{max}}.",
+      "downloaded": "Payment demand downloaded"
+    },
+    "purchase": {
+      "title": "Supplier invoices",
+      "subtitle": "Supplier invoices: amounts, due dates and payment state.",
+      "register": "Register invoice",
+      "retry": "Try again",
+      "tableLabel": "Supplier invoices",
+      "open": "Open",
+      "filteredEmpty": "No invoices for the selected filters",
+      "clearFilters": "Clear filters",
+      "empty": {
+        "title": "No supplier invoices",
+        "description": "Register a supplier invoice to track its due date and payment."
+      },
+      "overdueDays": "{{days}} overdue",
+      "kind": {
+        "CORRECTION": "Correction"
+      },
+      "status": {
+        "CANCELLED": "Cancelled"
+      },
+      "columns": {
+        "number": "Number",
+        "supplier": "Supplier",
+        "order": "Order {{number}}",
+        "issued": "Issued",
+        "due": "Due",
+        "payable": "Payable",
+        "open": "Left",
+        "payment": "Payment"
+      },
+      "filters": {
+        "payment": "Payment",
+        "paymentAll": "All",
+        "supplier": "Supplier",
+        "supplierChosen": "Supplier: selected",
+        "from": "Issued from",
+        "to": "Issued to",
+        "overdue": "Overdue only",
+        "searchPlaceholder": "Number or supplier"
+      },
+      "fields": {
+        "supplier": "Supplier",
+        "number": "Invoice number",
+        "ksef": "KSeF number",
+        "ksefHint": "If the invoice came through KSeF.",
+        "issueDate": "Issue date",
+        "receivedDate": "Received date",
+        "dueDate": "Due date",
+        "dueHint": "Without a due date the supplier's payment term or 14 days from the issue date applies.",
+        "net": "Net",
+        "vat": "VAT",
+        "gross": "Gross",
+        "splitPayment": "Split payment (MPP)",
+        "note": "Note"
+      },
+      "dialog": {
+        "newTitle": "Register supplier invoice",
+        "newDescription": "Enter the data of the supplier's invoice. Net + VAT must equal gross.",
+        "editTitle": "Edit invoice {{number}}",
+        "editDescription": "The supplier cannot change. Cancel a wrongly registered invoice and register it again.",
+        "register": "Register invoice",
+        "save": "Save changes",
+        "registered": "Invoice {{number}} registered",
+        "updated": "Changes to invoice {{number}} saved",
+        "amountsLockedTitle": "Amounts locked",
+        "amountsLocked": "The invoice has active allocations, so net, VAT, gross and MPP stay as they are. Release the allocations or register a correction.",
+        "sumHint": "Net + VAT = {{sum}}"
+      },
+      "correction": {
+        "title": "Correction of invoice {{number}}",
+        "description": "The correction from {{supplier}} changes the amount payable.",
+        "submit": "Save correction",
+        "saved": "Correction {{number}} registered",
+        "number": "Correction number",
+        "reason": "Reason for the correction",
+        "signedHint": "Signed amounts: a credit note reduces the invoice, so enter it with a minus (e.g. -200.00).",
+        "sumHint": "Net + VAT = {{sum}}"
+      },
+      "errors": {
+        "supplierRequired": "Choose a supplier.",
+        "numberRequired": "Enter a number.",
+        "numberTooLong": "The number can have at most {{max}} characters.",
+        "ksefTooLong": "The KSeF number can have at most {{max}} characters.",
+        "noteTooLong": "The note can have at most {{max}} characters.",
+        "issueDateRequired": "Enter the issue date.",
+        "issueDateRange": "Issue date: from 2000-01-01 to today.",
+        "receivedDateRange": "Received date: from the issue date to today.",
+        "dueDateRange": "Due date: from the issue date to the end of 2100.",
+        "amountInvalid": "Amount: not negative, up to 2 decimal places.",
+        "signedAmountInvalid": "Amount: up to 2 decimal places, with a minus sign for a reduction.",
+        "sumMismatch": "Net + VAT must equal gross: {{sum}}.",
+        "correctionZero": "A correction that changes nothing is not registered.",
+        "correctionDateRange": "Correction date: from {{from}} (the invoice date) to today.",
+        "reasonRequired": "Enter a reason.",
+        "reasonTooLong": "The reason can have at most {{max}} characters."
+      },
+      "card": {
+        "back": "Supplier invoices",
+        "title": "Supplier invoice",
+        "nip": "Tax ID",
+        "order": "Purchase order",
+        "created": "Registered",
+        "adjustments": "Corrections",
+        "payable": "Payable",
+        "settled": "Paid",
+        "open": "Left",
+        "pay": "Pay",
+        "refund": "To refund",
+        "refundAction": "Record refund",
+        "correct": "Correction",
+        "edit": "Edit",
+        "cancel": "Cancel invoice",
+        "cancelTitle": "Cancel invoice {{number}}?",
+        "cancelText": "Payments allocated to this invoice are released and return to unallocated, and its corrections are cancelled. This cannot be undone.",
+        "cancelled": "Invoice {{number}} cancelled",
+        "cancelledTitle": "Invoice cancelled",
+        "cancelledText": "Cancelled {{at}}. Reason: {{reason}}",
+        "cancelCorrectionTitle": "Cancel correction {{number}}?",
+        "cancelCorrectionText": "The invoice returns to its amount before this correction. If more was paid than the new amount, the newest allocations are released.",
+        "cancelCorrectionConfirm": "Cancel correction",
+        "cancelCorrectionShort": "Cancel",
+        "cancelCorrectionFor": "Cancel correction {{number}}",
+        "correctionCancelled": "Correction {{number}} cancelled",
+        "allocNone": "No allocations",
+        "allocNoneHint": "Pay the invoice or assign an existing payment to it.",
+        "allocPayment": "Payment",
+        "sections": {
+          "amounts": "Amounts",
+          "details": "Invoice data",
+          "corrections": "Corrections",
+          "allocations": "Allocations"
+        }
+      }
+    },
+    "invoicePayments": {
+      "title": "Payments",
+      "payable": "To pay",
+      "settled": "Paid",
+      "open": "Remaining",
+      "refund": "To refund",
+      "status": "Status",
+      "due": "Due date",
+      "overdue": "{{days}} overdue",
+      "openCell": "Remaining {{amount}}",
+      "refundCell": "To refund {{amount}}",
+      "allocationsLabel": "Payments assigned to the invoice",
+      "none": "No payment has been assigned to this invoice yet.",
+      "loadError": "Could not load the payments of this invoice.",
+      "columns": {
+        "payment": "Payment",
+        "amount": "Amount",
+        "status": "Status"
+      },
+      "register": "Register a payment",
+      "cash": "Take cash (KP)",
+      "refundAction": "Refund",
+      "release": "Release",
+      "releaseFor": "Release payment {{number}}",
+      "releaseTitle": "Release payment {{number}} from invoice {{invoice}}?",
+      "releaseText": "The amount {{amount}} goes back to the counterparty's unallocated payments.",
+      "released": "Released payment {{number}}",
+      "releasedInfo": "Released {{at}} ({{who}}). Reason: {{reason}}"
+    },
+    "counterpartyTab": {
+      "title": "Counterparty settlements",
+      "net": "Balance",
+      "receivableOverdue": "Receivables overdue",
+      "payableOverdue": "Payables overdue",
+      "oldest": "Oldest overdue item",
+      "noOverdue": "Nothing overdue.",
+      "empty": "No settlements with this counterparty.",
+      "loadError": "Could not load the counterparty's settlements.",
+      "open": "Open the counterparty's settlements"
+    }
+  }
+}

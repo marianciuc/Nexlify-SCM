@@ -1,0 +1,1568 @@
+{
+  "admin": {
+    "users": {
+      "title": "Организации",
+      "subtitle": "Контрагенты, роли и кредитные лимиты",
+      "actions": {
+        "newEntity": "Новая организация",
+        "kycQueue": "Очередь KYC",
+        "configure": "Настроить",
+        "configureAria": "Настроить организацию",
+        "moreAria": "Другие действия"
+      },
+      "bulk": {
+        "exportKyc": "Экспорт KYC",
+        "adjustCredit": "Скорректировать лимит",
+        "clear": "Снять выделение",
+        "selectAll": "Выбрать все",
+        "selectOne": "Выбрать организацию"
+      },
+      "bulkActionsLabel": "Действия с выбранными",
+      "selectedCount": "Выбрано: {{count}}",
+      "cashOnly": "Без кредитного лимита",
+      "clearAll": "Сбросить фильтры",
+      "searchLabel": "Поиск организаций",
+      "searchPlaceholder": "Название или NIP…",
+      "searchClear": "Очистить поиск",
+      "filter": {
+        "ariaLabel": "Фильтр по роли",
+        "all": "Все",
+        "buyer": "Покупатели",
+        "supplier": "Поставщики",
+        "carrier": "Перевозчики"
+      },
+      "table": {
+        "name": "Организация",
+        "nip": "NIP",
+        "role": "Роль",
+        "kyc": "KYC",
+        "creditLimit": "Кредитный лимит",
+        "exposure": "Использование",
+        "joined": "В системе с"
+      },
+      "kyc": {
+        "verified": "Верифицирован",
+        "pending": "На проверке",
+        "rejected": "Отклонён",
+        "notSubmitted": "Не подан"
+      },
+      "role": {
+        "buyer": "Покупатель",
+        "supplier": "Поставщик",
+        "carrier": "Перевозчик"
+      },
+      "utilizationAria": "{{name}}: использование кредитного лимита {{pct}}%",
+      "empty": {
+        "title": "Организации не найдены",
+        "subtitle": "Измените фильтры или очистите поиск"
+      },
+      "verification": {
+        "title": "Очередь верификации организаций",
+        "subtitle": "Комплаенс-проверка регистраций: Белый список НДС Минфина, реестры KRS/GUS, транспортные лицензии и условия товарного кредита.",
+        "backToDirectory": "Назад к организациям",
+        "newApplication": "Новая заявка",
+        "searchLabel": "Поиск заявок",
+        "searchPlaceholder": "Название, NIP или KRS…",
+        "searchClear": "Очистить поиск",
+        "copiedToast": "Скопировано ({{label}}): {{value}}",
+        "copyNip": "Копировать NIP",
+        "copyIban": "Копировать номер счёта",
+        "ageDays": "{{count}} дн.",
+        "review": "Проверить",
+        "reviewAria": "Проверить заявку организации {{name}}",
+        "filter": {
+          "ariaLabel": "Фильтр по статусу",
+          "all": "Все",
+          "pending": "На проверке",
+          "approved": "Одобрены",
+          "rejected": "Отклонены"
+        },
+        "status": {
+          "pendingAudit": "На проверке",
+          "approved": "Одобрена",
+          "rejected": "Отклонена"
+        },
+        "table": {
+          "caption": "Заявки KYC на комплаенс-проверку",
+          "organization": "Организация",
+          "role": "Роль",
+          "status": "Статус",
+          "submitted": "Подана",
+          "age": "Возраст",
+          "checks": "Проверки реестров",
+          "documents": "Док.",
+          "requestedLimit": "Запрошенный лимит"
+        },
+        "checks": {
+          "regon": "Реестр GUS / REGON",
+          "vatWhiteList": "Белый список НДС (МФ)",
+          "accountMatch": "Счёт в Белом списке (MPP)",
+          "vies": "VIES (НДС ЕС)",
+          "sanctions": "Санкционные списки и PEP",
+          "summary": "Пройдено проверок реестров: {{passed}} из {{total}}",
+          "pass": "пройдена",
+          "fail": "не пройдена"
+        },
+        "documents": {
+          "title": "Регистрационные документы и лицензии",
+          "none": "Документы не приложены",
+          "incomplete": "Отсутствуют обязательные документы: {{types}}",
+          "inspectAria": "Предпросмотр документа {{name}}"
+        },
+        "docType": {
+          "krsExtract": "Выписка из KRS",
+          "vatWhiteList": "Подтверждение Белого списка НДС",
+          "transportLicense": "Транспортная лицензия (GITD)",
+          "bankConfirmation": "Подтверждение банковского счёта",
+          "isoCertificate": "Сертификат ISO"
+        },
+        "paymentTerms": {
+          "net15": "Net 15 дней (краткий)",
+          "net30": "Net 30 дней (стандарт B2B)",
+          "net60": "Net 60 дней (расширенный)",
+          "prepayment": "Предоплата"
+        },
+        "bulk": {
+          "approve": "Одобрить выбранные ({{count}})",
+          "reject": "Отклонить выбранные ({{count}})"
+        },
+        "empty": {
+          "title": "Нет заявок, удовлетворяющих фильтрам",
+          "subtitle": "Все заявки KYC обработаны или новых регистраций нет."
+        },
+        "reviewDialog": {
+          "title": "Комплаенс-проверка KYC",
+          "submittedOn": "Подана",
+          "field": {
+            "nip": "NIP",
+            "krs": "KRS / REGON",
+            "iban": "Расчётный счёт (split payment)",
+            "email": "Эл. почта",
+            "phone": "Телефон",
+            "address": "Адрес"
+          },
+          "whiteList": {
+            "match": "Белый список: счёт совпадает",
+            "mismatch": "Белый список: счёт не совпадает"
+          },
+          "requestedLimit": "Запрошенный кредитный лимит",
+          "checksTitle": "Автоматические проверки реестров",
+          "outcome": {
+            "approved": "Одобрено комплаенсом",
+            "rejected": "Отклонено комплаенсом"
+          },
+          "rejectionReason": "Причина",
+          "noNotes": "Примечаний к аудиту нет",
+          "approve": "Одобрить и назначить лимит",
+          "reject": "Отклонить"
+        },
+        "approveDialog": {
+          "title": "Одобрение организации и назначение лимита",
+          "org": "{{name}} (NIP {{nip}})",
+          "limitLabel": "Утверждённый кредитный лимит (PLN)",
+          "requestedHint": "Запрошено: {{amount}} PLN",
+          "termsLabel": "Условия оплаты",
+          "notesLabel": "Примечание комплаенс-аудита",
+          "notesPlaceholder": "напр. Проверено по Белому списку МФ, KRS актуален.",
+          "confirm": "Подтвердить и активировать организацию"
+        },
+        "rejectDialog": {
+          "title": "Отклонение регистрационной заявки",
+          "org": "{{name}}",
+          "reasonLabel": "Причина отказа",
+          "notesLabel": "Рекомендации заявителю",
+          "notesPlaceholder": "напр. Обновите номер счёта в налоговой и подайте заявку повторно.",
+          "confirm": "Подтвердить отклонение"
+        },
+        "rejectReasons": {
+          "whiteList": "Банковский счёт отсутствует в Белом списке НДС МФ (нет MPP)",
+          "krsMismatch": "Данные представительства не совпадают с KRS / CEIDG",
+          "transportLicense": "Отсутствует обязательная транспортная лицензия GITD",
+          "vatRemoved": "Лицо исключено из реестра действующих плательщиков НДС",
+          "creditRisk": "Негативная оценка кредитного риска и платёжной истории"
+        },
+        "docPreview": {
+          "title": "Предпросмотр документа комплаенс",
+          "org": "{{name}} (NIP: {{nip}})",
+          "signature": "Квалифицированная подпись eIDAS",
+          "reportRegistry": "ГОСУДАРСТВЕННЫЙ РЕЕСТР ПНР (БЕЛЫЙ СПИСОК МФ)",
+          "reportDate": "ДАТА ОТЧЁТА: 2026-09-28",
+          "entity": "Субъект хозяйствования:",
+          "nipLabel": "Идентификатор NIP:",
+          "vatStatus": "Статус плательщика:",
+          "vatActive": "ДЕЙСТВУЮЩИЙ ПЛАТЕЛЬЩИК НДС",
+          "mpp": "Механизм разделённой оплаты (MPP):",
+          "mppRegistered": "ДА — ЗАРЕГИСТРИРОВАН",
+          "checksum": "Контрольная сумма SHA-256: 4e9f7a812b03c94d8ef51...d8a2bc",
+          "close": "Закрыть предпросмотр",
+          "download": "Скачать оригинал (PDF)",
+          "downloadStarted": "Начата загрузка: {{file}}"
+        }
+      },
+      "detail": {
+        "backToDirectory": "К каталогу организаций",
+        "joined": "Регистрация",
+        "openKycQueue": "Открыть очередь KYC",
+        "saveCredit": "Сохранить параметры лимита",
+        "notFound": {
+          "title": "Организация не найдена",
+          "description": "Организация {{id}} отсутствует в каталоге.",
+          "back": "Вернуться в каталог"
+        },
+        "credit": {
+          "caption": "Кредитная линия и задолжённость: {{name}}",
+          "used": "Задолжённость (использовано)",
+          "available": "Доступный лимит",
+          "utilization": "Утилизация лимита",
+          "terms": "Условия оплаты"
+        },
+        "form": {
+          "title": "Управление кредитной линией",
+          "limitLabel": "Кредитный лимит (PLN)",
+          "limitHelper": "Текущая задолжённость: {{used}} PLN · Доступно: {{available}} PLN",
+          "termsLabel": "Авторизованные условия оплаты",
+          "termsHelper": "Отсрочка расчётов по счетам, применяемая биллингом."
+        },
+        "registry": {
+          "title": "Налоговые реестры и досье KYC",
+          "iban": "Расчётный счёт (IBAN)",
+          "krs": "KRS",
+          "regon": "REGON",
+          "submitted": "Заявка KYC подана",
+          "noApplication": "Заявка KYC не найдена — автоматические проверки реестров недоступны."
+        }
+      }
+    },
+    "settings": {
+      "title": "Настройки платформы",
+      "subtitle": "Выбор окружения, эндпоинты подключения и режимы работы платформы.",
+      "envTitle": "Активное окружение",
+      "envDescription": "Определяет, к каким эндпоинтам API-шлюза и провайдера удостоверений подключается рабочее пространство.",
+      "envGroupAria": "Выбор окружения платформы",
+      "env": {
+        "development": "Разработка (локально)",
+        "staging": "Staging (предрелиз)",
+        "production": "Production (облако)",
+        "custom": "Свой (ручной URL)"
+      },
+      "endpointsTitle": "Параметры подключения",
+      "gatewayLabel": "Базовый URL API-шлюза",
+      "keycloakLabel": "URL провайдера удостоверений (SSO)",
+      "presetHint": "Активен предустановленный эндпоинт — ручной URL применяется только в режиме «Свой».",
+      "modesTitle": "Режимы работы",
+      "mockLabel": "Офлайн-демо режим",
+      "mockDescription": "Использовать генераторы демо-данных каталога и заказов, когда бэкенд недоступен.",
+      "save": "Сохранить настройки",
+      "savedToast": "Настройки подключения сохранены.",
+      "gatewayRequired": "Укажите URL шлюза",
+      "keycloakRequired": "Укажите URL SSO-провайдера"
+    },
+    "analytics": {
+      "title": "Аналитика",
+      "subtitle": "Ключевые метрики площадки: {{tenant}}",
+      "refresh": "Обновить",
+      "refreshed": "Метрики обновлены",
+      "otif": "OTIF",
+      "leadTime": "Средний lead time",
+      "throughput": "Пропускная способность",
+      "savings": "Экономия затрат",
+      "toSlaTarget": "до цели SLA",
+      "fasterThan": " быстрее",
+      "activeCorridors": "активных коридоров",
+      "vrpReverseAuctions": "VRP + обратные аукционы",
+      "otifTrendTitle": "Динамика OTIF",
+      "trendPeriod": "Период",
+      "trendOnTime": "В срок",
+      "trendInFull": "В полном объёме",
+      "trendDelayed": "Опоздания",
+      "trendOtif": "OTIF",
+      "corridorsTitle": "Коридоры",
+      "corridor": "Коридор",
+      "distance": "Расстояние",
+      "actual": "Факт",
+      "target": "Цель",
+      "load": "Загрузка",
+      "statusOptimal": "Оптимально",
+      "statusAttention": "Требует внимания",
+      "abcTitle": "ABC-классификация",
+      "abcClass": "Класс",
+      "abcProfile": "Профиль",
+      "abcShare": "Доля выручки",
+      "abcExamples": "Примеры SKU",
+      "abcA": "A",
+      "abcADesc": "Высокая стоимость, ежедневный контроль",
+      "abcB": "B",
+      "abcBDesc": "Средняя стоимость, контроль раз в неделю",
+      "abcC": "C",
+      "abcCDesc": "Длинный хвост, периодический контроль",
+      "warehouseTurnover": "Оборачиваемость складов",
+      "warehouse": "Склад",
+      "turnover": "Оборачиваемость",
+      "daysOnHand": "Дней запаса"
+    },
+    "systemAudit": {
+      "title": "Системный аудит",
+      "subtitle": "Платформенный арбитраж споров и состояние инфраструктуры событий.",
+      "tab": {
+        "disputes": "Споры",
+        "dlt": "Ошибки событий / DLT"
+      },
+      "disputes": {
+        "title": "Очередь арбитража RMA",
+        "subtitle": "Обязывающее разрешение B2B-споров, когда поставщик и покупатель не могут прийти к согласию.",
+        "emptyTitle": "Споров в очереди арбитража нет",
+        "emptySubtitle": "Все расхождения разрешены платформой.",
+        "tableCaption": "Споры, ожидающие арбитража платформы",
+        "table": {
+          "claim": "Претензия",
+          "order": "Заказ / поставщик",
+          "amount": "Сумма",
+          "status": "Статус",
+          "reason": "Причина",
+          "reported": "Подана",
+          "settlement": "Урегулирование"
+        },
+        "status": {
+          "approved": "Кредит-нота выписана",
+          "pending": "Ожидает ответа поставщика"
+        },
+        "actions": {
+          "reject": "Отклонить расхождение",
+          "enforce": "Принудительная кредит-нота покупателю"
+        }
+      },
+      "dlt": {
+        "title": "Ошибки событий и dead-letter очередь",
+        "subtitle": "Просмотр невосстановимых исключений Kafka, проверка payload и повторная отправка упавших событий в пайплайн.",
+        "tableCaption": "Упавшие события в DLT-топиках",
+        "filterAria": "Фильтр событий DLT по статусу",
+        "filter": {
+          "all": "Все события",
+          "unresolved": "Только неразрешённые",
+          "recovered": "Повторно отправленные"
+        },
+        "metrics": {
+          "total": "Всего в dead letter",
+          "totalHelper": "Захвачено в DLT-топиках",
+          "unresolved": "Неразрешённых исключений",
+          "unresolvedHelper": "Ожидают ручной проверки или redrive",
+          "recovered": "Успешно повторно отправлено",
+          "recoveredHelper": "Возвращено в поток обработки"
+        },
+        "message": {
+          "exception": "Исключение",
+          "payload": "Исходный JSON события",
+          "copy": "Скопировать payload",
+          "copied": "Скопировано",
+          "copySuccess": "JSON payload скопирован в буфер обмена",
+          "redrive": "Повторно отправить в пайплайн",
+          "redriveSuccess": "Событие {{id}} повторно отправлено в пайплайн обработки!"
+        },
+        "badge": {
+          "redriven": "Повторно отправлено / восстановлено",
+          "unresolved": "Неразрешённое исключение"
+        },
+        "redriveDialog": {
+          "title": "Подтверждение повторной отправки",
+          "body": "Событие будет повторно отправлено в поток обработки Kafka.",
+          "eventId": "Event ID",
+          "topic": "Топик",
+          "partitionOffset": "Партиция / Offset",
+          "warning": "Убедитесь, что причина сбоя (например, оптимистическая блокировка или таймаут шлюза KSeF) устранена перед повторным запуском.",
+          "cancel": "Отмена",
+          "confirm": "Отправить повторно"
+        }
+      }
+    },
+    "dashboard": {
+      "title": "Панель платформы",
+      "subtitle": "Очереди задач для ваших ролей · {{name}} ({{roles}})",
+      "subtitleNoRoles": "Очереди задач для ваших ролей",
+      "limitedTitle": "Вы видите только свои карточки",
+      "limitedText": "Панель показывает разделы, соответствующие вашим ролям.",
+      "queuesLabel": "Очереди задач",
+      "queueError": "Не удалось загрузить очередь",
+      "queues": {
+        "kyb": "Проверка KYB",
+        "kybNote_one": "{{count}} просрочено (SLA 24 ч)",
+        "kybNote_few": "{{count}} просрочено (SLA 24 ч)",
+        "kybNote_many": "{{count}} просрочено (SLA 24 ч)",
+        "kybNote_other": "{{count}} просрочено (SLA 24 ч)",
+        "moderation": "Модерация каталога",
+        "moderationNote_one": "{{count}} временный товар > 48 ч",
+        "moderationNote_few": "{{count}} временных товара > 48 ч",
+        "moderationNote_many": "{{count}} временных товаров > 48 ч",
+        "moderationNote_other": "{{count}} временных товаров > 48 ч",
+        "disputes": "Споры",
+        "disputesNote_one": "{{count}} просрочен",
+        "disputesNote_few": "{{count}} просрочено",
+        "disputesNote_many": "{{count}} просрочено",
+        "disputesNote_other": "{{count}} просрочено",
+        "risk": "Риск",
+        "riskNote": "{{amount}} удержано"
+      },
+      "kpi": {
+        "label": "Показатели платформы",
+        "gmv": "GMV ({{month}})",
+        "savings": "Экономия покупателей",
+        "savingsNote": "консолидация рейсов",
+        "otif": "OTIF платформы",
+        "otifNote_one": "{{formatted}} доставка",
+        "otifNote_few": "{{formatted}} доставки",
+        "otifNote_many": "{{formatted}} доставок",
+        "otifNote_other": "{{formatted}} доставки",
+        "companies": "Активные компании",
+        "companiesNote": "+{{count}} в этом месяце"
+      },
+      "mln": "{{value}} млн zł",
+      "charts": {
+        "gmvTitle": "GMV по дням",
+        "gmvDescription": "{{month}} {{year}} · zł",
+        "newTitle": "Новые компании",
+        "newDescription": "по неделям",
+        "newSeries": "Заказы"
+      },
+      "analytics": "Аналитика",
+      "links": {
+        "companies": "Компании",
+        "audit": "Журнал аудита",
+        "roles": "Роли платформы",
+        "settings": "Настройки платформы"
+      }
+    },
+    "nav": {
+      "kyb": "KYB verification",
+      "catalog": "Master catalog",
+      "moderationCrumb": "Catalog moderation",
+      "verificationCrumb": "Company verification",
+      "disputes": "Споры",
+      "duplicatesCrumb": "Дубликаты",
+      "attributesCrumb": "Атрибуты категорий",
+      "productsCrumb": "Товары каталога",
+      "companiesCrumb": "Компании",
+      "disputesCrumb": "Споры",
+      "auditCrumb": "Журнал аудита",
+      "analyticsCrumb": "Аналитика платформы",
+      "rolesCrumb": "Роли платформы",
+      "settingsCrumb": "Настройки платформы",
+      "dashboard": "Панель"
+    },
+    "platform": {
+      "sla": {
+        "hours": "{{count}} h left",
+        "dayHours": "1 d {{hours}} h left",
+        "days": "{{count}} days left",
+        "overdueHours": "overdue by {{count}} h",
+        "overdueDays": "overdue by {{count}} d"
+      },
+      "duration": "{{hours}} h {{minutes}} min",
+      "exportCsv": "Export CSV",
+      "clearFilters": "Clear filters",
+      "all": "All",
+      "openRecord": "Open",
+      "errors": {
+        "saveTitle": "Could not save the decision",
+        "saveDescription": "Try again in a moment. If the problem persists, report it with ID {{id}}.",
+        "saveDescriptionNoId": "Try again in a moment."
+      }
+    },
+    "verification": {
+      "title": "Company verification",
+      "subtitle": "Verification requests: registries, documents, risk · SLA 24 h",
+      "tableLabel": "Company verification requests",
+      "itemLabel": "requests",
+      "csvFile": "kyb-requests.csv",
+      "kpi": {
+        "label": "Verification queue indicators",
+        "pending": "Pending",
+        "pendingUrgent": "{{count}} with SLA < 6 h",
+        "verified": "Verified (7 days)",
+        "rejected": "Rejected (7 days)",
+        "median": "Average time",
+        "vsLastWeek": "vs previous week",
+        "medianNote": "median"
+      },
+      "filters": {
+        "searchPlaceholder": "Search by name or NIP…",
+        "risk": "Risk",
+        "riskAll": "Risk: all",
+        "status": "Status",
+        "type": "Request type",
+        "capabilities": "Capabilities",
+        "sortSla": "Sort: SLA",
+        "sortSubmitted": "Sort: submission date",
+        "sortBy": "Sorting"
+      },
+      "columns": {
+        "company": "Company",
+        "nip": "NIP",
+        "capabilities": "Capabilities",
+        "risk": "Risk",
+        "type": "Type",
+        "status": "Status",
+        "sla": "SLA",
+        "submitted": "Submitted"
+      },
+      "type": {
+        "INITIAL": "First verification",
+        "REVERIFICATION": "Re-verification (12 mo.)"
+      },
+      "capability": {
+        "BUY": "purchasing (BUY)",
+        "SELL": "selling (SELL)"
+      },
+      "openCase": "Open request",
+      "empty": {
+        "title": "No requests",
+        "description": "New verification requests will appear here.",
+        "filteredTitle": "No requests match the filters",
+        "filteredDescription": "Change or clear the filters to see all requests."
+      },
+      "loadError": "Could not load requests",
+      "detail": {
+        "back": "Company verification",
+        "meta": "NIP {{nip}} · submitted {{date}} · capabilities: {{capabilities}}",
+        "tierChip": "{{tier}} · {{score}} pts",
+        "notFoundTitle": "Request not found",
+        "notFoundDescription": "Request {{id}} does not exist or was removed.",
+        "loadError": "Could not load the request",
+        "actions": {
+          "block": "Block company",
+          "blockHint": "Blocking a company (DLG-714) is available on the company page.",
+          "reject": "Reject",
+          "requestInfo": "Request documents",
+          "approve": "Approve (BUY / SELL)"
+        },
+        "closed": {
+          "VERIFIED": "Company verified {{date}} · capabilities: {{capabilities}} · re-verification {{reverify}}",
+          "REJECTED": "Request rejected {{date}}: {{message}}",
+          "NEEDS_INFO": "Documents requested — due {{date}}",
+          "BLOCKED": "Company blocked"
+        },
+        "banners": {
+          "blockingTitle": "Blocking KYB flag (422 KYB_BLOCKING_FLAG)",
+          "blockingDescription": "Resolve the “{{detail}}” flag before approving.",
+          "ibanTitle": "IBAN not on the white list (422 IBAN_NOT_WHITELISTED_FOR_SELL)",
+          "ibanDescription": "Selling is possible once the account is on the VAT white list.",
+          "registryTitle": "Registry unavailable",
+          "registryDescription": "{{registry}} is not responding — “Check again” in a moment."
+        },
+        "registries": {
+          "title": "Registries",
+          "recheck": "Check registries again",
+          "name": {
+            "VAT_WHITELIST": "VAT white list (MF)",
+            "REGON": "REGON (GUS)",
+            "KRS": "KRS / CEIDG",
+            "VIES": "VIES (EU)"
+          },
+          "field": {
+            "statusVat": "VAT status",
+            "account": "Account",
+            "status": "Status",
+            "pkd": "PKD",
+            "legalForm": "Legal form",
+            "representation": "Representation",
+            "vatEu": "EU VAT number",
+            "validity": "Validity"
+          },
+          "checkedAt": "Checked {{date}}",
+          "lastAttempt": "Last attempt {{time}} · retry in 15 min"
+        },
+        "documents": {
+          "title": "Documents",
+          "type": {
+            "KRS_EXTRACT": "KRS extract (≤ 3 months)",
+            "NIP_REGON": "NIP / REGON certificate",
+            "POWER_OF_ATTORNEY": "Power of attorney of the representative",
+            "BANK_CONFIRMATION": "Bank account confirmation"
+          },
+          "accepted": "{{file}} · accepted",
+          "previewType": "KYB document"
+        },
+        "risk": {
+          "title": "Risk assessment",
+          "listTitle": "KYB risk"
+        },
+        "decision": {
+          "title": "Decision",
+          "proposedTier": "Proposed tier",
+          "tier": {
+            "LOW": "Low risk (< 20)",
+            "MEDIUM": "Medium risk (20–59)",
+            "HIGH": "High risk (≥ 60)"
+          },
+          "reverification": "Re-verification",
+          "sla": "SLA",
+          "ibanOk": "White-listed account — selling (SELL) can be enabled.",
+          "ibanNotOk": "Account not on the white list — selling (SELL) is blocked until the account changes."
+        },
+        "toasts": {
+          "rechecked": "Registries checked again",
+          "approved": "Company verified",
+          "infoRequested": "Documents requested",
+          "rejected": "Request rejected"
+        }
+      },
+      "approve": {
+        "title": "Approve {{name}}?",
+        "description": "The company gets access to orders and requests for quotation. The decision is written to the audit log.",
+        "capabilities": "Capabilities",
+        "buy": "Purchasing (BUY)",
+        "sell": "Selling (SELL) — white-listed VAT account",
+        "sellBlockedTitle": "Selling blocked — IBAN not on the white list",
+        "sellBlockedDescription": "You can approve purchasing (BUY) only.",
+        "tier": "Risk tier",
+        "tierOption": "{{tier}} ({{score}} pts)",
+        "reverify": "Re-verification",
+        "note": "Note (optional)",
+        "noteRequiredLabel": "Note",
+        "notePlaceholder": "Documents complete, registries consistent.",
+        "noteRequired": "A note is required for medium and high risk",
+        "capabilitiesRequired": "Select at least one capability",
+        "reverifyRequired": "Pick the re-verification date",
+        "submit": "Approve"
+      },
+      "requestInfo": {
+        "title": "Request documents",
+        "description": "{{company}} receives the list of missing items by e-mail and in the app. The request goes back to “Awaiting documents”.",
+        "documents": "Missing documents",
+        "document": {
+          "POWER_OF_ATTORNEY": "Current power of attorney for the applicant",
+          "KRS_EXTRACT": "KRS extract not older than 3 months",
+          "BANK_CONFIRMATION": "Bank account certificate",
+          "NIP_REGON": "NIP / REGON certificate"
+        },
+        "message": "Message to the company",
+        "messageDefault": "Please send a power of attorney signed by both partners ({{representatives}}) and a confirmation of account {{iban}}.",
+        "due": "Deadline",
+        "dueOption": "{{count}} days (until {{date}})",
+        "documentsRequired": "Select at least one document",
+        "messageRequired": "Enter a message to the company",
+        "submit": "Send request"
+      },
+      "reject": {
+        "title": "Reject KYB request",
+        "description": "{{company}} · NIP {{nip}}",
+        "reason": "Reason",
+        "reasonPlaceholder": "Select a reason",
+        "reasons": {
+          "KRS_MISMATCH": "Data inconsistent with KRS",
+          "REGISTRY_INACTIVE": "Company inactive in the registry",
+          "DOCUMENTS_INVALID": "Invalid documents",
+          "FRAUD_SUSPECTED": "Suspected fraud",
+          "OTHER": "Other reason"
+        },
+        "message": "Message to the company",
+        "messageDefault": "The representative named in the request is not listed in KRS. Send a power of attorney or update the representation data.",
+        "messageRequired": "Enter a message to the company",
+        "reasonRequired": "Select a reason",
+        "note": "The company can submit a new request after completing the data. Orders remain blocked.",
+        "submit": "Reject"
+      },
+      "errors": {
+        "KYB_BLOCKING_FLAG": {
+          "title": "Verification on hold",
+          "description": "One of the registries returned a blocking result (e.g. company struck off). Details on the request page."
+        },
+        "IBAN_NOT_WHITELISTED_FOR_SELL": {
+          "title": "Account not on the VAT white list",
+          "description": "Selling requires a white-listed account. Change the account in the company profile."
+        }
+      }
+    },
+    "moderation": {
+      "title": "Catalog moderation",
+      "subtitle": "New product proposals from sellers · SLA 2 business days",
+      "tableLabel": "Product proposals awaiting moderation",
+      "itemLabel": "proposals",
+      "kpi": {
+        "label": "Moderation queue indicators",
+        "inQueue": "In queue",
+        "provisionalOnSale": "{{count}} provisional on sale",
+        "duplicates": "Duplicates (≥ 0.90)",
+        "duplicatesNote": "check before approving",
+        "overdue": "Overdue",
+        "overdueNote": "SLA exceeded",
+        "approved": "Approved (7 days)",
+        "linkedNote": "{{count}} linked to existing"
+      },
+      "filters": {
+        "searchPlaceholder": "Search product, GTIN or seller…",
+        "status": "Status",
+        "category": "Category",
+        "similarity": "Similarity",
+        "similarityOption": {
+          "high": "≥ 0.90 — likely duplicate",
+          "mid": "0.60–0.89",
+          "low": "< 0.60"
+        },
+        "view": "View",
+        "viewAll": "View: All",
+        "viewOpen": "View: To review",
+        "viewOptionAll": "All",
+        "viewOptionOpen": "To review",
+        "sortSla": "Sort: SLA",
+        "sortSubmitted": "Sort: submission date",
+        "sortBy": "Sorting"
+      },
+      "columns": {
+        "product": "Product",
+        "gtin": "GTIN {{gtin}}",
+        "seller": "Seller",
+        "status": "Status",
+        "duplicate": "Duplicate",
+        "sales": "Sales",
+        "sla": "SLA"
+      },
+      "salesCount_one": "{{count}} sale",
+      "salesCount_other": "{{count}} sales",
+      "duplicateSr": "Similarity to an existing product {{score}}",
+      "openProposal": "Open proposal",
+      "empty": {
+        "title": "Queue empty",
+        "description": "All product proposals have been reviewed.",
+        "filteredTitle": "No proposals match the filters",
+        "filteredDescription": "Change or clear the filters to see all proposals."
+      },
+      "loadError": "Could not load proposals",
+      "detail": {
+        "back": "Catalog moderation",
+        "meta": "Proposal from {{seller}} · {{date}} · GTIN {{gtin}}",
+        "notFoundTitle": "Proposal not found",
+        "notFoundDescription": "Proposal {{id}} does not exist or was removed.",
+        "loadError": "Could not load the proposal",
+        "actions": {
+          "reject": "Reject",
+          "link": "Link to existing",
+          "approve": "Approve as new product"
+        },
+        "banners": {
+          "onSaleTitle": "The product is already on sale as provisional",
+          "onSaleDescription": "{{count}} orders since {{date}}. Linking moves offers and history to the chosen product; approving removes the “Provisional” label.",
+          "activeTitle": "Provisional product with active sales",
+          "activeDescription": "{{offers}} offers and {{orders}} orders in progress — rejecting requires moving the offers.",
+          "closed": "Proposal reviewed {{date}}: {{status}}"
+        },
+        "comparison": {
+          "title": "Comparison with candidates",
+          "volumeDiff": "Different capacity ({{proposal}} l vs {{candidate}} l) means a different product — different GTIN and logistics profile",
+          "generic": "Proposal attributes next to the most similar products",
+          "tableLabel": "Proposal compared with candidates",
+          "columns": {
+            "product": "Product",
+            "similarity": "Similarity",
+            "gtin": "GTIN",
+            "volume": "Capacity",
+            "ph": "pH",
+            "weight": "Weight"
+          },
+          "proposalRow": "proposal",
+          "similar": "{{score}} · similar"
+        },
+        "data": {
+          "title": "Proposal data",
+          "brand": "Brand",
+          "category": "Category",
+          "unit": "Unit",
+          "pallet": "Pallet",
+          "palletValue": "{{count}} pcs",
+          "sds": "Safety data sheet",
+          "sdsAttached": "attached",
+          "sdsMissing": "missing",
+          "seller": "Seller",
+          "sellerScore": "Seller reliability"
+        },
+        "photos": {
+          "title": "Photos",
+          "uploaded": "{{size}} MB · uploaded",
+          "uploadedSr": "uploaded"
+        },
+        "toasts": {
+          "approved": "Product approved",
+          "linked": "Linked — offers moved",
+          "rejected": "Proposal rejected"
+        }
+      },
+      "approve": {
+        "title": "Approve as a new product?",
+        "description": "You can correct the data before publishing to the master catalog. All sellers will see the changes.",
+        "name": "Catalog name",
+        "category": "Category",
+        "categoryPlaceholder": "Select a category",
+        "volume": "Capacity",
+        "note": "After approval the {{seller}} offer stops being provisional; the seller is notified.",
+        "nameRequired": "Enter the product name",
+        "categoryRequired": "Select a category",
+        "volumeInvalid": "Enter the capacity in litres (e.g. 10 or 2.5)",
+        "submit": "Approve"
+      },
+      "link": {
+        "title": "Link to product",
+        "description": "Choose the master product. Offers and sales history are moved and the old URL redirects (301).",
+        "target": "Master product",
+        "targetOption": "{{name}} · {{gtin}}",
+        "offers": "Offers moved",
+        "offersValue": "{{count}} ({{seller}})",
+        "orders": "Orders moved",
+        "proposal": "Proposal",
+        "proposalValue": "will be marked as linked",
+        "volumeWarnTitle": "Check the capacity",
+        "volumeWarnDescription": "The chosen product has {{candidate}} l, the proposal — {{proposal}} l. Link only identical products (same GTIN or packaging).",
+        "submit": "Link"
+      },
+      "reject": {
+        "title": "Reject proposal",
+        "description": "{{name}} · {{seller}}",
+        "reason": "Reason",
+        "reasonPlaceholder": "Select a reason",
+        "reasons": {
+          "DUPLICATE": "Duplicate of an existing product",
+          "INCOMPLETE": "Incomplete product data",
+          "WRONG_CATEGORY": "Wrong category",
+          "POLICY": "Violates the terms",
+          "OTHER": "Other reason"
+        },
+        "comment": "Comment for the seller",
+        "commentDefault": "This product already exists in the catalog as “{{name}}” (GTIN {{gtin}}). Add an offer to the existing product.",
+        "commentRequired": "Enter a comment for the seller",
+        "reasonRequired": "Select a reason",
+        "note": "The seller sees the reason and the comment in the proposal status.",
+        "submit": "Reject"
+      },
+      "errors": {
+        "MERGE_CYCLE": {
+          "title": "Merge cycle (422 MERGE_CYCLE)",
+          "description": "The target product has already been merged into the selected one. Choose another master product."
+        }
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "subtitle": "Immutable entries · retained for 5 years",
+      "export": "Export CSV",
+      "downloading": "Downloading…",
+      "csvFile": "audit-log.csv",
+      "searchPlaceholder": "Search action, object, correlationId",
+      "filters": {
+        "period": "Period",
+        "user": "User",
+        "role": "Role",
+        "action": "Action",
+        "all": "All"
+      },
+      "period": {
+        "1": "24 h",
+        "7": "7 days",
+        "30": "30 days",
+        "all": "All time"
+      },
+      "domains": {
+        "risk": "Risk",
+        "kyb": "KYB verification",
+        "commission": "Commissions",
+        "dispute": "Disputes",
+        "company": "Companies",
+        "staff": "Staff",
+        "refund": "Refunds",
+        "catalog": "Catalog"
+      },
+      "columns": {
+        "at": "Time",
+        "actor": "Who",
+        "role": "Role",
+        "action": "Action",
+        "object": "Object",
+        "correlationId": "correlationId"
+      },
+      "system": "system",
+      "tableLabel": "Audit log entries",
+      "itemLabel": "entries",
+      "loadError": "Could not load the audit log",
+      "empty": {
+        "title": "No entries",
+        "filteredTitle": "No entries match these filters",
+        "filteredDescription": "Change the period or clear the filters."
+      }
+    },
+    "platformAnalytics": {
+      "title": "Platform analytics",
+      "subtitle": "Completed events only · {{period}}",
+      "periodLabel": "Period",
+      "export": "Export CSV",
+      "downloading": "Downloading…",
+      "csvFile": "platform-analytics-{{period}}.csv",
+      "insufficientData": "Not enough data",
+      "insufficientDataDescription": "Some KPIs will appear once the platform has collected enough completed events.",
+      "loadError": "Could not load analytics",
+      "kpi": {
+        "label": "Platform KPIs",
+        "savings": "Savings (C_solo – cost)",
+        "savingsComparison": "vs solo runs",
+        "fill": "Vehicle fill",
+        "fillComparison": "mass · LDM",
+        "otif": "OTIF",
+        "otifComparison": "{{count}} deliveries",
+        "co2": "CO₂ avoided",
+        "co2Value": "{{value}} t",
+        "co2Comparison": "{{km}} km less"
+      },
+      "gmv": {
+        "title": "GMV by category",
+        "description": "last 6 months",
+        "delivered": "Delivered",
+        "inTransit": "In transit",
+        "undelivered": "Not delivered"
+      },
+      "shares": {
+        "title": "Seller share",
+        "description": "GMV {{month}}",
+        "center": "items"
+      },
+      "sellers": {
+        "title": "Sellers by S_s score",
+        "tableLabel": "Sellers by S_s score",
+        "new": "NEW",
+        "openProfile": "Company profile",
+        "empty": "No rated sellers",
+        "columns": {
+          "seller": "Seller",
+          "score": "S_s",
+          "otif": "OTIF",
+          "disputes": "Disputes",
+          "orders": "Orders (90 days)"
+        }
+      },
+      "csv": {
+        "metric": "Metric",
+        "value": "Value"
+      }
+    },
+    "roles": {
+      "title": "Platform roles",
+      "subtitle": "9 operator roles · separation of duties: verification ≠ finance",
+      "invite": "Invite staff member",
+      "changeRoles": "Change roles",
+      "tableLabel": "Platform staff",
+      "loadError": "Could not load staff",
+      "emptyTitle": "No platform staff",
+      "columns": {
+        "name": "Staff member",
+        "email": "E-mail",
+        "roles": "Roles",
+        "status": "Status"
+      },
+      "status": {
+        "ACTIVE_female": "Active",
+        "ACTIVE_male": "Active",
+        "INVITED_female": "Invited",
+        "INVITED_male": "Invited"
+      },
+      "sod": {
+        "title": "Separation of duties (SoD)",
+        "description": "One person cannot both verify companies (VER) and approve financial risk (FIN) — the system blocks this combination."
+      },
+      "roleNames": {
+        "ADM": "Platform administrator",
+        "VER": "Company verification",
+        "CAT": "Catalog moderation",
+        "MOD": "Moderation",
+        "FIN": "Finance and risk",
+        "PLN": "Logistics planner",
+        "DSP": "Dispatcher",
+        "HUB": "Hub operator",
+        "DRV": "Driver"
+      },
+      "roleOption": "{{name}} ({{code}})",
+      "inviteDialog": {
+        "title": "Invite a platform staff member",
+        "description": "The invitation is valid for 72 h.",
+        "email": "E-mail",
+        "emailRequired": "Enter an e-mail address",
+        "emailInvalid": "Enter a valid e-mail address, e.g. name.surname@nexlify.pl",
+        "name": "Full name",
+        "nameRequired": "Enter the full name",
+        "roles": "Roles",
+        "rolesRequired": "Select at least one role",
+        "submit": "Send invitation",
+        "sent": "Invitation sent",
+        "conflictTitle": "Separation of duties conflict",
+        "conflictDescription": "Roles {{a}} and {{b}} cannot be assigned to the same person."
+      },
+      "rolesDialog": {
+        "title": "Staff member roles",
+        "submit": "Save roles",
+        "saved": "Roles saved",
+        "conflictTitle": "This role combination is not allowed (separation of duties)",
+        "conflictDescription": "{{a}} and {{b}} cannot belong to one person. Clear one of the roles."
+      },
+      "errors": {
+        "SOD_CONFLICT": {
+          "title": "This role combination is not allowed (separation of duties)",
+          "description": "Company verification (VER) and Finance and risk (FIN) cannot belong to one person. Clear one of the roles."
+        },
+        "EMAIL_TAKEN": {
+          "title": "This address is already on the staff list",
+          "description": "Change the existing staff member's roles instead of sending a new invitation."
+        }
+      }
+    },
+    "platformSettings": {
+      "title": "Platform settings",
+      "subtitle": "Read only — changes require a configuration release (ADR-021)",
+      "back": "Dashboard",
+      "loadError": "Could not load settings",
+      "hours": "{{count}} h",
+      "tariff": {
+        "title": "Logistics tariff",
+        "margin": "Margin m",
+        "dShare": "Share d_share",
+        "fill": "Fill ŝ",
+        "baseRate": "Base rate",
+        "baseRateValue": "{{km}}/km + {{hour}}/h"
+      },
+      "risk": {
+        "title": "Risk thresholds",
+        "r3": "R3 amount",
+        "r3Value": "> {{n}}× average",
+        "r6": "R6 overdue",
+        "r6Value": "≥ {{count}} invoices > {{days}} days",
+        "r7": "R7 IBAN change",
+        "r7Value": "< {{days}} days",
+        "sla": "Review SLA",
+        "autoCancel": "Auto-cancel"
+      },
+      "commissions": {
+        "title": "Commissions",
+        "default": "Default rate",
+        "range": "Range",
+        "invoicing": "Invoicing",
+        "invoicingValue": "day {{day}} of the month"
+      },
+      "operations": {
+        "title": "Operations",
+        "cutoff": "Order cut-off",
+        "vrp": "VRP run",
+        "reverify": "KYB re-verification",
+        "reverifyValue": "every {{count}} months"
+      }
+    },
+    "catalogAdmin": {
+      "lifecycle": {
+        "ACTIVE": "Active",
+        "PHASING_OUT": "Phasing out",
+        "DISCONTINUED": "Discontinued",
+        "PROVISIONAL": "Unverified",
+        "MERGED": "Merged",
+        "REJECTED": "Rejected"
+      },
+      "attributeTypes": {
+        "TEXT": "Text",
+        "NUMBER": "Number",
+        "NUMBER_UNIT": "Number + unit",
+        "LIST": "Choice list",
+        "FILE": "File",
+        "BOOLEAN": "Yes / no"
+      },
+      "filters": {
+        "category": "Category",
+        "score": "Score",
+        "scoreValue": "Score: {{range}}",
+        "scoreAll": "0.70–0.90",
+        "scoreHigh": "0.80–0.90",
+        "scoreLow": "0.70–0.80",
+        "detected": "Submitted",
+        "days": "Last {{count}} days",
+        "view": "View",
+        "status": "Status",
+        "noOffers": "No offers",
+        "noOffersOnly": "Only without offers",
+        "viewAttention": "Needs attention"
+      },
+      "empty": {
+        "filteredTitle": "No results for these filters",
+        "filteredDescription": "Change or clear the filters to see more items."
+      },
+      "errors": {
+        "MERGE_CYCLE": {
+          "title": "Merge cycle (MERGE_CYCLE)",
+          "description": "Products that point at each other cannot be merged."
+        },
+        "PAIR_ALREADY_DECIDED": {
+          "title": "Pair already decided",
+          "description": "Another moderator has decided. Refresh the candidate list."
+        },
+        "ATTRIBUTE_EXISTS": {
+          "title": "An attribute with this name already exists",
+          "description": "This category already has an attribute with that name. Rename it or edit the existing one."
+        }
+      },
+      "toasts": {
+        "merged": "Merged",
+        "different": "Marked as different",
+        "attributeSaved": "Attribute saved",
+        "productSaved": "Product saved",
+        "discontinued": "Product withdrawn from the catalog"
+      },
+      "duplicates": {
+        "title": "Duplicate candidates",
+        "subtitle": "Pairs with similarity 0.70–0.90 · above 0.90 merged automatically",
+        "searchPlaceholder": "Search product or GTIN",
+        "tableLabel": "Duplicate candidates",
+        "loadError": "Could not load candidates",
+        "columns": {
+          "a": "Product A",
+          "b": "Product B",
+          "score": "Score",
+          "offers": "Offers",
+          "status": "Status"
+        },
+        "offersValue": "{{a}} + {{b}}",
+        "open": "Compare and merge",
+        "empty": {
+          "title": "No candidates",
+          "description": "The nightly duplicate search found no new pairs to decide."
+        }
+      },
+      "merge": {
+        "back": "Duplicates",
+        "title": "Merge products",
+        "subtitle": "Choose the master card and attribute values",
+        "score": "Score {{score}}",
+        "different": "Different products",
+        "merge": "Merge",
+        "tableLabel": "Attribute comparison",
+        "columns": {
+          "attribute": "Attribute",
+          "a": "A · master",
+          "b": "B",
+          "choice": "Choice"
+        },
+        "attributes": {
+          "name": "Name",
+          "gtin": "GTIN",
+          "brand": "Brand",
+          "capacity": "Capacity",
+          "category": "Category",
+          "photos": "Photos"
+        },
+        "equal": "= equal",
+        "union": "A + B",
+        "unitChoice": "{{side}} (unit)",
+        "choiceLabel": "Value of {{attribute}}",
+        "offersA": "Offers A ({{count}})",
+        "offersB": "Offers B ({{count}})",
+        "offersBMoving": "Offers B ({{count}}) — will be moved",
+        "offerMeta": "{{price}} · MOQ {{moq}}",
+        "moving": "Moving",
+        "noOffers": "No offers",
+        "notFoundTitle": "Pair not found",
+        "notFoundDescription": "The pair may have been decided or removed.",
+        "loadError": "Could not load the pair"
+      },
+      "mergeDialog": {
+        "title": "Merge products?",
+        "description": "{{a}} ← {{b}}",
+        "submit": "Merge products",
+        "offers": "Moved offers",
+        "offersValue": "{{count}} ({{sellers}})",
+        "url": "Card B address",
+        "urlValue": "301 → card A",
+        "prices": "Price history",
+        "pricesValue": "merged",
+        "watchers": "Watchers",
+        "watchersValue": "{{count}} → card A",
+        "irreversibleTitle": "This cannot be undone",
+        "irreversibleDescription": "Card B will be removed from search and replaced by a redirect."
+      },
+      "attributes": {
+        "title": "Category attributes",
+        "subtitle": "Attributes are inherited down the category tree",
+        "add": "Add attribute",
+        "categories": "Categories",
+        "categoryMeta": "{{attributes}} attributes · {{products}} products",
+        "selected": "Selected",
+        "ownTitle": "{{category}} · own attributes",
+        "ownTitleEmpty": "Own attributes",
+        "tableLabel": "Own category attributes",
+        "columns": {
+          "name": "Attribute",
+          "type": "Type",
+          "unit": "Unit",
+          "required": "Requirement"
+        },
+        "required": "Required",
+        "optional": "Optional",
+        "edit": "Edit attribute",
+        "loadError": "Could not load attributes",
+        "empty": {
+          "title": "No own attributes",
+          "description": "This category only uses inherited attributes."
+        }
+      },
+      "attributeDialog": {
+        "title": "Add attribute",
+        "editTitle": "Edit attribute",
+        "description": "Category: {{category}}",
+        "submit": "Save",
+        "name": "Name",
+        "nameRequired": "Enter the attribute name",
+        "type": "Type",
+        "unit": "Unit",
+        "noUnit": "—",
+        "values": "Values",
+        "valuesHint": "Separate values with commas",
+        "valuesRequired": "Enter at least one value",
+        "required": "Required attribute",
+        "filterable": "Used in catalog filters",
+        "note": "The change covers {{products}} products; missing values do not block offers."
+      },
+      "products": {
+        "title": "Catalog products",
+        "subtitle": "{{total}} master cards · {{statuses}} lifecycle statuses",
+        "searchPlaceholder": "Search product, GTIN, brand",
+        "tableLabel": "Catalog products",
+        "loadError": "Could not load products",
+        "columns": {
+          "product": "Product",
+          "category": "Category",
+          "offers": "Offers",
+          "status": "Status",
+          "updated": "Changed"
+        },
+        "edit": "Edit product",
+        "empty": {
+          "title": "No products",
+          "description": "The master catalog has no cards yet."
+        }
+      },
+      "product": {
+        "back": "Products",
+        "meta": "GTIN {{gtin}} · {{category}}",
+        "discontinue": "Withdraw from catalog",
+        "save": "Save",
+        "attributes": "Attributes",
+        "name": "Name",
+        "brand": "Brand",
+        "volume": "Capacity (l)",
+        "application": "Application",
+        "applicationPlaceholder": "Choose application",
+        "nameRequired": "Enter the product name",
+        "brandRequired": "Enter the brand",
+        "synonyms": "Brand synonyms",
+        "noSynonyms": "No brand synonyms",
+        "history": "History",
+        "historyKind": {
+          "CREATED": "Created from a seller proposal",
+          "CATEGORY": "Category changed",
+          "MERGED": "Merged from “{{name}}”",
+          "EDITED": "Attributes changed",
+          "DISCONTINUED": "Withdrawn from catalog"
+        },
+        "historyMeta": "{{date}} · {{actor}}",
+        "notFoundTitle": "Product not found",
+        "notFoundDescription": "Card {{id}} does not exist or was merged.",
+        "loadError": "Could not load the product"
+      },
+      "discontinue": {
+        "title": "Withdraw “{{name}}” from the catalog?",
+        "description": "The card disappears from search and accepts no new offers. Orders in progress are not changed.",
+        "descriptionOffers": "The card accepts no new offers; {{offers}} active offers will expire and until then the product is “Phasing out”. Orders in progress are not changed.",
+        "confirm": "Withdraw from catalog",
+        "cancel": "Keep in catalog"
+      }
+    },
+    "companies": {
+      "title": "Companies",
+      "subtitle_one": "{{count}} company · {{sellers}} sellers · {{reverify}} due for re-verification in 30 days",
+      "subtitle_other": "{{count}} companies · {{sellers}} sellers · {{reverify}} due for re-verification in 30 days",
+      "exportCsv": "Export CSV",
+      "csvFile": "companies",
+      "tableLabel": "Platform companies",
+      "loadError": "Could not load companies",
+      "searchPlaceholder": "Search company, NIP, REGON",
+      "openCompany": "Open company",
+      "columns": {
+        "company": "Company",
+        "nip": "NIP",
+        "capabilities": "Capabilities",
+        "kyb": "KYB",
+        "tier": "Tier · S_s",
+        "reverify": "Re-verification"
+      },
+      "filters": {
+        "kyb": "KYB status",
+        "tier": "Tier",
+        "view": "View",
+        "viewReverify": "Re-verification (30 days)",
+        "viewBlocked": "Blocked"
+      },
+      "empty": {
+        "title": "No companies",
+        "filteredTitle": "No companies match the filters",
+        "filteredDescription": "Change or clear the filters to see more companies."
+      },
+      "kyb": {
+        "REVERIFICATION_DUE": "Re-verification",
+        "reverificationDue": "Re-verify by {{date}}"
+      },
+      "staff": {
+        "person": "Person",
+        "role": "Role",
+        "lastLogin": "Last sign-in"
+      },
+      "staffRole": {
+        "OWN": "Owner",
+        "BUY": "Purchasing",
+        "CFN": "Accounting",
+        "SAL": "Sales",
+        "WOP": "Warehouse",
+        "WSV": "Warehouse manager"
+      },
+      "kpi": {
+        "buyerTier": "Buyer tier",
+        "score": "score {{score}} / 100",
+        "noScore": "no score",
+        "kyb": "KYB",
+        "kybChecked": "last {{date}}",
+        "kybNever": "not verified yet",
+        "orders": "Orders (90 days)",
+        "ordersInReview": "{{count}} in review",
+        "disputes": "Disputes",
+        "disputesOpen_one": "{{count}} open",
+        "disputesOpen_other": "{{count}} open",
+        "disputesResolved": "resolved",
+        "disputesNone": "no disputes"
+      },
+      "history": {
+        "SUBMITTED": "Application submitted",
+        "VERIFIED": "Verified",
+        "REVERIFICATION_REQUIRED": "Re-verification required",
+        "BLOCKED": "Company blocked",
+        "UNBLOCKED": "Company unblocked",
+        "REJECTED": "Application rejected",
+        "due": "due {{date}}",
+        "open": "Open",
+        "closed": "Closed",
+        "ok": "OK",
+        "blockChip": "Block"
+      },
+      "detail": {
+        "back": "Companies",
+        "kybHistory": "KYB history",
+        "kybHistoryNone": "No KYB application to show",
+        "block": "Block company",
+        "unblock": "Unblock company",
+        "blockedTitle": "Company blocked",
+        "blockedDescription": "New orders and offers suspended since {{date}}.",
+        "reverifyTitle": "Re-verification required",
+        "reverifyDescription": "Due {{date}}.",
+        "kpiLabel": "Company indicators",
+        "staffTitle": "Employees",
+        "staffEmpty": "No employees.",
+        "historyTitle": "KYB history",
+        "loadError": "Could not load the company",
+        "notFoundTitle": "Company not found",
+        "notFoundDescription": "Company {{id}} does not exist or was removed."
+      },
+      "block": {
+        "blockTitle": "Block company",
+        "unblockTitle": "Unblock company",
+        "blockSubmit": "Block",
+        "unblockSubmit": "Unblock",
+        "reason": "Reason",
+        "reasonPlaceholder": "Choose a reason",
+        "reasonRequired": "Choose the block reason.",
+        "reasons": {
+          "REVERIFICATION_MISSED": "KYB re-verification missed",
+          "FRAUD_SUSPECTED": "Suspected abuse",
+          "PAYMENT_ARREARS": "Payment arrears",
+          "TERMS_VIOLATION": "Terms violation",
+          "OTHER": "Other reason"
+        },
+        "note": "Internal note",
+        "noteRequired": "Enter an internal note.",
+        "blockNotePlaceholder": "E.g. second re-verification unanswered; overdue invoices.",
+        "unblockNotePlaceholder": "E.g. documents completed, arrears paid.",
+        "warningTitle": "Active orders will not be interrupted",
+        "warningDescription": "The company cannot place new orders or offers; its users will see a block banner.",
+        "unblockInfoTitle": "The company regains full access",
+        "unblockInfoDescription": "Users can place orders and offers again; the block banner disappears.",
+        "toastBlocked": "Company blocked",
+        "toastUnblocked": "Company unblocked"
+      },
+      "errors": {
+        "COMPANY_ALREADY_BLOCKED": {
+          "title": "Company is already blocked",
+          "description": "Refresh the page to see the current state."
+        }
+      }
+    },
+    "disputes": {
+      "title": "Disputes",
+      "subtitle": "Buyer claims after delivery — resolution within 48 h.",
+      "tableLabel": "Disputes",
+      "loadError": "Could not load disputes",
+      "searchPlaceholder": "Search by dispute, order or company",
+      "openDispute": "Open dispute",
+      "columns": {
+        "number": "Dispute / order",
+        "parties": "Parties",
+        "reason": "Reason",
+        "amount": "Amount",
+        "sla": "SLA due",
+        "status": "Status"
+      },
+      "reason": {
+        "damage": "Damage",
+        "shortage": "Shortage",
+        "mismatch": "Mismatch",
+        "other": "Other"
+      },
+      "filters": {
+        "status": "Status",
+        "status_open": "open",
+        "status_overdue": "past SLA",
+        "status_resolved": "resolved",
+        "reason": "Reason",
+        "sla": "SLA due",
+        "sla_24h": "within 24 h",
+        "sla_later": "later",
+        "view": "View",
+        "viewMine": "My cases"
+      },
+      "empty": {
+        "title": "No disputes",
+        "filteredTitle": "No disputes match the filters",
+        "filteredDescription": "Change or clear the filters."
+      },
+      "kpi": {
+        "label": "Dispute indicators",
+        "open": "Open",
+        "openOverdue": "{{count}} past SLA",
+        "avgTime": "Average resolution time",
+        "hours": "{{count}} h",
+        "hoursDelta": "{{value}} h",
+        "vsLastMonth": "vs previous month",
+        "amount": "Amount in dispute",
+        "amountNote": "open disputes",
+        "credits": "Corrections (this month)",
+        "creditsTotal": "total {{amount}}"
+      },
+      "detail": {
+        "back": "Disputes",
+        "title": "Dispute {{number}}",
+        "takeOver": "Take the case",
+        "toastTaken": "Case taken",
+        "pod": "PoD",
+        "resolve": "Resolve",
+        "banner": {
+          "statusOpen": "Dispute status: Open",
+          "openDescription": "The seller has 48 h to respond.",
+          "statusReview": "Dispute status: Under review",
+          "reviewDescription": "Case taken by {{name}}.",
+          "resolved": "Dispute resolved",
+          "resolved_CREDIT": "Correction {{amount}} issued {{date}} ({{creditNote}}).",
+          "resolved_REFUND": "Refund {{amount}} ordered {{date}} ({{creditNote}}).",
+          "resolved_ACCEPT": "Claim rejected {{date}} — invoices unchanged."
+        },
+        "buyer": "Buyer · {{name}}",
+        "seller": "Seller · {{name}}",
+        "claim": "Claim",
+        "evidence": "Evidence",
+        "photos_one": "{{count}} photo",
+        "photos_other": "{{count}} photos",
+        "proposal": "Proposal",
+        "proposals": {
+          "CREDIT": "invoice correction",
+          "REFUND": "full refund",
+          "ACCEPT": "reject the claim"
+        },
+        "sellerPending": "The seller has not responded yet.",
+        "deliveryEvidence": "Delivery evidence",
+        "podAt": "PoD",
+        "podValue": "{{date}} · signed {{name}}",
+        "podNote": "Noted on PoD",
+        "seal": "Seal",
+        "sealIntact": "intact",
+        "sealBroken": "broken",
+        "gps": "GPS",
+        "gpsValue": "{{meters}} m from the delivery address",
+        "trip": "Trip",
+        "tracking": "Trip tracking",
+        "trackingHint": "Trip view is available in the Logistics module",
+        "correction": "Proposed correction",
+        "correctionDone": "Correction",
+        "invoice": "Invoice",
+        "line": "Line",
+        "quantity": "Quantity",
+        "net": "Net",
+        "vat": "VAT {{rate}} %",
+        "creditNote": "Credit note",
+        "grossCorrection": "Gross correction",
+        "sla": "SLA",
+        "paymentWindow": "until the payment window ends",
+        "deadline": "Resolution due: {{date}}",
+        "resolvedAt": "Resolved: {{date}} · {{name}}",
+        "hint": "The resolution creates a credit note for the seller and a refund for the buyer (Stripe refund).",
+        "loadError": "Could not load the dispute",
+        "notFoundTitle": "Dispute not found",
+        "notFoundDescription": "Dispute {{id}} does not exist."
+      },
+      "resolve": {
+        "title": "Resolve dispute",
+        "decision": "Decision",
+        "decisions": {
+          "CREDIT": {
+            "title": "Correction",
+            "description": "credit note"
+          },
+          "REFUND": {
+            "title": "Refund",
+            "description": "full refund"
+          },
+          "ACCEPT": {
+            "title": "Rejection",
+            "description": "no change"
+          }
+        },
+        "amount": "Correction amount (gross)",
+        "amountMax": "Maximum {{max}} (invoice value)",
+        "amountRequired": "Enter the correction amount.",
+        "justification": "Justification",
+        "justificationPlaceholder": "E.g. PoD confirms the shortage (photo 2, driver note).",
+        "justificationRequired": "Enter the justification.",
+        "whatHappens": "What happens",
+        "effect": {
+          "CREDIT": "We will issue credit note {{creditNote}} to {{invoice}} and refund {{amount}} to the buyer's card.",
+          "REFUND": "We will issue a 100 % correction to {{invoice}} ({{creditNote}}) and refund {{amount}}; the order will be cancelled.",
+          "ACCEPT": "The claim will be rejected; invoices stay unchanged and the order is closed."
+        },
+        "submit": "Confirm resolution",
+        "toast": {
+          "CREDIT": "Dispute resolved — correction issued",
+          "REFUND": "Dispute resolved — refund ordered",
+          "ACCEPT": "Dispute resolved — claim rejected"
+        }
+      },
+      "errors": {
+        "CREDIT_EXCEEDS_INVOICE": {
+          "title": "Correction exceeds the invoice (422 CREDIT_EXCEEDS_INVOICE)",
+          "description": "Maximum {{max}}."
+        },
+        "DISPUTE_ALREADY_RESOLVED": {
+          "title": "Dispute already resolved",
+          "description": "Refresh the page to see the decision."
+        },
+        "DISPUTE_EXISTS": {
+          "title": "Dispute already exists",
+          "description": "Add a comment to the open dispute."
+        },
+        "DISPUTE_WINDOW_CLOSED": {
+          "title": "The dispute window has closed",
+          "description": "Disputes can be opened up to 72 h after delivery."
+        }
+      }
+    }
+  }
+}

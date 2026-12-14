@@ -1,0 +1,39 @@
+# Routes come from application.yml; downstream URLs are overridden per test (`*_SERVICE_URL`).
+spring:
+  application:
+    name: gateway
+  main:
+    web-application-type: reactive
+
+server:
+  port: 0
+
+# No Redis in CI: the Redis health contributor would turn /actuator/health into 503 DOWN (the rate limiter is mocked
+# or uses Testcontainers in the tests that need it).
+management:
+  health:
+    redis:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    urls:
+      - name: "API Gateway"
+        url: /v3/api-docs
+      - name: "Aggregated Platform API"
+        url: /v3/api-docs/aggregated
+      - name: "User Service"
+        url: /user-service/v3/api-docs
+
+gateway:
+  openapi:
+    aggregation:
+      enabled: true
+      excluded-services:
+        - keycloak
+        - gateway

@@ -1,0 +1,6 @@
+#
+#Thu Nov 26 22:01:51 CET 2026
+no\ classes\ should\ use\ field\ injection,\ because\ field\ injection\ is\ considered\ harmful;\ use\ constructor\ injection\ or\ setter\ injection\ instead;\ see\ https\://stackoverflow.com/q/39890849\ for\ detailed\ explanations=f06205ec-eb9b-46af-8bc7-8c13cd24ad08
+no\ classes\ that\ are\ annotated\ with\ @RestController\ or\ are\ annotated\ with\ @Controller\ should\ depend\ on\ classes\ that\ assignable\ to\ org.springframework.data.repository.Repository\ or\ annotated\ with\ @Repository,\ because\ T-ARCH-01\:\ controllers\ ->\ services\ ->\ repositories\ (vault\ note\ 16\ \u00A78)=b6f59f7f-93d4-4f8f-8e91-df2f7022afdf
+no\ classes\ that\ reside\ in\ a\ package\ 'com.marianciuc.nexifly.analytics..domain..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ 'org.springframework..',\ because\ T-ARCH-01\:\ domain..\ is\ framework-free\ (vault\ note\ 16\ \u00A78)=dc801f28-ed60-47ee-9afa-f41a7cf92ab2
+slices\ matching\ 'com.marianciuc.nexifly.analytics.(*)..'\ should\ be\ free\ of\ cycles,\ because\ T-ARCH-01\:\ no\ package\ cycles\ (vault\ note\ 16\ \u00A78)=b8979371-1b5a-4785-90f9-070b4da74ea3

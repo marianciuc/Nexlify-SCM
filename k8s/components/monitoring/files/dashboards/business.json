@@ -1,0 +1,191 @@
+{
+ "uid": "nexlify-business",
+ "title": "Nexlify · Бизнес",
+ "tags": [
+  "nexlify",
+  "business"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "30s",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "type": "timeseries",
+   "title": "Orders per day",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "analytics-pg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "analytics-pg"
+     },
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT date_trunc('day', submitted_at) AS time, count(*) AS orders FROM analytics.order_facts WHERE $__timeFilter(submitted_at) GROUP BY 1 ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 1
+  },
+  {
+   "type": "timeseries",
+   "title": "GMV per day (PLN net)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "analytics-pg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "analytics-pg"
+     },
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT date_trunc('day', submitted_at) AS time, sum(goods_net) AS gmv FROM analytics.order_facts WHERE $__timeFilter(submitted_at) GROUP BY 1 ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyPLN"
+    },
+    "overrides": []
+   },
+   "options": {},
+   "id": 2
+  },
+  {
+   "type": "timeseries",
+   "title": "Savings per delivery day (PLN, CO2 kg)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "analytics-pg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "analytics-pg"
+     },
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT delivery_date::timestamptz AS time, sum(savings) AS savings_pln, sum(co2_kg_solo - co2_kg_total) AS co2_saved_kg FROM analytics.planning_run_facts WHERE $__timeFilter(delivery_date::timestamptz) GROUP BY 1 ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 3
+  },
+  {
+   "type": "stat",
+   "title": "OTIF (delivered orders)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "analytics-pg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 8,
+    "w": 6,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "analytics-pg"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT round(100.0 * avg(CASE WHEN on_time AND in_full THEN 1 ELSE 0 END), 1) AS otif_pct, count(*) AS delivered FROM analytics.order_facts WHERE delivered_at IS NOT NULL"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 4
+  },
+  {
+   "type": "stat",
+   "title": "Fill ratio (avg of runs)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "analytics-pg"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 8,
+    "w": 6,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "analytics-pg"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT round(avg(avg_fill_weight) * 100, 1) AS weight_pct, round(avg(avg_fill_floor) * 100, 1) AS floor_pct FROM analytics.planning_run_facts"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 5
+  }
+ ],
+ "templating": {
+  "list": []
+ },
+ "annotations": {
+  "list": []
+ }
+}

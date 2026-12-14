@@ -1,0 +1,789 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-25T22:13:23+00:00",
+  "title": "Design System: Nexlify SCM",
+  "extensions": {
+    "colorMeta": {
+      "enamel-gentian-5010": {
+        "role": "secondary",
+        "displayName": "Gentian Rail, RAL 5010",
+        "canonical": "oklch(0.372 0.097 259.2)",
+        "tonalRamp": [
+          "oklch(0.15 0.041 259.2)",
+          "oklch(0.26 0.056 259.2)",
+          "oklch(0.37 0.072 259.2)",
+          "oklch(0.48 0.087 259.2)",
+          "oklch(0.60 0.090 259.2)",
+          "oklch(0.72 0.073 259.2)",
+          "oklch(0.84 0.056 259.2)",
+          "oklch(0.95 0.041 259.2)"
+        ]
+      },
+      "enamel-sky-5015": {
+        "role": "tertiary",
+        "displayName": "Sky Blue, RAL 5015",
+        "canonical": "oklch(0.543 0.121 247.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.051 247.3)",
+          "oklch(0.26 0.070 247.3)",
+          "oklch(0.37 0.089 247.3)",
+          "oklch(0.48 0.109 247.3)",
+          "oklch(0.60 0.112 247.3)",
+          "oklch(0.72 0.091 247.3)",
+          "oklch(0.84 0.070 247.3)",
+          "oklch(0.95 0.051 247.3)"
+        ]
+      },
+      "enamel-signal-1003": {
+        "role": "primary",
+        "displayName": "Signal Yellow, RAL 1003",
+        "canonical": "oklch(0.813 0.167 82.0)",
+        "tonalRamp": [
+          "oklch(0.15 0.070 82.0)",
+          "oklch(0.26 0.097 82.0)",
+          "oklch(0.37 0.123 82.0)",
+          "oklch(0.48 0.150 82.0)",
+          "oklch(0.60 0.155 82.0)",
+          "oklch(0.72 0.126 82.0)",
+          "oklch(0.84 0.097 82.0)",
+          "oklch(0.95 0.070 82.0)"
+        ]
+      },
+      "enamel-traffic-orange-2009": {
+        "role": "tertiary",
+        "displayName": "Traffic Orange, RAL 2009",
+        "canonical": "oklch(0.635 0.185 42.2)",
+        "tonalRamp": [
+          "oklch(0.15 0.077 42.2)",
+          "oklch(0.26 0.107 42.2)",
+          "oklch(0.37 0.137 42.2)",
+          "oklch(0.48 0.166 42.2)",
+          "oklch(0.60 0.172 42.2)",
+          "oklch(0.72 0.139 42.2)",
+          "oklch(0.84 0.107 42.2)",
+          "oklch(0.95 0.077 42.2)"
+        ]
+      },
+      "enamel-traffic-red-3020": {
+        "role": "tertiary",
+        "displayName": "Traffic Red, RAL 3020",
+        "canonical": "oklch(0.536 0.202 27.9)",
+        "tonalRamp": [
+          "oklch(0.15 0.084 27.9)",
+          "oklch(0.26 0.117 27.9)",
+          "oklch(0.37 0.149 27.9)",
+          "oklch(0.48 0.181 27.9)",
+          "oklch(0.60 0.187 27.9)",
+          "oklch(0.72 0.152 27.9)",
+          "oklch(0.84 0.117 27.9)",
+          "oklch(0.95 0.084 27.9)"
+        ]
+      },
+      "enamel-traffic-green-6024": {
+        "role": "tertiary",
+        "displayName": "Traffic Green, RAL 6024",
+        "canonical": "oklch(0.542 0.118 162.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.049 162.3)",
+          "oklch(0.26 0.068 162.3)",
+          "oklch(0.37 0.087 162.3)",
+          "oklch(0.48 0.106 162.3)",
+          "oklch(0.60 0.109 162.3)",
+          "oklch(0.72 0.089 162.3)",
+          "oklch(0.84 0.068 162.3)",
+          "oklch(0.95 0.049 162.3)"
+        ]
+      },
+      "enamel-blue-lilac-4005": {
+        "role": "tertiary",
+        "displayName": "Blue Lilac, RAL 4005",
+        "canonical": "oklch(0.575 0.087 292.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.036 292.3)",
+          "oklch(0.26 0.050 292.3)",
+          "oklch(0.37 0.064 292.3)",
+          "oklch(0.48 0.078 292.3)",
+          "oklch(0.60 0.081 292.3)",
+          "oklch(0.72 0.065 292.3)",
+          "oklch(0.84 0.050 292.3)",
+          "oklch(0.95 0.036 292.3)"
+        ]
+      },
+      "enamel-traffic-purple-4006": {
+        "role": "tertiary",
+        "displayName": "Traffic Purple, RAL 4006",
+        "canonical": "oklch(0.476 0.146 342.0)",
+        "tonalRamp": [
+          "oklch(0.15 0.061 342.0)",
+          "oklch(0.26 0.084 342.0)",
+          "oklch(0.37 0.108 342.0)",
+          "oklch(0.48 0.131 342.0)",
+          "oklch(0.60 0.135 342.0)",
+          "oklch(0.72 0.110 342.0)",
+          "oklch(0.84 0.084 342.0)",
+          "oklch(0.95 0.061 342.0)"
+        ]
+      },
+      "enamel-honey-1005": {
+        "role": "tertiary",
+        "displayName": "Honey Yellow, RAL 1005",
+        "canonical": "oklch(0.629 0.127 87.8)",
+        "tonalRamp": [
+          "oklch(0.15 0.053 87.8)",
+          "oklch(0.26 0.073 87.8)",
+          "oklch(0.37 0.094 87.8)",
+          "oklch(0.48 0.114 87.8)",
+          "oklch(0.60 0.118 87.8)",
+          "oklch(0.72 0.096 87.8)",
+          "oklch(0.84 0.073 87.8)",
+          "oklch(0.95 0.053 87.8)"
+        ]
+      },
+      "enamel-anthracite-7016": {
+        "role": "tertiary",
+        "displayName": "Anthracite, RAL 7016",
+        "canonical": "oklch(0.360 0.011 236.9)",
+        "tonalRamp": [
+          "oklch(0.15 0.005 236.9)",
+          "oklch(0.26 0.006 236.9)",
+          "oklch(0.37 0.008 236.9)",
+          "oklch(0.48 0.010 236.9)",
+          "oklch(0.60 0.010 236.9)",
+          "oklch(0.72 0.008 236.9)",
+          "oklch(0.84 0.006 236.9)",
+          "oklch(0.95 0.005 236.9)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Gentian Ink",
+        "canonical": "oklch(0.439 0.133 259.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.056 259.3)",
+          "oklch(0.26 0.077 259.3)",
+          "oklch(0.37 0.098 259.3)",
+          "oklch(0.48 0.119 259.3)",
+          "oklch(0.60 0.123 259.3)",
+          "oklch(0.72 0.100 259.3)",
+          "oklch(0.84 0.077 259.3)",
+          "oklch(0.95 0.056 259.3)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "neutral",
+        "displayName": "Plate White Ink",
+        "canonical": "oklch(1.000 0.000 0)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "signal": {
+        "role": "primary",
+        "displayName": "Signal Yellow (action)",
+        "canonical": "oklch(0.813 0.167 82.0)",
+        "tonalRamp": [
+          "oklch(0.15 0.070 82.0)",
+          "oklch(0.26 0.097 82.0)",
+          "oklch(0.37 0.123 82.0)",
+          "oklch(0.48 0.150 82.0)",
+          "oklch(0.60 0.155 82.0)",
+          "oklch(0.72 0.126 82.0)",
+          "oklch(0.84 0.097 82.0)",
+          "oklch(0.95 0.070 82.0)"
+        ]
+      },
+      "signal-hover": {
+        "role": "neutral",
+        "displayName": "Signal Yellow Pressed",
+        "canonical": "oklch(0.768 0.158 81.3)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "signal-foreground": {
+        "role": "neutral",
+        "displayName": "Jet Black on Signal",
+        "canonical": "oklch(0.205 0.006 271.1)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Traffic White, RAL 9016",
+        "canonical": "oklch(0.958 0.007 97.4)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Jet Black, RAL 9005",
+        "canonical": "oklch(0.205 0.006 271.1)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Plate White",
+        "canonical": "oklch(1.000 0.000 0)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Basalt 200",
+        "canonical": "oklch(0.928 0.010 93.6)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Basalt 600",
+        "canonical": "oklch(0.480 0.011 258.4)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "accent": {
+        "role": "neutral",
+        "displayName": "Gentian Wash",
+        "canonical": "oklch(0.941 0.014 258.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.006 258.3)",
+          "oklch(0.26 0.008 258.3)",
+          "oklch(0.37 0.010 258.3)",
+          "oklch(0.48 0.013 258.3)",
+          "oklch(0.60 0.013 258.3)",
+          "oklch(0.72 0.011 258.3)",
+          "oklch(0.84 0.008 258.3)",
+          "oklch(0.95 0.006 258.3)"
+        ]
+      },
+      "accent-foreground": {
+        "role": "neutral",
+        "displayName": "Deep Gentian Ink",
+        "canonical": "oklch(0.321 0.085 259.2)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Basalt Hairline",
+        "canonical": "oklch(0.869 0.011 95.2)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "Basalt Field Stroke",
+        "canonical": "oklch(0.630 0.014 91.6)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "destructive": {
+        "role": "tertiary",
+        "displayName": "Traffic Red (destructive)",
+        "canonical": "oklch(0.536 0.202 27.9)",
+        "tonalRamp": [
+          "oklch(0.15 0.084 27.9)",
+          "oklch(0.26 0.117 27.9)",
+          "oklch(0.37 0.149 27.9)",
+          "oklch(0.48 0.181 27.9)",
+          "oklch(0.60 0.187 27.9)",
+          "oklch(0.72 0.152 27.9)",
+          "oklch(0.84 0.117 27.9)",
+          "oklch(0.95 0.084 27.9)"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Traffic Green (success)",
+        "canonical": "oklch(0.542 0.118 162.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.049 162.3)",
+          "oklch(0.26 0.068 162.3)",
+          "oklch(0.37 0.087 162.3)",
+          "oklch(0.48 0.106 162.3)",
+          "oklch(0.60 0.109 162.3)",
+          "oklch(0.72 0.089 162.3)",
+          "oklch(0.84 0.068 162.3)",
+          "oklch(0.95 0.049 162.3)"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Traffic Orange-Yellow (warning, RAL 2003)",
+        "canonical": "oklch(0.735 0.161 58.8)",
+        "tonalRamp": [
+          "oklch(0.15 0.067 58.8)",
+          "oklch(0.26 0.093 58.8)",
+          "oklch(0.37 0.119 58.8)",
+          "oklch(0.48 0.145 58.8)",
+          "oklch(0.60 0.149 58.8)",
+          "oklch(0.72 0.121 58.8)",
+          "oklch(0.84 0.093 58.8)",
+          "oklch(0.95 0.067 58.8)"
+        ]
+      },
+      "info": {
+        "role": "tertiary",
+        "displayName": "Sky Blue (info)",
+        "canonical": "oklch(0.543 0.121 247.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.051 247.3)",
+          "oklch(0.26 0.070 247.3)",
+          "oklch(0.37 0.089 247.3)",
+          "oklch(0.48 0.109 247.3)",
+          "oklch(0.60 0.112 247.3)",
+          "oklch(0.72 0.091 247.3)",
+          "oklch(0.84 0.070 247.3)",
+          "oklch(0.95 0.051 247.3)"
+        ]
+      },
+      "sidebar": {
+        "role": "secondary",
+        "displayName": "Gentian Rail",
+        "canonical": "oklch(0.372 0.097 259.2)",
+        "tonalRamp": [
+          "oklch(0.15 0.041 259.2)",
+          "oklch(0.26 0.056 259.2)",
+          "oklch(0.37 0.072 259.2)",
+          "oklch(0.48 0.087 259.2)",
+          "oklch(0.60 0.090 259.2)",
+          "oklch(0.72 0.073 259.2)",
+          "oklch(0.84 0.056 259.2)",
+          "oklch(0.95 0.041 259.2)"
+        ]
+      },
+      "sidebar-foreground": {
+        "role": "neutral",
+        "displayName": "Rail Ink",
+        "canonical": "oklch(0.923 0.017 259.4)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "sidebar-accent": {
+        "role": "neutral",
+        "displayName": "Rail Active",
+        "canonical": "oklch(0.423 0.104 258.8)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "sidebar-border": {
+        "role": "neutral",
+        "displayName": "Rail Hairline",
+        "canonical": "oklch(0.454 0.104 257.9)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "basalt-50": {
+        "role": "neutral",
+        "displayName": "Basalt 50",
+        "canonical": "oklch(0.973 0.005 95.1)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      },
+      "basalt-950": {
+        "role": "neutral",
+        "displayName": "Basalt 950",
+        "canonical": "oklch(0.187 0.006 271.1)",
+        "tonalRamp": [
+          "oklch(0.187 0.006 271.1)",
+          "oklch(0.276 0.008 264.4)",
+          "oklch(0.375 0.011 264.4)",
+          "oklch(0.480 0.011 258.4)",
+          "oklch(0.630 0.014 91.6)",
+          "oklch(0.757 0.014 93.0)",
+          "oklch(0.869 0.011 95.2)",
+          "oklch(0.958 0.007 97.4)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Auth hero line on the rail panel only."
+      },
+      "headline": {
+        "displayName": "Heading 1",
+        "purpose": "Page titles; the 24px ceiling for working screens."
+      },
+      "title": {
+        "displayName": "Heading 2",
+        "purpose": "Auth card titles, section heads."
+      },
+      "title-sm": {
+        "displayName": "Heading 3",
+        "purpose": "Card titles, dialog sections."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base text for tables, forms, prose (500 for strong)."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Metadata, helper text, status chip labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase semi-condensed table heads, field groups, KPI and key-value labels, RAL codes."
+      },
+      "kpi": {
+        "displayName": "KPI",
+        "purpose": "Standalone big figures (donut centre, scorecard), tabular."
+      },
+      "kpi-mono": {
+        "displayName": "KPI Mono",
+        "purpose": "KPI strip values, tabular, slashed zero."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Identifiers, amounts, counts, stage codes."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-xs",
+        "value": "0 1px 0 0 rgb(22 23 26 / 0.04)",
+        "purpose": "Map markers over tiles."
+      },
+      {
+        "name": "shadow-sm",
+        "value": "0 1px 2px 0 rgb(22 23 26 / 0.06)",
+        "purpose": "Larger map stop markers."
+      },
+      {
+        "name": "shadow-lg",
+        "value": "0 12px 28px -6px rgb(22 23 26 / 0.22), 0 2px 4px 0 rgb(22 23 26 / 0.06)",
+        "purpose": "The one overlay shadow: dialogs, sheets, drawers, popovers, menus, selects, toasts."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default expo ease-out for every transition."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Symmetric moves."
+      },
+      {
+        "name": "dur-instant",
+        "value": "100ms",
+        "purpose": "Immediate feedback."
+      },
+      {
+        "name": "dur-fast",
+        "value": "140ms",
+        "purpose": "Hover and colour feedback on buttons, rows, fields, cards."
+      },
+      {
+        "name": "dur-base",
+        "value": "200ms",
+        "purpose": "State changes; rail marker travel."
+      },
+      {
+        "name": "dur-overlay",
+        "value": "260ms",
+        "purpose": "Dialogs and popovers open; workspace fan deck (25ms stagger)."
+      },
+      {
+        "name": "chain-marker",
+        "value": "220ms expo.out travel, scaleX 1.08 -> 1 over 280ms power3.out",
+        "purpose": "Signal bar under the order chain travelling to the selected stage."
+      },
+      {
+        "name": "nx-settle",
+        "value": "160ms translateY(4px)->0 + fade",
+        "purpose": "Single settle when route content arrives."
+      },
+      {
+        "name": "rail-marker-overshoot",
+        "value": "scaleY 1.18 -> 1, 260ms power3.out",
+        "purpose": "The one damped overshoot when the selection marker travels."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "768px"
+      },
+      {
+        "name": "tablet",
+        "value": "1024px"
+      },
+      {
+        "name": "desktop",
+        "value": "1440px"
+      },
+      {
+        "name": "driver-mobile-canvas",
+        "value": "390px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Signal-yellow plate: the one primary action per view.",
+      "html": "<button class=\"ds-btn-primary\">Utwórz zamówienie</button>",
+      "css": ".ds-btn-primary{font-family:Barlow,ui-sans-serif,system-ui,sans-serif;height:36px;padding:8px 16px;border:1px solid transparent;border-radius:3px;background:var(--signal,oklch(0.813 0.167 82));color:var(--signal-foreground,oklch(0.205 0.006 271.1));font-size:14px;font-weight:600;cursor:pointer;transition:background-color 140ms cubic-bezier(0.16,1,0.3,1)}.ds-btn-primary:hover{background:var(--signal-hover,oklch(0.768 0.158 81.3))}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid var(--ring,oklch(0.439 0.133 259.3));outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "White plate on a hairline for every non-primary action.",
+      "html": "<button class=\"ds-btn-secondary\">Eksportuj</button>",
+      "css": ".ds-btn-secondary{font-family:Barlow,ui-sans-serif,system-ui,sans-serif;height:36px;padding:8px 16px;border:1px solid var(--border,oklch(0.869 0.011 95.2));border-radius:3px;background:var(--card,#fff);color:var(--foreground,oklch(0.205 0.006 271.1));font-size:14px;font-weight:500;cursor:pointer;transition:background-color 140ms cubic-bezier(0.16,1,0.3,1)}.ds-btn-secondary:hover{background:var(--muted,oklch(0.928 0.01 93.6))}.ds-btn-secondary:active{transform:translateY(1px)}.ds-btn-secondary:focus-visible{outline:2px solid var(--ring,oklch(0.439 0.133 259.3));outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost-hover",
+      "description": "Strokeless action for toolbars and rows; gentian wash on hover.",
+      "html": "<button class=\"ds-btn-ghost\">Filtry</button>",
+      "css": ".ds-btn-ghost{font-family:Barlow,ui-sans-serif,system-ui,sans-serif;height:36px;padding:8px 16px;border:1px solid transparent;border-radius:3px;background:transparent;color:var(--foreground,oklch(0.205 0.006 271.1));font-size:14px;font-weight:500;cursor:pointer;transition:background-color 140ms cubic-bezier(0.16,1,0.3,1),color 140ms}.ds-btn-ghost:hover{background:var(--accent,oklch(0.941 0.014 258.3));color:var(--accent-foreground,oklch(0.321 0.085 259.2))}.ds-btn-ghost:focus-visible{outline:2px solid var(--ring,oklch(0.439 0.133 259.3));outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "White plate field, 60% basalt stroke, gentian focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"NIP lub nazwa firmy\" />",
+      "css": ".ds-input{font-family:Barlow,ui-sans-serif,system-ui,sans-serif;height:36px;width:260px;padding:4px 12px;border:1px solid color-mix(in oklch,var(--input,oklch(0.63 0.014 91.6)) 60%,transparent);border-radius:3px;background:var(--card,#fff);color:var(--foreground,oklch(0.205 0.006 271.1));font-size:14px;outline:none;transition:border-color 140ms,box-shadow 140ms}.ds-input::placeholder{color:var(--muted-foreground,oklch(0.48 0.011 258.4))}.ds-input:hover{border-color:var(--input,oklch(0.63 0.014 91.6))}.ds-input:focus-visible{border-color:var(--primary,oklch(0.439 0.133 259.3));box-shadow:0 0 0 1px var(--primary,oklch(0.439 0.133 259.3))}"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "status-chip",
+      "description": "Swatch tile plus label in the tone's ink; no plate. Tile form encodes state (solid, hatched, outline, struck).",
+      "html": "<span class=\"ds-chip ds-ok\"><span class=\"ds-tile ds-solid\"></span>Dostarczone</span> <span class=\"ds-chip ds-warn\"><span class=\"ds-tile ds-hatched\"></span>Oczekuje na płatność</span> <span class=\"ds-chip ds-mut\"><span class=\"ds-tile ds-outline\"></span>Szkic</span> <span class=\"ds-chip ds-mut\"><span class=\"ds-tile ds-struck\"></span><s>Anulowane</s></span>",
+      "css": ".ds-chip{font-family:Barlow,ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;height:20px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;margin:2px 8px 2px 0}.ds-tile{width:12px;height:12px;border-radius:1px;box-sizing:border-box}.ds-solid{background:var(--s);border:1px solid var(--s)}.ds-hatched{background-image:repeating-linear-gradient(-45deg,var(--s) 0 2px,transparent 2px 6px);border:1px solid var(--s)}.ds-outline{border:1.5px solid var(--s)}.ds-struck{border:1.5px solid var(--s);background-image:linear-gradient(to top right,transparent calc(50% - .75px),var(--s) calc(50% - .75px) calc(50% + .75px),transparent calc(50% + .75px))}.ds-ok{color:var(--status-success-fg,#006644);--s:var(--status-success-border,#00845a)}.ds-warn{color:var(--status-warning-fg,#7a4e00);--s:var(--status-warning-border,#f7b500)}.ds-mut{color:var(--status-muted-fg,#5a5e64);--s:var(--status-muted-border,#b3b0a6)}"
+    },
+    {
+      "name": "KPI Strip",
+      "kind": "card",
+      "refersTo": "kpi-plate",
+      "description": "KpiGrid: KPI plates joined into one bordered strip, enamel rule on top, Label caption with RAL code, mono value.",
+      "html": "<div class=\"ds-kpis\"><div class=\"ds-kpi\" style=\"--e:#1f4f9a\"><div class=\"ds-kh\"><span>Wartość zamówień</span><span>RAL 5010</span></div><div class=\"ds-kv\">412 380 zł</div><div class=\"ds-kd\"><b>+12,4 %</b> vs 30 dni</div></div><div class=\"ds-kpi\" style=\"--e:#e2590f\"><div class=\"ds-kh\"><span>W drodze</span><span>RAL 2009</span></div><div class=\"ds-kv\">128</div><div class=\"ds-kd\">dziś 14 dostaw</div></div><div class=\"ds-kpi\" style=\"--e:#c8201e\"><div class=\"ds-kh\"><span>Po terminie</span><span>RAL 3020</span></div><div class=\"ds-kv\">6</div><div class=\"ds-kd\"><b class=\"bad\">+2</b> od wczoraj</div></div></div>",
+      "css": ".ds-kpis{font-family:Barlow,ui-sans-serif,system-ui,sans-serif;display:grid;grid-template-columns:repeat(3,180px);border:1px solid var(--border,#d6d4cc);border-radius:4px;background:var(--card,#fff);overflow:hidden}.ds-kpi{position:relative;display:flex;flex-direction:column;gap:4px;padding:16px 16px 12px;color:var(--foreground,#16171a)}.ds-kpi+.ds-kpi{border-left:1px solid var(--border,#d6d4cc)}.ds-kpi::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--e)}.ds-kh{display:flex;justify-content:space-between;gap:8px;font-family:'Barlow Semi Condensed',Barlow,sans-serif;font-size:11px;line-height:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground,#5a5e64)}.ds-kh span+span{opacity:.7}.ds-kv{font-family:'JetBrains Mono',monospace;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums slashed-zero}.ds-kd{font-size:12px;line-height:16px;color:var(--muted-foreground,#5a5e64)}.ds-kd b{font-family:'JetBrains Mono',monospace;font-weight:500;color:var(--status-success-fg,#006644)}.ds-kd b.bad{color:var(--status-danger-fg,#a51b19)}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White plate on a 1px hairline, 4px corners, no shadow.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-label\">Zamówienia w drodze</div><div class=\"ds-card-kpi\">128</div></div>",
+      "css": ".ds-card{font-family:Barlow,ui-sans-serif,system-ui,sans-serif;width:220px;padding:16px;border:1px solid var(--border,oklch(0.869 0.011 95.2));border-radius:4px;background:var(--card,#fff);color:var(--foreground,oklch(0.205 0.006 271.1));transition:border-color 140ms}.ds-card:hover{border-color:var(--input,oklch(0.63 0.014 91.6))}.ds-card-label{font-family:'Barlow Semi Condensed',Barlow,sans-serif;font-size:11px;line-height:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground,oklch(0.48 0.011 258.4))}.ds-card-kpi{font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:8px}"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Gentian rail rows; the active row fills rail-accent and carries the 3px signal marker.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-rail-item\" href=\"#\">Pulpit</a><a class=\"ds-rail-item is-active\" href=\"#\" aria-current=\"page\">Zamówienia</a><a class=\"ds-rail-item\" href=\"#\">Faktury</a><div class=\"ds-rail-foot\"><span class=\"ds-rail-sw\"></span>RAL 5010 · Enzianblau</div></nav>",
+      "css": ".ds-rail{font-family:Barlow,ui-sans-serif,system-ui,sans-serif;width:256px;padding:8px 0;background:var(--sidebar,oklch(0.372 0.097 259.2));display:flex;flex-direction:column}.ds-rail-item{position:relative;display:flex;align-items:center;height:36px;padding:0 20px;font-size:14px;font-weight:500;color:var(--sidebar-foreground,oklch(0.923 0.017 259.4));text-decoration:none;transition:background-color 140ms}.ds-rail-item:hover{background:color-mix(in oklch,var(--sidebar-accent,oklch(0.423 0.104 258.8)) 60%,transparent);color:#fff}.ds-rail-item.is-active{background:var(--sidebar-accent,oklch(0.423 0.104 258.8));color:#fff;font-weight:600}.ds-rail-item.is-active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--signal,oklch(0.813 0.167 82))}.ds-rail-item:focus-visible{outline:2px solid var(--signal,oklch(0.813 0.167 82));outline-offset:-2px}.ds-rail-foot{display:flex;align-items:center;gap:8px;margin-top:12px;padding:12px 20px 4px;border-top:1px solid var(--sidebar-border,oklch(0.454 0.104 257.9));font-family:'JetBrains Mono',monospace;font-size:10px;color:color-mix(in oklch,var(--sidebar-foreground,#dfe6f1) 70%,transparent)}.ds-rail-sw{width:12px;height:12px;border:1px solid #fff;border-radius:1px}"
+    },
+    {
+      "name": "Order Chain Strip",
+      "kind": "custom",
+      "description": "Signature strip of joined stage plates: enamel band, mono code + RAL code, label, mono count. Active solid, pending 8px hatched band, signal bar under the strip marks selection.",
+      "html": "<div class=\"ds-chainw\"><ol class=\"ds-chain\"><li class=\"ds-stage\" style=\"--s:#2874b2\"><span class=\"ds-top\"><span>01</span><span class=\"ds-ral\">RAL 5015</span></span><span class=\"ds-row\"><span>RFQ</span><b>12</b></span></li><li class=\"ds-stage is-pending\" style=\"--s:#7a6fa8\"><span class=\"ds-top\"><span>03</span><span class=\"ds-ral\">RAL 4005</span></span><span class=\"ds-row\"><span>Kompletacja</span><b>7</b></span></li><li class=\"ds-stage is-active\" style=\"--s:#00845a\"><span class=\"ds-top\"><span>05</span><span class=\"ds-ral\">RAL 6024</span></span><span class=\"ds-row\"><span>W drodze</span><b>23</b></span></li></ol><span class=\"ds-marker\"></span></div>",
+      "css": ".ds-chainw{font-family:Barlow,ui-sans-serif,system-ui,sans-serif;position:relative;width:480px;padding-bottom:3px}.ds-chain{display:flex;margin:0;padding:0;list-style:none;border:1px solid var(--border,#d6d4cc);border-radius:3px;background:var(--card,#fff);overflow:hidden}.ds-stage{position:relative;flex:1;min-width:136px;display:flex;flex-direction:column;gap:6px;padding:16px 12px 10px;color:var(--foreground,#16171a);cursor:pointer;transition:background-color 140ms}.ds-stage+.ds-stage{border-left:1px solid var(--border,#d6d4cc)}.ds-stage::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--s)}.ds-stage:hover:not(.is-active){background:color-mix(in oklch,var(--accent,#e6ecf5) 40%,transparent)}.ds-top{display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-foreground,#5a5e64)}.ds-ral{font-size:10px;line-height:12px}.ds-row{display:flex;justify-content:space-between;align-items:flex-end;font-size:14px;font-weight:500}.ds-row b{font-family:'JetBrains Mono',monospace;font-size:20px;line-height:24px;font-weight:600;font-variant-numeric:tabular-nums slashed-zero}.ds-stage.is-pending::before{height:8px;background:repeating-linear-gradient(-45deg,var(--s) 0 2px,transparent 2px 6px);border-bottom:1px solid var(--s)}.ds-stage.is-active{background:var(--s);color:#fff}.ds-stage.is-active .ds-top{color:inherit;opacity:.85}.ds-marker{position:absolute;bottom:0;right:0;width:33.33%;height:3px;background:var(--signal,#f7b500)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The RAL Fan Deck",
+    "overview": "Every colour in Nexlify is a named industrial enamel. Roles, order stages and statuses read like chips pulled from a RAL colour standard: a flat plate of paint with its code printed beside it. The app is a work tool for every role in a Polish B2B wholesale chain, so the world is dense, square and legible first. A gentian-blue rail holds the navigation, the content sits on traffic-white ground with white cards on warm-grey hairlines, and ink is jet black.\n\nSignal yellow is the single action colour: the primary button, the current selection, the rail's active marker, the focus ring on the rail. Everything else that carries hue is a status or workspace enamel, and an enamel never appears without a label, a code, or an icon next to it. State is encoded twice: once by colour and once by the swatch's form (solid, hatched, outline, struck), so the meaning survives greyscale and colour-blind reading. The recurring shape is the joined enamel strip: order-chain stages and KPI plates are both rows of white plates joined by 1px rules, each with its enamel rule on top and its RAL code printed.\n\nThe surface is flat enamel. Nothing at rest casts a shadow; only overlays (dialogs, popovers, menus, toasts) lift. Corners are near-square, 1 to 6 px. Motion is short and mechanical: colour transitions at 140 ms, overlays at 260 ms, one damped overshoot when the rail marker travels, and the workspace switcher that fans open like a swatch deck.",
+    "keyCharacteristics": [
+      "Gentian rail (RAL 5010), traffic-white ground (RAL 9016), white cards, jet-black ink (RAL 9005).",
+      "Signal yellow (RAL 1003) is the only action fill and the only selection marker.",
+      "Every enamel carries its name, code or icon; colour is never the only signal. Workspace swatches, order-chain stages, KPI plates and chart legends all print their RAL code.",
+      "Status is a swatch tile plus label, not a tinted pill.",
+      "Swatch form encodes state: solid done/live, hatched pending, outline idle, struck cancelled.",
+      "Flat at rest, near-square corners, 1px hairlines; shadows belong to overlays only.",
+      "Barlow for UI, Barlow Semi Condensed for uppercase labels and codes, JetBrains Mono for identifiers and amounts.",
+      "Light and dark (\"night shift\") themes share every role."
+    ],
+    "rules": [
+      {
+        "name": "The One Signal Rule",
+        "body": "Signal yellow is the only action fill and the only selection marker. A screen has one yellow button; secondary actions are white plates or ghosts.",
+        "section": "colors"
+      },
+      {
+        "name": "The Labelled Enamel Rule",
+        "body": "An enamel swatch never stands alone. It sits beside its name, its RAL code, or an icon plus text. Workspace swatches print \"RAL nnnn\" in mono; chart legends and KPI plates print it in Label at 70 % ink. The printed code and the painted enamel must agree (OrderChainStrip resolves the colour from the code).",
+        "section": "colors"
+      },
+      {
+        "name": "The Marker-Not-Fill Rule",
+        "body": "Workspace enamels mark (swatch tile, 3px bar, rivet, switcher plate); they never fill a button.",
+        "section": "colors"
+      },
+      {
+        "name": "The 24px Ceiling Rule",
+        "body": "Working screens never set type above 24px. Rank comes from weight, case and position, not size; the 28px display lives only on the auth panel, and big figures (28px KPI, 26px KPI mono) are numbers, not headings.",
+        "section": "typography"
+      },
+      {
+        "name": "The Identifier Rule",
+        "body": "Anything a person might copy or compare (identifiers, amounts, codes) is JetBrains Mono with tabular figures; amounts and table numbers are right-aligned.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only-Overlays-Lift Rule",
+        "body": "A surface at rest has no shadow. Hover changes border colour or tint, never elevation. Shadows mean \"this floats above the page\".",
+        "section": "elevation"
+      },
+      {
+        "name": "The Clean-Plate Rule",
+        "body": "Pattern lives in the swatch, never under type. Labels, codes and counts always sit on a clean white plate or a solid enamel.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do use signal yellow (`bg-signal`) for exactly one primary action per view and for the current-selection marker.",
+      "Do pair every enamel with its label, RAL code or icon plus text; print workspace codes as \"RAL nnnn\" in mono.",
+      "Do encode state by swatch form as well as colour: solid done/live, hatched pending, outline idle, struck cancelled.",
+      "Do use status chips from `status-meta.ts` (`<StatusChip machine=... status=... />`): swatch tile plus label, no tinted plate.",
+      "Do present related metrics or stages as one joined enamel strip (`KpiGrid`, `OrderChainStrip`), each plate with its enamel rule and RAL code.",
+      "Do set identifiers, amounts and counts in JetBrains Mono with tabular figures, right-aligned in tables.",
+      "Do keep surfaces flat on 1px hairlines; reserve `shadow-lg` for overlays.",
+      "Do keep corners between 1 and 4px for plates, chips, fields and cards.",
+      "Do use semantic tokens (`bg-card`, `text-muted-foreground`, `bg-status-warning-bg`) and add any new token to `:root`, `.dark` and `@theme inline` together.",
+      "Do keep colour transitions at 140 ms, state changes at 200 ms and overlays at 260 ms, all expo-out; reduced motion makes them instant."
+    ],
+    "donts": [
+      "Don't fill a button with a workspace enamel or with gentian; gentian is the rail and an ink.",
+      "Don't use gradients, glass or backdrop blur; the only patterned fills are the hatched and struck swatch forms.",
+      "Don't put a shadow on a resting card, table or bar, or lift on hover.",
+      "Don't set type above 24px on working screens.",
+      "Don't let colour be the only signal for a status, stage or workspace.",
+      "Don't put status chips on tinted pills, put corner icons on KPI plates, or lay a hatch under text.",
+      "Don't hardcode hex or px values from mocks in components; use the tokens.",
+      "Don't reach for raw `basalt-*` or legacy `steel-*` primitives where a semantic token exists."
+    ]
+  }
+}

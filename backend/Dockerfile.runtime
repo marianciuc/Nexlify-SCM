@@ -1,0 +1,20 @@
+# Fast path for the k3d stand: wraps a bootJar already built on the host (./gradlew bootJar in backend/<dir>) into
+# the same runtime image as backend/<svc>/Dockerfile (non-root uid 10001, JRE 25). Build context: backend/
+#   docker build -f backend/Dockerfile.runtime --build-arg SERVICE_DIR=orders --build-arg PORT=8082 -t nexlify/orders backend
+# Use the per-service Dockerfile (full in-container Gradle build) for reproducible/CI images.
+ARG JRE_VERSION=25
+FROM eclipse-temurin:${JRE_VERSION}-jre-noble
+
+ARG SERVICE_DIR
+ARG PORT=8080
+WORKDIR /app
+RUN groupadd -r spring --gid=10001 && \
+    useradd -r -g spring --uid=10001 -d /app -s /sbin/nologin spring && \
+    chown -R spring:spring /app
+USER 10001:10001
+
+COPY --chown=spring:spring ${SERVICE_DIR}/build/libs/*-SNAPSHOT.jar app.jar
+
+ENV JAVA_OPTS="-XX:+UseZGC -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
+EXPOSE ${PORT}
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

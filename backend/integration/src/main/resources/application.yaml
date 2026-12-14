@@ -1,0 +1,101 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: integration-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=integration}
+    username: ${SPRING_DATASOURCE_USERNAME:svc_integration}
+    password: ${SPRING_DATASOURCE_PASSWORD:svc_integration}  # dev default (compose); real value from Secret
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: integration
+  flyway:
+    enabled: true
+    schemas: integration
+    locations: classpath:db/migration,classpath:db/commons
+    default-schema: integration
+    create-schemas: true
+    baseline-on-migrate: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: integration-outbound
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      missing-topics-fatal: false
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+# ADR-016: integration is an Anti-Corruption Layer. It applies imports through the domains' public HTTP APIs
+# (never by writing to foreign topics) and only publishes to its own topic `integration-events`.
+nexlify:
+  idempotency:
+    # apply is idempotent by its stored job; a failed apply must reach the service again with the same key and file
+    excluded-paths:
+      - /api/v1/imports/opening-stock/apply
+  integration:
+    inventory-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+    orders-url: ${ORDERS_SERVICE_URL:http://localhost:8082}
+    billing-url: ${BILLING_SERVICE_URL:http://localhost:8085}
+    # LOCATION imports (company delivery/pickup locations, note 24 §5.3)
+    users-url: ${USERS_SERVICE_URL:http://localhost:8081}
+    domain-timeout: 10s
+    # AES-GCM key-encryption key for webhook secrets (base64, 32 bytes). Dev default; real value from Secret.
+    secret-kek: ${NEXLIFY_SECRET_KEK:ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=}
+    import:
+      max-bytes: 10485760
+      max-rows: 5000
+      # Row retry backoff for 5xx / timeouts (spec 24 §5: 2 → 10 → 60 s), then FAILED_DOMAIN.
+      retry-delays: 2s,10s,60s
+      # Consecutive rows with an unavailable domain before the whole job goes FAILED (circuit breaker).
+      unavailable-threshold: 3
+      worker-interval-ms: 1000
+    webhooks:
+      max-attempts: 8
+      timeout: 5s
+      disable-after-failures: 20
+      dispatch-interval-ms: 5000
+      # Hosts exempt from the SSRF guard (e.g. the mock-erp WireMock on the demo stand). Empty in production.
+      allowed-hosts: []
+      allow-http: false
+    # KYB registry adapters (note 24 §5.5, note 37 §2, ADR-030). MOCK = WireMock-style stubs (stand, OQ-9);
+    # LIVE only when explicitly switched on: white list, KRS, VIES (key-less) and REGON (GUS BIR1 SOAP, only with a
+    # user key; without one REGON stays MOCK). CEIDG (token) stays MOCK.
+    registries:
+      mode: ${NEXLIFY_REGISTRIES_MODE:MOCK}
+      live-registries: VAT_WHITELIST,KRS,VIES,REGON
+      # GUS BIR1 user key - only from env (production key is personal to the operator).
+      regon-key: ${NEXLIFY_REGISTRIES_REGON_KEY:}
+      timeout: 10s
+      cache-ttl: 24h
+      stale-after: 2m
+      # Optional directory with stub files overriding classpath:registry-mocks (monitoring demo: flip a fixture).
+      mock-fixtures-dir: ${NEXLIFY_REGISTRY_MOCKS_DIR:}
+      live-urls:
+        VAT_WHITELIST: https://wl-api.mf.gov.pl
+        KRS: https://api-krs.ms.gov.pl
+        VIES: https://ec.europa.eu
+        REGON: ${NEXLIFY_REGISTRIES_REGON_URL:https://wyszukiwarkaregon.stat.gov.pl/wsBIR/UslugaBIRzewnPubl.svc}

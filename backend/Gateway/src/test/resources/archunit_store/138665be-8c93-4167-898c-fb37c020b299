@@ -1,0 +1,3 @@
+Field <com.marianciuc.nexifly.gateway.config.OpenApiConfig.keycloakIssuerUri> is annotated with @Value in (OpenApiConfig.java:0)
+Field <com.marianciuc.nexifly.gateway.config.OpenApiConfig.serverPort> is annotated with @Value in (OpenApiConfig.java:0)
+Field <com.marianciuc.nexifly.gateway.service.OpenApiAggregationService.serverPort> is annotated with @Value in (OpenApiAggregationService.java:0)

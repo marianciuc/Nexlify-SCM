@@ -1,0 +1,2081 @@
+{
+  "buyer": {
+    "menu": {
+      "dashboard": "Pulpit",
+      "catalog": "Katalog",
+      "cart": "Koszyk",
+      "orders": "Zamówienia",
+      "rfq": "Przetargi",
+      "invoices": "Faktury",
+      "claims": "Spory",
+      "contracts": "Umowy cenowe",
+      "finance": "Finanse",
+      "priceHistory": "Historia cen"
+    },
+    "totals": {
+      "summary": "Podsumowanie",
+      "net": "Razem netto",
+      "vat": "VAT 23 %",
+      "gross": "Razem brutto",
+      "delivery": "Dostawa",
+      "goodsNet": "Towar netto"
+    },
+    "errors": {
+      "generic": {
+        "title": "Usługa chwilowo niedostępna",
+        "description": "Spróbuj ponownie za chwilę. Identyfikator zgłoszenia: {{correlationId}}."
+      },
+      "COMPANY_NOT_VERIFIED": {
+        "title": "Firma niezweryfikowana",
+        "description": "Zamówienia będą możliwe po zakończeniu weryfikacji KYB. Dokończ ją w sekcji „Weryfikacja firmy”."
+      },
+      "GEO_MISSING": {
+        "title": "Brak współrzędnych adresu",
+        "description": "Potwierdź pinezkę adresu dostawy w ustawieniach firmy albo wybierz inną lokalizację."
+      },
+      "OFFER_QTY_RULE": {
+        "title": "Nieprawidłowa ilość",
+        "description": "Minimalna ilość to {{moq}} szt., wielokrotność {{step}}. Ustawimy najbliższą dozwoloną: {{qty}} szt.",
+        "short": "Minimalna ilość to {{moq}} szt., wielokrotność {{step}}"
+      },
+      "DELIVERY_QUOTE_CHANGED": {
+        "title": "Koszt dostawy się zmienił",
+        "description": "Nowa wycena: {{new}} zamiast {{old}}. Sprawdź i potwierdź."
+      },
+      "ORDER_RISK_TOO_MANY_UNPAID": {
+        "title": "Zamówienie wstrzymane",
+        "description": "Masz {{count}} faktury po terminie. Opłać je, aby złożyć nowe zamówienie."
+      },
+      "ORDER_INVALID_TRANSITION": {
+        "title": "Tej operacji nie można już wykonać",
+        "description": "Zamówienie zmieniło status. Odśwież stronę."
+      },
+      "PAYMENT_AMOUNT_EXCEEDS_BALANCE": {
+        "title": "Kwota przekracza saldo {{balance}}",
+        "description": "Do zapłaty zostało {{balance}}. Wpisz kwotę nie większą."
+      },
+      "INVOICE_NOT_PAYABLE": {
+        "title": "Faktury nie można opłacić",
+        "description": "Faktura jest już opłacona lub anulowana."
+      },
+      "DISPUTE_EXISTS": {
+        "title": "Spór dla tego zamówienia już istnieje — dodaj komentarz",
+        "description": "Dodaj komentarz w otwartym sporze."
+      },
+      "DISPUTE_WINDOW_CLOSED": {
+        "title": "Okno zgłaszania sporów minęło",
+        "description": "Spór można zgłosić do 72 godz. po doręczeniu."
+      },
+      "IDEMPOTENCY_IN_PROGRESS": {
+        "title": "Operacja jest już w toku",
+        "description": "Poczekaj chwilę — nie klikaj ponownie."
+      },
+      "CATALOG_SKU_INACTIVE": {
+        "title": "Produkt jest niedostępny",
+        "description": "Oferta została wstrzymana lub usunięta. Wybierz innego sprzedawcę."
+      }
+    },
+    "catalogPage": {
+      "title": "Katalog produktów",
+      "subtitle_one": "{{count}} produkt od {{sellers}} zweryfikowanych sprzedawców",
+      "subtitle_few": "{{count}} produkty od {{sellers}} zweryfikowanych sprzedawców",
+      "subtitle_many": "{{count}} produktów od {{sellers}} zweryfikowanych sprzedawców",
+      "subtitle_other": "{{count}} produktu od {{sellers}} zweryfikowanych sprzedawców",
+      "viewTable": "Widok: tabela",
+      "viewTiles": "Widok: kafelki",
+      "cart": "Koszyk ({{count}})",
+      "searchPlaceholder": "Nazwa, GTIN lub SKU",
+      "results": "Wyniki wyszukiwania",
+      "facet": {
+        "category": "Kategoria",
+        "seller": "Sprzedawca",
+        "availability": "Dostępność",
+        "all": "Wszystkie",
+        "any": "Dowolna"
+      },
+      "inStockOnly": "Tylko dostępne od ręki",
+      "sort": {
+        "label": "Sortuj",
+        "relevance": "trafność",
+        "priceAsc": "cena rosnąco",
+        "priceDesc": "cena malejąco"
+      },
+      "bestOffer": "Najlepsza oferta",
+      "verified": "Produkt zweryfikowany",
+      "unverified": "Niezweryfikowany",
+      "from": "Od",
+      "netPrice": "{{price}} netto",
+      "offers": "Oferty",
+      "sellers_one": "{{count}} sprzedawca",
+      "sellers_few": "{{count}} sprzedawców",
+      "sellers_many": "{{count}} sprzedawców",
+      "sellers_other": "{{count}} sprzedawcy",
+      "availability": "Dostępność",
+      "warehouses_one": "Dostępne: {{count}} magazyn",
+      "warehouses_few": "Dostępne: {{count}} magazyny",
+      "warehouses_many": "Dostępne: {{count}} magazynów",
+      "warehouses_other": "Dostępne: {{count}} magazynu",
+      "unavailable": "Brak na stanie",
+      "details": "Szczegóły",
+      "add": "Dodaj do koszyka",
+      "addAria": "Dodaj do koszyka — {{name}}",
+      "table": {
+        "product": "Produkt",
+        "from": "Od (netto)"
+      },
+      "empty": {
+        "title": "Nie znaleźliśmy „{{q}}”",
+        "titleNoQuery": "Brak produktów dla tych filtrów",
+        "description": "Zmień filtry albo zapytaj sprzedawców o ofertę — odpowiedzą w zapytaniu ofertowym.",
+        "clear": "Wyczyść filtry",
+        "ask": "Zapytaj sprzedawców o ofertę"
+      }
+    },
+    "product": {
+      "back": "Katalog",
+      "notFound": "Nie znaleziono produktu",
+      "photo": {
+        "title": "Zdjęcie produktu",
+        "description_one": "Zdjęcia z katalogu master — {{count}} ujęcie",
+        "description_few": "Zdjęcia z katalogu master — {{count}} ujęcia",
+        "description_many": "Zdjęcia z katalogu master — {{count}} ujęć",
+        "description_other": "Zdjęcia z katalogu master — {{count}} ujęcia"
+      },
+      "params": "Parametry",
+      "offersTitle": "Oferty ({{count}})",
+      "offersTable": {
+        "seller": "Sprzedawca",
+        "price": "Cena netto / szt.",
+        "source": "Źródło ceny",
+        "stock": "Dostępne",
+        "delivery": "Dostawa"
+      },
+      "tierFrom": "Próg od {{qty}}",
+      "addFromSeller": "Dodaj do koszyka",
+      "priorityHint": "Umowa ma pierwszeństwo przed cennikiem, progiem i ceną bazową — cena w tabeli to najniższa cena, jaką oferta osiąga.",
+      "showTiers": "Zobacz progi cenowe",
+      "hideTiers": "Ukryj progi cenowe",
+      "tiersTitle": "Progi cenowe",
+      "provisional": {
+        "title": "Produkt w weryfikacji",
+        "description": "Karta produktu czeka na moderację katalogu — oferty są widoczne z oznaczeniem."
+      },
+      "merged": {
+        "title": "Produkt został scalony",
+        "description": "Adres „{{from}}” przekierowuje (301) do karty wzorcowej „{{name}}”."
+      },
+      "noOffers": {
+        "title": "Brak ofert dla tego produktu",
+        "description": "Żaden sprzedawca nie ma teraz aktywnej oferty. Zapytaj sprzedawców — odpowiedzą w zapytaniu ofertowym.",
+        "ask": "Zapytaj o ofertę"
+      }
+    },
+    "addToCart": {
+      "title": "Dodaj do koszyka",
+      "titleUpdate": "Zmień ilość",
+      "subtitle": "{{name}} · oferta {{seller}}",
+      "quantity": "Ilość ({{unit}})",
+      "rule": "MOQ {{moq}} · wielokrotność {{step}}",
+      "unitPrice": "Cena za szt.",
+      "unitPriceTier": "Cena za szt. (próg {{qty}}+)",
+      "priceSource": "Źródło ceny",
+      "deliveryFrom": "Dostawa od",
+      "setNearest": "Ustaw {{qty}} szt.",
+      "submit": "Dodaj do koszyka",
+      "submitUpdate": "Zapisz ilość",
+      "toastAdded": "Dodano do koszyka",
+      "toastUpdated": "Zmieniono ilość",
+      "toastDescription": "{{qty}} {{unit}} · {{name}}"
+    },
+    "basket": {
+      "title": "Koszyk",
+      "subtitle_one": "{{count}} pozycja od {{sellers}} sprzedawców · ceny orientacyjne, ostateczne po wycenie dostawy",
+      "subtitle_few": "{{count}} pozycje od {{sellers}} sprzedawców · ceny orientacyjne, ostateczne po wycenie dostawy",
+      "subtitle_many": "{{count}} pozycji od {{sellers}} sprzedawców · ceny orientacyjne, ostateczne po wycenie dostawy",
+      "subtitle_other": "{{count}} pozycji od {{sellers}} sprzedawców · ceny orientacyjne, ostateczne po wycenie dostawy",
+      "toRfq": "Utwórz zapytanie z koszyka",
+      "continue": "Kontynuuj zakupy",
+      "priceChanged": {
+        "title": "Cena zmieniła się",
+        "line": "{{name}}: {{from}} → {{to}} / {{unit}} (nowy próg). Sprawdź pozycje przed złożeniem zamówienia."
+      },
+      "unavailable": {
+        "title": "Pozycja niedostępna",
+        "description": "Oferta {{seller}} została wstrzymana przez sprzedawcę — usuń pozycję lub wybierz inną ofertę."
+      },
+      "unavailableChip": "Niedostępna",
+      "verified": "Zweryfikowany",
+      "sellerMeta": "{{city}} · niezawodność {{score}} · dostawa od {{date}}",
+      "table": {
+        "product": "Produkt",
+        "quantity": "Ilość",
+        "unitPrice": "Cena / szt.",
+        "net": "Wartość netto"
+      },
+      "changeQty": "Zmień ilość",
+      "remove": "Usuń z koszyka",
+      "removed": "Usunięto z koszyka",
+      "linesCount": "Pozycje ({{count}})",
+      "deliveryNextStep": "wycena w następnym kroku",
+      "toCheckout": "Przejdź do zamówienia",
+      "reservationHint": "Rezerwacja towaru nastąpi po złożeniu zamówienia.",
+      "empty": {
+        "title": "Koszyk jest pusty",
+        "description": "Znajdź produkty w katalogu i dodaj je do koszyka — każdy sprzedawca utworzy osobne zamówienie.",
+        "cta": "Przejdź do katalogu"
+      }
+    },
+    "checkoutPage": {
+      "crumb": "Zamówienie",
+      "back": "Wróć do koszyka",
+      "title": "Zamówienie",
+      "subtitle": "Sprawdź adres i wybierz okno dostawy dla każdego sprzedawcy",
+      "address": "Adres dostawy",
+      "location": "Lokalizacja",
+      "addLocation": "Dodaj lokalizację",
+      "sellerTitle_one": "{{seller}} · {{count}} pozycja",
+      "sellerTitle_few": "{{seller}} · {{count}} pozycje",
+      "sellerTitle_many": "{{seller}} · {{count}} pozycji",
+      "sellerTitle_other": "{{seller}} · {{count}} pozycji",
+      "vehicle": "Pojazd",
+      "earliest": "Najwcześniej",
+      "windowsLabel": "Okno dostawy — {{seller}}",
+      "deliveryPrice": "Dostawa: {{price}} netto",
+      "estimated": "Cena szacunkowa",
+      "costDetails": "Szczegóły kosztu dostawy",
+      "deliveryFor_one": "Dostawa ({{count}} sprzedawca)",
+      "deliveryFor_few": "Dostawa ({{count}} sprzedawców)",
+      "deliveryFor_many": "Dostawa ({{count}} sprzedawców)",
+      "deliveryFor_other": "Dostawa ({{count}} sprzedawcy)",
+      "ordersHint_one": "Powstanie 1 zamówienie. Wycena dostawy ważna 30 min.",
+      "ordersHint_few": "Powstaną {{count}} zamówienia — po jednym na sprzedawcę. Wycena dostawy ważna 30 min.",
+      "ordersHint_many": "Powstanie {{count}} zamówień — po jednym na sprzedawcę. Wycena dostawy ważna 30 min.",
+      "ordersHint_other": "Powstanie {{count}} zamówienia — po jednym na sprzedawcę. Wycena dostawy ważna 30 min.",
+      "submit": "Złóż zamówienia",
+      "placedToast_one": "Złożono zamówienie",
+      "placedToast_few": "Złożono {{count}} zamówienia",
+      "placedToast_many": "Złożono {{count}} zamówień",
+      "placedToast_other": "Złożono {{count}} zamówienia",
+      "quoting": {
+        "title": "Liczymy koszty dostawy…",
+        "description": "Wycena dla {{count}} sprzedawców · zwykle do 5 s."
+      },
+      "fallback": {
+        "title": "Cena szacunkowa",
+        "description": "Serwis tras chwilowo niedostępny — ostateczny koszt potwierdzimy przy planowaniu."
+      }
+    },
+    "costDialog": {
+      "title": "Koszt dostawy — szczegóły",
+      "subtitle": "{{seller}} → {{buyer}} · wycena ważna do {{time}}",
+      "hu": "Jednostki (HU)",
+      "vehicle": "Pojazd",
+      "route": "Trasa",
+      "distanceSource": "Źródło odległości",
+      "solo": "Koszt solo C_solo",
+      "soloSplit": "w tym stała / km / godz.",
+      "share": "Udział w kursie zbiorczym",
+      "coefficient": "Współczynnik (1+m)(1−d·ŝ)",
+      "price": "Cena dostawy netto",
+      "savings": "Oszczędność vs kurs solo",
+      "hint": "Cena jest dzielona między zamówienia w tym samym kursie — im pełniejszy kurs, tym taniej.",
+      "fallback": {
+        "title": "Odległość oszacowana, GraphHopper niedostępny",
+        "description": "Liczymy odległość w linii prostej × 1,3 — cena może się nieznacznie zmienić."
+      }
+    },
+    "quoteChanged": {
+      "title": "Cena dostawy się zmieniła",
+      "description": "Wycena dla {{seller}} wygasła po 30 minutach. Nowa cena: {{new}} zamiast {{old}} (dopłata paliwowa). Pozostałe pozycje bez zmian.",
+      "accept": "Akceptuj nową cenę i złóż",
+      "back": "Wróć do zamówienia"
+    },
+    "placed": {
+      "crumb": "Złożone",
+      "title": "Zamówienia złożone",
+      "subtitle_one": "Powstało 1 zamówienie — sprzedawca rezerwuje towar",
+      "subtitle_few": "Powstały {{count}} zamówienia — sprzedawcy rezerwują towar",
+      "subtitle_many": "Powstało {{count}} zamówień — sprzedawcy rezerwują towar",
+      "subtitle_other": "Powstało {{count}} zamówienia — sprzedawcy rezerwują towar",
+      "backToCatalog": "Wróć do katalogu",
+      "reserved": {
+        "title": "Rezerwacja potwierdzona",
+        "description": "Towar jest zarezerwowany na 48 godz. Opłać zamówienia do {{deadline}}, aby rozpocząć realizację."
+      },
+      "reserving": {
+        "title": "Sprzedawcy rezerwują towar…",
+        "description": "Status zmieni się sam, gdy rezerwacja zostanie potwierdzona."
+      },
+      "risk": {
+        "title": "Zamówienie czeka na weryfikację (do 4 godz. roboczych)",
+        "description": "{{order}} ma status RISK_REVIEW — płatność będzie możliwa po decyzji zespołu ryzyka."
+      },
+      "outOfStock": {
+        "title": "Jedno z zamówień anulowane — brak towaru",
+        "description": "{{order}} ({{seller}}) anulowane: CANCELLED_OUT_OF_STOCK. Pieniądze wrócą w 3–5 dni."
+      },
+      "table": {
+        "order": "Zamówienie",
+        "seller": "Sprzedawca",
+        "lines": "Pozycje",
+        "status": "Status",
+        "delivery": "Dostawa",
+        "due": "Do zapłaty (brutto)"
+      },
+      "open": "Szczegóły zamówienia",
+      "payOne": "Opłać to zamówienie",
+      "nextSteps": {
+        "title": "Następne kroki",
+        "pay": {
+          "title": "Opłać zamówienia",
+          "description": "Karta, BLIK lub Przelewy24 — albo przelew na rachunek z faktury"
+        },
+        "prepare": {
+          "title": "Sprzedawca przygotuje towar",
+          "description": "Otrzymasz powiadomienie, gdy przesyłka będzie gotowa"
+        },
+        "delivery": {
+          "title": "Dostawa w wybranym oknie",
+          "description": "Śledź kurs na mapie w szczegółach zamówienia"
+        }
+      },
+      "dueTitle": "Do zapłaty",
+      "goods": "Towar",
+      "delivery": "Dostawa",
+      "countdown": "do końca okna płatności",
+      "payNow": "Opłać teraz",
+      "empty": {
+        "title": "Brak złożonych zamówień",
+        "description": "Złóż zamówienie z koszyka — pojawi się tutaj ze statusem rezerwacji."
+      }
+    },
+    "pay": {
+      "title": "Opłać zamówienie",
+      "subtitle": "{{order}} · {{seller}} · faktura {{invoice}}",
+      "goods": "Towar (GOODS)",
+      "transport": "Dostawa (TRANSPORT)",
+      "pending": "Oczekujące płatności",
+      "due": "Do zapłaty",
+      "amount": "Kwota",
+      "full": "Całość",
+      "part": "Część",
+      "partHint": "Wpisz kwotę ≥ {{min}}",
+      "partLabel": "Kwota do zapłaty",
+      "partMin": "Wpisz kwotę co najmniej {{min}}.",
+      "method": "Metoda",
+      "methods": {
+        "card": "Karta lub BLIK",
+        "cardHint": "Stripe · natychmiast",
+        "p24": "Przelewy24",
+        "p24Hint": "Twój bank",
+        "transfer": "Przelew tradycyjny",
+        "transferHint": "1–2 dni robocze"
+      },
+      "stripeHint": "Płatność obsługuje Stripe (tryb testowy). Nie przechowujemy danych karty.",
+      "byTransfer": "Zapłać przelewem",
+      "submit": "Przejdź do płatności",
+      "transferData": "Pokaż dane do przelewu"
+    },
+    "stripe": {
+      "title": "Płatność Stripe (tryb testowy)",
+      "testMode": "Tryb testowy",
+      "amount": "Kwota do zapłaty",
+      "email": "E-mail",
+      "card": "Numer karty",
+      "expiry": "Ważna do",
+      "cvc": "CVC",
+      "name": "Imię i nazwisko na karcie",
+      "declineHint": "Karta testowa 4000 0000 0000 0002 symuluje odmowę banku.",
+      "pay": "Zapłać",
+      "cancel": "Anuluj płatność",
+      "footer": "Zasilane przez Stripe · Warunki · Prywatność",
+      "notFound": "Nie znaleziono sesji płatności",
+      "alreadyDone": "Ta płatność została już zakończona",
+      "toResult": "Zobacz wynik płatności"
+    },
+    "paymentResult": {
+      "crumb": "Wynik płatności",
+      "notFound": "Nie znaleziono płatności",
+      "waiting": {
+        "title": "Czekamy na potwierdzenie płatności…",
+        "description": "Stripe przesyła potwierdzenie — zwykle do 10 s. Nie zamykaj okna."
+      },
+      "success": {
+        "title": "Płatność przyjęta",
+        "description": "Bank potwierdził płatność {{amount}} za {{order}}. Sprzedawca rozpocznie realizację."
+      },
+      "partial": {
+        "title": "Płatność częściowa przyjęta",
+        "description": "Faktura {{invoice}} opłacona częściowo: {{amount}}. Pozostałą kwotę opłacisz w szczegółach zamówienia."
+      },
+      "failed": {
+        "title": "Płatność nie powiodła się",
+        "description": "Bank odrzucił płatność {{amount}} za {{order}}. Spróbuj ponownie lub zapłać przelewem.",
+        "banner": "Bank odrzucił transakcję. Spróbuj ponownie lub zapłać przelewem."
+      },
+      "cancelled": {
+        "title": "Płatność anulowana",
+        "description": "Przerwałeś płatność {{amount}} za {{order}}. Faktura nadal czeka na zapłatę.",
+        "banner": "Przerwałeś płatność — faktura nadal czeka na zapłatę."
+      },
+      "toOrder": "Przejdź do zamówienia",
+      "receipt": "Pobierz potwierdzenie",
+      "retry": "Spróbuj ponownie",
+      "downloading": "Pobieranie…",
+      "method": "Metoda",
+      "date": "Data",
+      "invoice": "Faktura",
+      "status": "Status",
+      "unpaid": "Nieopłacona",
+      "methods": {
+        "card": "Karta •••• {{last4}}",
+        "p24": "Przelewy24",
+        "transfer": "Przelew"
+      }
+    },
+    "order": {
+      "back": "Zamówienia",
+      "notFound": "Nie znaleziono zamówienia",
+      "meta": "{{seller}} · złożone {{placed}} · dostawa {{window}}",
+      "tabsLabel": "Sekcje zamówienia",
+      "tabs": {
+        "overview": "Przegląd",
+        "lines": "Pozycje",
+        "delivery": "Dostawa",
+        "invoices": "Faktury",
+        "dispute": "Spór"
+      },
+      "progress": "Przebieg zamówienia",
+      "priceSource": "Źródło ceny",
+      "pay": "Opłać zamówienie",
+      "retryPayment": "Spróbuj ponownie",
+      "cancel": "Anuluj zamówienie",
+      "track": "Śledź przesyłkę",
+      "pod": "Potwierdzenie doręczenia (PoD)",
+      "confirmReceipt": "Potwierdź odbiór",
+      "openDispute": "Zgłoś spór",
+      "transportDoc": "Dokument przewozowy",
+      "downloading": "Pobieranie…",
+      "deliveryNet": "Dostawa netto",
+      "paid": "Zapłacono",
+      "delivery": "Dostawa",
+      "shipment": "Przesyłka",
+      "trip": "Kurs",
+      "deliveredAt": "Doręczono",
+      "receivedBy": "Odebrał",
+      "window": "Okno dostawy",
+      "address": "Adres",
+      "seller": "Sprzedawca",
+      "company": "Firma",
+      "reliability": "Niezawodność",
+      "shipmentTitle": "Przesyłka",
+      "noShipment": {
+        "title": "Przesyłka jeszcze nie powstała",
+        "description": "Logistyka zaplanuje kurs po opłaceniu i przygotowaniu towaru. Okno dostawy: {{window}}."
+      },
+      "noDispute": {
+        "title": "Brak sporu",
+        "description": "Spór możesz zgłosić do 72 godz. po doręczeniu, jeśli czegoś brakuje lub towar jest uszkodzony."
+      },
+      "disputeTitle": "Spór",
+      "disputeNumber": "Numer sporu",
+      "disputeOpen": "Otwórz spór",
+      "invoices": {
+        "number": "Numer",
+        "kind": "Rodzaj",
+        "gross": "Brutto",
+        "kinds": {
+          "GOODS": "Towar",
+          "TRANSPORT": "Transport"
+        }
+      },
+      "demo": {
+        "title": "Tryb demonstracyjny",
+        "description": "Kolejne etapy wykonują sprzedawca i logistyka. Tutaj możesz je zasymulować.",
+        "next": "Symuluj następny etap"
+      },
+      "banner": {
+        "risk": {
+          "title": "Zamówienie w weryfikacji ryzyka",
+          "description": "Decyzja zespołu ryzyka do 4 godz. roboczych. Nic nie musisz robić."
+        },
+        "awaiting": {
+          "title": "Oczekuje na płatność",
+          "description": "Opłać {{amount}} do {{deadline}} — potem rezerwacja wygaśnie."
+        },
+        "failed": {
+          "title": "Płatność nie powiodła się",
+          "description": "Karta odrzucona przez bank. Spróbuj ponownie lub wybierz przelew."
+        },
+        "paid": {
+          "title": "Zamówienie opłacone",
+          "description": "Sprzedawca rozpocznie realizację — powiadomimy Cię, gdy przesyłka wyruszy."
+        },
+        "processing": {
+          "title": "Sprzedawca przygotowuje towar",
+          "description": "Po załadunku zobaczysz kurs na mapie."
+        },
+        "shipped": {
+          "title": "Przesyłka w drodze",
+          "description": "Dostawa w oknie {{window}}. Śledź kurs na mapie."
+        },
+        "delivered": {
+          "title": "Przesyłka doręczona {{at}}",
+          "description": "Sprawdź towar i potwierdź odbiór. Spór możesz zgłosić do {{deadline}} (72 godz.)."
+        },
+        "disputed": {
+          "title": "Spór otwarty",
+          "description": "{{number}} · moderator rozpatrzy go w 3 dni robocze."
+        },
+        "completed": {
+          "title": "Zamówienie zakończone",
+          "description": "Odbiór potwierdzony. Faktury znajdziesz w zakładce „Faktury”."
+        },
+        "cancelled": {
+          "title": "Zamówienie anulowane",
+          "reason": "Powód: {{reason}}."
+        },
+        "outOfStock": {
+          "title": "Anulowane — brak towaru",
+          "description": "Sprzedawca nie miał towaru. Pieniądze wrócą w 3–5 dni."
+        },
+        "draft": {
+          "title": "Import z ERP czeka na Twoją weryfikację",
+          "description": "Sprawdź pozycje i ceny. Po złożeniu przeliczymy ceny według aktualnego cennika i zarezerwujemy towar.",
+          "flags": {
+            "PRICE_MISMATCH": "Ceny z ERP różnią się od cennika o ponad 0,5 %.",
+            "REVIEW": "ERP oznaczył zamówienie do ręcznej weryfikacji."
+          }
+        }
+      },
+      "submitDraft": "Złóż zamówienie",
+      "submitted": "Zamówienie złożone"
+    },
+    "cancelDialog": {
+      "title": "Anulować zamówienie?",
+      "confirm": "Anuluj zamówienie",
+      "keep": "Nie anuluj",
+      "disputeInstead": "Zgłoś spór po dostawie",
+      "pickedUp": "Zamówienie zostało już odebrane przez kierowcę — anulowanie nie jest możliwe. Jeśli coś jest nie tak, zgłoś spór po dostawie.",
+      "beforePayment": "Przed płatnością",
+      "beforePaymentValue": "rezerwa i faktury zostaną zwolnione",
+      "afterPayment": "Po płatności, przed odbiorem",
+      "afterPaymentValue": "pełny zwrot w 3–5 dni",
+      "afterPickup": "Po odbiorze",
+      "afterPickupValue": "niedostępne — „Zgłoś spór”",
+      "reason": "Powód",
+      "toast": "Zamówienie anulowane",
+      "reasons": {
+        "demandChanged": "Zmiana zapotrzebowania",
+        "wrongItems": "Błędne pozycje",
+        "betterOffer": "Lepsza oferta",
+        "deliveryTooLate": "Za późna dostawa",
+        "other": "Inny powód"
+      }
+    },
+    "confirmDialog": {
+      "title": "Potwierdzić odbiór {{order}}?",
+      "description": "Odebrano {{units}}, {{at}} (podpis {{name}}, zdjęcia: {{photos}}). Po potwierdzeniu zamówienie zostanie zakończone i nie zgłosisz już sporu.",
+      "descriptionNoPod": "Po potwierdzeniu zamówienie zostanie zakończone i nie zgłosisz już sporu.",
+      "confirm": "Potwierdzam odbiór",
+      "dispute": "Zgłoś spór",
+      "toast": "Zamówienie zakończone"
+    },
+    "disputeDialog": {
+      "title": "Zgłoś spór",
+      "subtitle": "{{order}} · {{seller}} · na zgłoszenie zostało {{left}} (do {{deadline}})",
+      "reason": "Powód",
+      "line": "Pozycja",
+      "quantity": "Ilość",
+      "claim": "Wartość roszczenia",
+      "claimValue": "{{amount}} brutto",
+      "claimHint": "Liczone z ceny pozycji: {{qty}} × {{price}} + VAT",
+      "description": "Opis",
+      "photos": "Dodaj zdjęcia lub PDF",
+      "descriptionMin": "Opisz problem (min. 10 znaków).",
+      "required": "Wybierz wartość.",
+      "submit": "Wyślij zgłoszenie",
+      "toast": "Zgłoszono spór {{number}}",
+      "reasons": {
+        "shortage": "Brak",
+        "damage": "Uszkodzenie",
+        "mismatch": "Niezgodność",
+        "other": "Inne"
+      }
+    },
+    "podDialog": {
+      "title": "Potwierdzenie doręczenia (PoD)",
+      "trip": "kurs {{trip}}",
+      "signature": "Podpis odbiorcy",
+      "signatureAlt": "Podpis odbiorcy: {{name}}",
+      "photos": "Zdjęcia dowodu doręczenia ({{count}})",
+      "photo": "Zdjęcie {{n}}",
+      "shortage": "Zgłoszony brak",
+      "receivedBy": "Odebrał",
+      "time": "Czas",
+      "seal": "Plomba",
+      "units": "Jednostki",
+      "download": "Pobierz PoD (PDF)",
+      "downloading": "Pobieranie…"
+    },
+    "tracking": {
+      "title": "Śledzenie przesyłki",
+      "mapLabel": "Trasa przesyłki {{number}}",
+      "stops": "Przystanki kursu",
+      "delayTitle": "Opóźnienie: nowa godzina {{from}}–{{to}}",
+      "delayDescription": "Pierwotne okno {{from}}–{{to}} · korek na {{road}}.",
+      "onTime": "Na czas · ETA {{time}}",
+      "tilesTitle": "Tylko trasa — mapa niedostępna",
+      "tilesDescription": "Kafelki mapy chwilowo niedostępne; pokazujemy przebieg trasy i przystanki.",
+      "etaShort": "ETA {{time}}",
+      "window": "okno {{from}}–{{to}}",
+      "pickedUp": "odebrano {{time}}",
+      "delivered": "doręczono {{time}}",
+      "eta": "ETA {{time}}",
+      "late": "+{{minutes}} min"
+    },
+    "rfq": {
+      "status": {
+        "DRAFT": "Szkic",
+        "PUBLISHED": "Opublikowane",
+        "CLOSED": "Zamknięte",
+        "NEGOTIATING": "Negocjacje",
+        "AWARDED": "Przydzielone",
+        "CANCELLED": "Anulowane"
+      },
+      "common": {
+        "bids_one": "{{count}} oferta",
+        "bids_few": "{{count}} oferty",
+        "bids_many": "{{count}} ofert",
+        "bids_other": "{{count}} ofert",
+        "lines_one": "{{count}} pozycja",
+        "lines_few": "{{count}} pozycje",
+        "lines_many": "{{count}} pozycji",
+        "lines_other": "{{count}} pozycji",
+        "of": "{{count}} z {{total}}",
+        "more": "Więcej działań",
+        "cancel": "Anuluj",
+        "close": "Zamknij",
+        "yes": "tak",
+        "no": "nie",
+        "notFound": "Nie znaleziono zapytania",
+        "notFoundText": "Zapytanie nie istnieje albo nie masz do niego dostępu."
+      },
+      "errors": {
+        "withCode": "{{title}} ({{status}} {{code}})",
+        "COMPANY_NOT_VERIFIED": {
+          "title": "Firma niezweryfikowana",
+          "description": "Publikacja zapytań będzie możliwa po weryfikacji KYB."
+        },
+        "RFQ_DEADLINE_TOO_SOON": {
+          "title": "Termin składania ofert jest za krótki",
+          "description": "Ustaw termin co najmniej 24 godz. od publikacji."
+        },
+        "RFQ_INCOMPLETE": {
+          "title": "Zapytanie jest niekompletne",
+          "description": "Uzupełnij nazwę i dodaj co najmniej jedną pozycję."
+        },
+        "RFQ_NO_INVITATIONS": {
+          "title": "Brak zaproszonych sprzedawców",
+          "description": "Wybrano „tylko zaproszeni”, ale lista jest pusta — dodaj sprzedawców lub zmień zakres."
+        },
+        "RFQ_INVALID_TRANSITION": {
+          "title": "Tej operacji nie można już wykonać",
+          "description": "Zapytanie zmieniło status. Odśwież stronę."
+        },
+        "RFQ_WEIGHTS_SUM_INVALID": {
+          "title": "Suma wag różna od 1,00",
+          "description": "Popraw wagi — ranking przeliczymy po zapisaniu."
+        },
+        "COUNTER_ROUND_USED": {
+          "title": "Runda kontroferty już wykorzystana",
+          "description": "W każdym zapytaniu możliwa jest jedna runda negocjacji."
+        },
+        "COUNTER_PRICE_INVALID": {
+          "title": "Nieprawidłowa cena",
+          "description": "Twoja cena musi być niższa od ceny z oferty i większa od zera."
+        },
+        "COUNTER_EMPTY": {
+          "title": "Wpisz cenę dla co najmniej jednej pozycji",
+          "description": "Kontrpropozycja obejmuje tylko pozycje z wpisaną ceną."
+        },
+        "FREE_TEXT_UNMAPPED": {
+          "title": "Pozycja opisowa bez produktu",
+          "description": "Wskaż produkt z katalogu dla „{{name}}”."
+        },
+        "BID_EXPIRED": {
+          "title": "Oferta wygasła",
+          "description": "Oferta {{name}} nie jest już ważna — wybierz inną."
+        },
+        "SELLER_BLOCKED": {
+          "title": "Sprzedawca zablokowany",
+          "description": "Nie można przydzielić pozycji zablokowanemu sprzedawcy."
+        },
+        "SPLIT_NOT_ALLOWED": {
+          "title": "Podział niedozwolony",
+          "description": "Zapytanie wymaga przydziału całości jednemu sprzedawcy."
+        },
+        "AWARD_QTY_EXCEEDED": {
+          "title": "Za duża ilość",
+          "description": "{{name}}: przydział przekracza ilość z zapytania lub z oferty."
+        },
+        "OFFER_QTY_RULE": {
+          "title": "Poniżej minimum zamówienia",
+          "description": "{{name}}: przydzielona ilość jest mniejsza niż MOQ oferty."
+        }
+      },
+      "list": {
+        "title": "Zapytania ofertowe",
+        "subtitle": "Zbieraj oferty od wielu sprzedawców i przydzielaj pozycje najlepszym",
+        "new": "Nowe zapytanie",
+        "untitled": "Zapytanie bez nazwy",
+        "search": "Szukaj po nazwie lub numerze…",
+        "itemLabel": "zapytań",
+        "empty": "Nie masz zapytań ofertowych",
+        "emptyText": "Utwórz zapytanie, aby zebrać oferty od wielu sprzedawców naraz.",
+        "emptyFiltered": "Brak zapytań dla wybranych filtrów",
+        "kpi": {
+          "label": "Wskaźniki zapytań",
+          "active": "Aktywne",
+          "activeHint_one": "{{count}} kończy się w 48 h",
+          "activeHint_few": "{{count}} kończą się w 48 h",
+          "activeHint_many": "{{count}} kończy się w 48 h",
+          "activeHint_other": "{{count}} kończy się w 48 h",
+          "activeNone": "żadne nie kończy się w 48 h",
+          "bids": "Oferty (30 dni)",
+          "bidsHint": "śr. {{avg}} na zapytanie",
+          "savings": "Oszczędność vs cel",
+          "savingsHint": "przydzielone w {{year}}",
+          "drafts": "Szkice",
+          "draftsNone": "brak szkiców"
+        },
+        "filters": {
+          "status": "Status",
+          "deadline": "Termin",
+          "category": "Kategoria",
+          "deadlines": {
+            "h48": "Do 48 godzin",
+            "d7": "Do 7 dni",
+            "later": "Później",
+            "past": "Po terminie"
+          },
+          "view": "Widok: {{value}}",
+          "viewAll": "Wszystkie",
+          "viewAction": "Wymagają działania",
+          "sort": "Sortuj: {{value}}",
+          "sortDeadline": "termin",
+          "sortCreated": "data utworzenia"
+        },
+        "tabs": {
+          "label": "Grupy zapytań",
+          "all": "Wszystkie",
+          "active": "Aktywne",
+          "drafts": "Szkice",
+          "done": "Zakończone"
+        },
+        "table": {
+          "label": "Zapytania ofertowe",
+          "rfq": "Zapytanie",
+          "status": "Status",
+          "deadline": "Termin ofert",
+          "lines": "Pozycje",
+          "bids": "Oferty",
+          "best": "Najlepsza (landed)"
+        },
+        "actions": {
+          "open": "Otwórz",
+          "continue": "Kontynuuj szkic",
+          "compare": "Porównaj oferty",
+          "result": "Wynik przydziału",
+          "cancel": "Anuluj zapytanie"
+        }
+      },
+      "wizard": {
+        "crumb": "Nowe zapytanie",
+        "title": "Nowe zapytanie ofertowe",
+        "summaryTitle": "Podsumowanie zapytania",
+        "subtitle": {
+          "params": "Krok {{step}} z {{total}} · szkic zapisuje się automatycznie",
+          "lines": "Krok {{step}} z {{total}} · pozycje",
+          "sellers": "Krok {{step}} z {{total}} · sprzedawcy",
+          "summary": "Krok {{step}} z {{total}} · sprawdź i opublikuj"
+        },
+        "steps": {
+          "params": "Parametry",
+          "lines": "Pozycje",
+          "sellers": "Sprzedawcy",
+          "summary": "Podsumowanie"
+        },
+        "next": {
+          "lines": "Dalej: pozycje",
+          "sellers": "Dalej: sprzedawcy",
+          "summary": "Dalej: podsumowanie"
+        },
+        "publish": "Opublikuj zapytanie",
+        "published": "Zapytanie opublikowane",
+        "saveDraft": "Zapisz szkic",
+        "saved": "Zapisano szkic",
+        "saveFailed": "Nie udało się zapisać szkicu",
+        "draftMissing": "Nie znaleziono szkicu zapytania",
+        "guardContext": "Zapytanie „{{title}}” · krok {{step}} z {{total}}",
+        "params": {
+          "title": "Parametry zapytania",
+          "name": "Nazwa zapytania",
+          "nameRequired": "Podaj nazwę zapytania",
+          "deadline": "Termin składania ofert",
+          "deadlineHint": "Co najmniej 24 h od publikacji",
+          "deadlineRequired": "Wybierz termin składania ofert",
+          "deadlineTooSoon": "Termin musi przypadać co najmniej 24 godz. od teraz",
+          "deadlineBannerTitle": "Termin składania ofert jest za krótki",
+          "deadlineBannerText": "Ustaw termin co najmniej 24 godz. od publikacji.",
+          "currency": "Waluta",
+          "currencyHint": "Wszystkie ceny netto",
+          "scope": "Kto może składać oferty",
+          "scopes": {
+            "CATEGORIES": {
+              "title": "Kategorie",
+              "description": "Sprzedawcy z kategorii pozycji"
+            },
+            "INVITED": {
+              "title": "Zaproszeni",
+              "description": "Tylko wybrane firmy"
+            },
+            "PUBLIC": {
+              "title": "Publiczne",
+              "description": "Każdy zweryfikowany sprzedawca"
+            }
+          }
+        },
+        "rules": {
+          "title": "Zasady oceny i przydziału",
+          "targetPriceVisible": {
+            "label": "Pokaż cenę docelową sprzedawcom",
+            "description": "Domyślnie ukryta — sprzedawcy nie dopasowują się do celu"
+          },
+          "partialQuantities": {
+            "label": "Dopuszczaj ilości częściowe",
+            "description": "Sprzedawca może zaoferować część ilości"
+          },
+          "substitutesAllowed": {
+            "label": "Dopuszczaj zamienniki",
+            "description": "Zamiennik musi mieć uzasadnienie; ocena × 0,95"
+          },
+          "awardPerLine": {
+            "label": "Przydział po pozycjach",
+            "description": "Każda pozycja może trafić do innego sprzedawcy"
+          },
+          "earlyAward": {
+            "label": "Wcześniejszy przydział",
+            "description": "Przydział przed terminem przy pełnym pokryciu"
+          }
+        },
+        "how": {
+          "title": "Jak to działa",
+          "note": "Ceny ofert zobaczysz dopiero po terminie — sprzedawcy nie widzą ofert konkurencji.",
+          "steps": {
+            "1": {
+              "title": "1. Parametry",
+              "text": "termin, waluta, zasady"
+            },
+            "2": {
+              "title": "2. Pozycje",
+              "text": "z katalogu lub opisowe"
+            },
+            "3": {
+              "title": "3. Sprzedawcy",
+              "text": "zaproszenia i zasięg"
+            },
+            "4": {
+              "title": "4. Publikacja",
+              "text": "sprzedawcy dostają powiadomienie"
+            }
+          }
+        }
+      },
+      "lines": {
+        "title": "Pozycje ({{count}})",
+        "delivery": "Adres dostawy: {{name}} — {{address}} · termin dostawy: do {{date}}",
+        "import": "Importuj z CSV",
+        "addDescriptive": "Dodaj pozycję opisową",
+        "addCatalog": "Dodaj z katalogu",
+        "edit": "Edytuj pozycję",
+        "remove": "Usuń pozycję",
+        "added": "Dodano pozycję",
+        "updated": "Zapisano pozycję",
+        "removed": "Usunięto pozycję",
+        "empty": "Dodaj co najmniej jedną pozycję",
+        "emptyText": "Wybierz produkt z katalogu, opisz go własnymi słowami albo zaimportuj listę z CSV.",
+        "gtin": "GTIN {{gtin}}",
+        "source": {
+          "CATALOG": "Katalog",
+          "DESCRIPTIVE": "Opisowa"
+        },
+        "market_one": "{{count}} oferta · najlepsza {{price}}",
+        "market_few": "{{count}} oferty · najlepsza {{price}}",
+        "market_many": "{{count}} ofert · najlepsza {{price}}",
+        "market_other": "{{count}} ofert · najlepsza {{price}}",
+        "noMarket": "brak w katalogu",
+        "noTarget": "brak ceny",
+        "noTargetTitle": "Pozycja bez ceny docelowej",
+        "noTargetText": "Bez ceny docelowej sprzedawcy trudniej ocenić oczekiwania — to tylko ostrzeżenie.",
+        "descriptiveTitle": "Pozycja opisowa wymaga przypisania do produktu przy przydziale",
+        "descriptiveText": "{{names}}: nie ma w katalogu — sprzedawcy zaproponują produkt, a przed utworzeniem zamówienia wskażesz produkt z katalogu.",
+        "table": {
+          "label": "Pozycje zapytania",
+          "product": "Produkt",
+          "source": "Źródło",
+          "quantity": "Ilość",
+          "target": "Cena docelowa",
+          "market": "Rynek"
+        }
+      },
+      "lineDialog": {
+        "add": "Dodaj pozycję",
+        "save": "Zapisz pozycję",
+        "quantity": "Ilość",
+        "quantityUnit": "Ilość ({{unit}})",
+        "quantityRequired": "Podaj ilość większą od zera",
+        "target": "Cena docelowa netto",
+        "perUnit": "zł / {{unit}}",
+        "priceInvalid": "Podaj cenę, np. 16,90"
+      },
+      "catalogDialog": {
+        "title": "Dodaj z katalogu",
+        "editTitle": "Edytuj pozycję z katalogu",
+        "description": "Wyszukaj produkt po nazwie lub GTIN",
+        "product": "Produkt",
+        "productRequired": "Wybierz produkt z katalogu",
+        "change": "Zmień produkt",
+        "search": "Nazwa lub GTIN…",
+        "emptyTitle": "Nic nie znaleziono",
+        "emptyHint": "Zmień frazę lub dodaj pozycję opisową.",
+        "gtin": "GTIN",
+        "offers": "Oferty w katalogu",
+        "offersValue_one": "{{count}} · najlepsza {{price}} / szt.",
+        "offersValue_few": "{{count}} · najlepsza {{price}} / szt.",
+        "offersValue_many": "{{count}} · najlepsza {{price}} / szt.",
+        "offersValue_other": "{{count}} · najlepsza {{price}} / szt.",
+        "moq": "MOQ najniższej oferty: {{moq}}",
+        "descriptive": "Nie ma w katalogu? Dodaj opisową"
+      },
+      "descriptiveDialog": {
+        "title": "Pozycja opisowa",
+        "editTitle": "Edytuj pozycję opisową",
+        "description": "Dla produktu, którego nie ma w katalogu. Przy przydziale przypiszesz go do produktu z katalogu.",
+        "name": "Nazwa / opis",
+        "nameRequired": "Podaj nazwę pozycji",
+        "specification": "Specyfikacja",
+        "category": "Kategoria",
+        "categoryPlaceholder": "Wybierz kategorię…",
+        "categoryRequired": "Wybierz kategorię",
+        "categoryErrorTitle": "Wybierz kategorię",
+        "categoryErrorText": "Kategoria jest wymagana, aby zaprosić właściwych sprzedawców.",
+        "unit": "Jednostka"
+      },
+      "csvDialog": {
+        "title": "Import pozycji z CSV",
+        "description": "Zapytanie „{{title}}”",
+        "upload": "Dodaj plik CSV z pozycjami",
+        "template": "Pobierz szablon",
+        "submit_one": "Importuj {{count}} pozycję",
+        "submit_few": "Importuj {{count}} pozycje",
+        "submit_many": "Importuj {{count}} pozycji",
+        "submit_other": "Importuj {{count}} pozycji",
+        "imported_one": "Zaimportowano {{count}} pozycję",
+        "imported_few": "Zaimportowano {{count}} pozycje",
+        "imported_many": "Zaimportowano {{count}} pozycji",
+        "imported_other": "Zaimportowano {{count}} pozycji",
+        "hint": "Kolumny: nazwa; ilość; cena docelowa netto. Dopasujemy wiersze do katalogu, a pozostałe dodamy jako pozycje opisowe.",
+        "note": "Wiersze z błędami zostaną pominięte — możesz je poprawić w pliku i zaimportować ponownie.",
+        "empty": "Plik nie zawiera wierszy",
+        "descriptive": "— (pozycja opisowa)",
+        "errorTitle_one": "Błędy w {{count}} wierszu pliku",
+        "errorTitle_few": "Błędy w {{count}} wierszach pliku",
+        "errorTitle_many": "Błędy w {{count}} wierszach pliku",
+        "errorTitle_other": "Błędy w {{count}} wierszach pliku",
+        "errorText_one": "{{rows}} Pozostały {{count}} wiersz można zaimportować.",
+        "errorText_few": "{{rows}} Pozostałe {{count}} wiersze można zaimportować.",
+        "errorText_many": "{{rows}} Pozostałe {{count}} wierszy można zaimportować.",
+        "errorText_other": "{{rows}} Pozostałe {{count}} wierszy można zaimportować.",
+        "rowError": {
+          "NO_QUANTITY": "Wiersz {{row}}: brak ilości.",
+          "NO_NAME": "Wiersz {{row}}: brak nazwy.",
+          "MATCHED": "Wiersz {{row}}.",
+          "DESCRIPTIVE": "Wiersz {{row}}."
+        },
+        "table": {
+          "label": "Podgląd importu",
+          "row": "Wiersz",
+          "fromFile": "Z pliku",
+          "match": "Dopasowanie w katalogu",
+          "quantity": "Ilość",
+          "status": "Status"
+        }
+      },
+      "sellers": {
+        "title": "Sprzedawcy",
+        "invite": "Zaproś sprzedawcę",
+        "uninvite": "Usuń zaproszenie",
+        "search": "Szukaj firmy lub NIP…",
+        "reliabilityBadge": "Niezawodność {{score}}",
+        "nip": "NIP {{nip}}",
+        "empty": "Brak sprzedawców dla wybranych filtrów",
+        "note": "Sprzedawcy z niezawodnością poniżej {{min}} nie mogą składać ofert (REQ-024). Wskaźnik liczony z terminowości i reklamacji z 12 miesięcy.",
+        "noInvitationsTitle": "Brak zaproszonych sprzedawców",
+        "noInvitationsText": "Wybrano „tylko zaproszeni”, ale lista jest pusta — dodaj sprzedawców lub zmień zakres.",
+        "kpi": {
+          "label": "Zasięg zapytania",
+          "reach": {
+            "CATEGORIES": "Sprzedawcy z kategorii",
+            "INVITED": "Zasięg (tylko zaproszeni)",
+            "PUBLIC": "Zweryfikowani sprzedawcy"
+          },
+          "reachHint": "otrzymają powiadomienie",
+          "invited": "Zaproszeni",
+          "invitedNone": "nikt nie został zaproszony",
+          "coverage": "Pokrycie pozycji",
+          "coverageHint_one": "co najmniej {{count}} sprzedawca / poz.",
+          "coverageHint_few": "co najmniej {{count}} sprzedawców / poz.",
+          "coverageHint_many": "co najmniej {{count}} sprzedawców / poz.",
+          "coverageHint_other": "co najmniej {{count}} sprzedawców / poz."
+        },
+        "filters": {
+          "category": "Kategoria",
+          "reliability": "Niezawodność ≥ {{min}}",
+          "reliabilityOnly": "Tylko od {{min}} punktów",
+          "view": "Widok: {{value}}",
+          "viewAll": "Wszystkie",
+          "viewInvited": "Zaproszeni"
+        },
+        "table": {
+          "label": "Sprzedawcy",
+          "company": "Firma",
+          "reliability": "Niezawodność",
+          "categories": "Kategorie",
+          "covers": "Pokrywa pozycje",
+          "status": "Status"
+        }
+      },
+      "summary": {
+        "targetValue": "Wartość docelowa",
+        "total": "Razem wartość docelowa",
+        "totalValue": "{{amount}} netto",
+        "warningsTitle_one": "{{count}} uwaga przed publikacją",
+        "warningsTitle_few": "{{count}} uwagi przed publikacją",
+        "warningsTitle_many": "{{count}} uwag przed publikacją",
+        "warningsTitle_other": "{{count}} uwag przed publikacją",
+        "warnings": {
+          "descriptive": "Pozycja opisowa „{{name}}” wymaga przypisania do produktu z katalogu przy przydziale.",
+          "noTarget": "Pozycja „{{name}}” nie ma ceny docelowej.",
+          "noGeo": "Adres dostawy nie ma potwierdzonych współrzędnych."
+        },
+        "notify_one": "Po publikacji {{count}} sprzedawca otrzyma powiadomienie „Nowe zapytanie w Twojej kategorii”.",
+        "notify_few": "Po publikacji {{count}} sprzedawców otrzyma powiadomienie „Nowe zapytanie w Twojej kategorii”.",
+        "notify_many": "Po publikacji {{count}} sprzedawców otrzyma powiadomienie „Nowe zapytanie w Twojej kategorii”.",
+        "notify_other": "Po publikacji {{count}} sprzedawców otrzyma powiadomienie „Nowe zapytanie w Twojej kategorii”.",
+        "params": {
+          "title": "Parametry",
+          "number": "Numer",
+          "deadline": "Termin ofert",
+          "currency": "Waluta",
+          "currencyValue": "{{currency}}, netto",
+          "scope": "Zasięg",
+          "scopeWithInvited_one": "{{scope}} + {{count}} zaproszony",
+          "scopeWithInvited_few": "{{scope}} + {{count}} zaproszonych",
+          "scopeWithInvited_many": "{{scope}} + {{count}} zaproszonych",
+          "scopeWithInvited_other": "{{scope}} + {{count}} zaproszonych",
+          "target": "Cena docelowa",
+          "visible": "widoczna",
+          "hidden": "ukryta",
+          "partial": "Ilości częściowe",
+          "substitutes": "Zamienniki",
+          "substitutesYes": "tak (× 0,95)",
+          "award": "Przydział",
+          "perLine": "po pozycjach",
+          "whole": "całość",
+          "early": "Wcześniejszy przydział",
+          "address": "Adres"
+        }
+      },
+      "detail": {
+        "publishedAt": "opublikowane {{date}}",
+        "reach": {
+          "CATEGORIES_one": "{{count}} sprzedawca z kategorii",
+          "CATEGORIES_few": "{{count}} sprzedawców z kategorii",
+          "CATEGORIES_many": "{{count}} sprzedawców z kategorii",
+          "CATEGORIES_other": "{{count}} sprzedawców z kategorii",
+          "INVITED_one": "{{count}} zaproszony sprzedawca",
+          "INVITED_few": "{{count}} zaproszonych sprzedawców",
+          "INVITED_many": "{{count}} zaproszonych sprzedawców",
+          "INVITED_other": "{{count}} zaproszonych sprzedawców",
+          "PUBLIC_one": "{{count}} sprzedawca",
+          "PUBLIC_few": "{{count}} sprzedawców",
+          "PUBLIC_many": "{{count}} sprzedawców",
+          "PUBLIC_other": "{{count}} sprzedawców"
+        },
+        "cancel": "Anuluj zapytanie",
+        "earlyAward": "Przydziel wcześniej",
+        "compare": "Porównaj oferty",
+        "compareAfter": "Porównaj oferty (po terminie)",
+        "result": "Wynik przydziału",
+        "countdown": "do terminu składania ofert · {{date}}",
+        "counterCountdown": "na odpowiedź {{seller}} na kontrpropozycję",
+        "lines": "Pozycje",
+        "bidsColumn": "Oferty",
+        "kpi": {
+          "label": "Stan zapytania",
+          "bids": "Złożone oferty",
+          "bidsHidden": "ceny widoczne po terminie",
+          "bidsVisible": "ceny widoczne w porównaniu",
+          "coverage": "Pokrycie pozycji",
+          "coverageHint_one": "min. {{count}} oferta / pozycja",
+          "coverageHint_few": "min. {{count}} oferty / pozycja",
+          "coverageHint_many": "min. {{count}} ofert / pozycja",
+          "coverageHint_other": "min. {{count}} ofert / pozycja",
+          "questions": "Pytania",
+          "questionsWaiting": "czeka na odpowiedź",
+          "questionsNone": "wszystkie z odpowiedzią"
+        },
+        "bids": {
+          "title": "Oferty",
+          "hidden": "Ceny ofert są ukryte do terminu — wszyscy sprzedawcy mają równe szanse",
+          "visible": "Zbieranie ofert zakończone — ceny są widoczne w porównaniu ofert",
+          "empty": "Nikt jeszcze nie złożył oferty.",
+          "submitted": "złożona {{date}}",
+          "lines": "{{count}} z {{total}} pozycji",
+          "substitute": "zamiennik",
+          "landed": "landed {{amount}}",
+          "state": {
+            "submitted": "Złożona",
+            "partial": "Częściowa",
+            "expired": "Wygasła"
+          }
+        },
+        "questions": {
+          "title": "Pytania sprzedawców",
+          "empty": "Sprzedawcy nie zadali pytań.",
+          "line": "pozycja {{n}}",
+          "allLines": "całe zapytanie",
+          "answer": "odpowiedź: {{answer}}",
+          "answered": "Odpowiedziano",
+          "unanswered": "Bez odpowiedzi",
+          "reply": "Odpowiedz",
+          "answerCta": "Odpowiedz na pytanie"
+        },
+        "timeline": {
+          "title": "Przebieg",
+          "draft": "Szkic utworzony",
+          "published": "Opublikowane",
+          "collecting": "Zbieranie ofert",
+          "until": "do {{date}}",
+          "comparing": "Porównanie i negocjacje",
+          "counter": "kontrpropozycja: {{seller}}",
+          "award": "Przydział",
+          "cancelled": "Anulowane"
+        },
+        "banner": {
+          "published": {
+            "title": "Zapytanie opublikowane",
+            "text": "Sprzedawcy składają oferty do {{date}}."
+          },
+          "closed": {
+            "title": "Zapytanie zamknięte",
+            "text": "Zbieranie ofert zakończone — porównaj oferty i przydziel pozycje.",
+            "noBids": "Zbieranie ofert zakończone, ale nikt nie złożył oferty — anuluj zapytanie albo utwórz nowe."
+          },
+          "negotiating": {
+            "title": "Negocjacje w toku",
+            "text": "1 kontroferta czeka na odpowiedź sprzedawcy {{seller}} (48 godz.)."
+          },
+          "awarded": {
+            "title": "Przydzielono",
+            "text_one": "Utworzono {{count}} zamówienie z zapytania {{number}}.",
+            "text_few": "Utworzono {{count}} zamówienia z zapytania {{number}}.",
+            "text_many": "Utworzono {{count}} zamówień z zapytania {{number}}.",
+            "text_other": "Utworzono {{count}} zamówień z zapytania {{number}}."
+          },
+          "cancelled": {
+            "title": "Zapytanie anulowane",
+            "text": "Wszystkie oferty odrzucone, sprzedawcy powiadomieni."
+          }
+        },
+        "demo": {
+          "title": "Zamknięcie przed terminem",
+          "description": "Termin składania ofert jeszcze nie minął. Możesz zakończyć zbieranie ofert teraz: nowe oferty nie będą przyjmowane, a sprzedawcy dostaną powiadomienie.",
+          "close": "Zakończ zbieranie ofert"
+        }
+      },
+      "cancelDialog": {
+        "title": "Anulować zapytanie?",
+        "description": "{{number}} · {{bids}}",
+        "bids_one": "{{count}} oferta złożona",
+        "bids_few": "{{count}} oferty złożone",
+        "bids_many": "{{count}} ofert złożonych",
+        "bids_other": "{{count}} ofert złożonych",
+        "reason": "Powód",
+        "reasonPlaceholder": "Wybierz powód…",
+        "reasonRequired": "Wybierz powód anulowania",
+        "reasons": {
+          "planChanged": "Zmiana planu zakupów",
+          "budget": "Brak budżetu",
+          "noGoodBids": "Oferty powyżej oczekiwań",
+          "duplicate": "Zapytanie zdublowane",
+          "other": "Inny powód"
+        },
+        "message": "Wiadomość do oferentów",
+        "warningTitle": "Wszystkie oferty zostaną odrzucone",
+        "warningText": "{{sellers}} otrzymają powiadomienie. Zapytania nie można wznowić.",
+        "warningNoBids": "Zapytania nie można wznowić.",
+        "keep": "Nie anuluj",
+        "submit": "Anuluj zapytanie",
+        "done": "Zapytanie anulowane"
+      },
+      "answerDialog": {
+        "title": "Odpowiedz na pytanie",
+        "description": "Pytanie oferenta · całe zapytanie",
+        "descriptionLine": "Pytanie oferenta · pozycja „{{name}}”",
+        "answer": "Odpowiedź",
+        "required": "Wpisz odpowiedź",
+        "note": "Pytanie i odpowiedź zobaczą wszyscy zaproszeni — bez nazwy pytającego.",
+        "submit": "Opublikuj odpowiedź",
+        "done": "Odpowiedź opublikowana"
+      },
+      "compare": {
+        "title": "Porównanie ofert",
+        "deadlinePassed": "termin minął {{date}}",
+        "deadline": "termin {{date}}",
+        "weights": "Wagi oceny",
+        "counter": "Kontrpropozycja",
+        "toAward": "Przejdź do przydziału",
+        "details": "Szczegóły oferty",
+        "modeLabel": "Tryb przydziału",
+        "mode": {
+          "Total": "Całość",
+          "PerItem": "Po pozycjach"
+        },
+        "matrixLabel": "Porównanie ofert — {{title}}",
+        "supplierMeta_one": "Ocena {{score}} · {{count}} dzień",
+        "supplierMeta_few": "Ocena {{score}} · {{count}} dni",
+        "supplierMeta_many": "Ocena {{score}} · {{count}} dni",
+        "supplierMeta_other": "Ocena {{score}} · {{count}} dni",
+        "descriptiveLine": "{{name}} (pozycja opisowa)",
+        "lineTarget": "{{qty}} · cel {{price}}",
+        "substituteFactor": "{{name}} · ocena × 0,95",
+        "linesUnit": "poz.",
+        "totalRow_one": "Razem ({{count}} pozycja)",
+        "totalRow_few": "Razem ({{count}} pozycje)",
+        "totalRow_many": "Razem ({{count}} pozycji)",
+        "totalRow_other": "Razem ({{count}} pozycji)",
+        "target": "cel {{amount}}",
+        "totalFull": "całość · dostawa {{amount}}",
+        "totalPartial": "tylko {{count}} z {{total}} pozycji",
+        "notFull": "{{seller}} nie wycenił wszystkich pozycji — przydział całości nie jest możliwy.",
+        "sealedTitle": "Oferty są jeszcze zbierane",
+        "sealedText": "Porównanie będzie dostępne po terminie składania ofert.",
+        "expiredTitle": "Oferta wygasła",
+        "expiredText": "Oferta {{seller}} wygasła {{date}} — pokazana na szaro, nie można jej przydzielić.",
+        "best": {
+          "title": "Najlepszy przydział",
+          "custom": "Twój przydział",
+          "vsWhole": "{{delta}} vs całość u {{seller}}",
+          "vsSplit": "{{delta}} vs po pozycjach",
+          "orders": "Zamówienia",
+          "deviation": "Odchylenie od celu",
+          "uncovered": "Bez oferty: {{names}}",
+          "substituteNote": "* Zamiennik: {{name}} — uzasadnienie: „{{reason}}”. Ocena obniżona × 0,95."
+        },
+        "legend": {
+          "title": "Legenda",
+          "below": "≤ 0 % vs cel",
+          "upTo": "do +10 %",
+          "above": "> +10 %"
+        },
+        "negotiation": {
+          "title": "Negocjacje z {{seller}} — czekamy na odpowiedź",
+          "text": "Kontrpropozycja ({{lines}}) wysłana {{sent}}. Termin odpowiedzi: {{due}}. W zapytaniu jest jedna runda negocjacji.",
+          "answeredTitle": "{{seller}} odpowiedział na kontrpropozycję",
+          "answeredText": "Ceny w porównaniu są już zaktualizowane. Runda negocjacji została wykorzystana.",
+          "expiredTitle": "{{seller}} nie odpowiedział na kontrpropozycję",
+          "expiredText": "Obowiązują ceny z pierwotnej oferty. Runda negocjacji została wykorzystana."
+        },
+        "empty": {
+          "title": "Brak ofert w zapytaniu",
+          "text": "Nikt nie złożył oferty przed terminem. Anuluj zapytanie albo utwórz nowe z dłuższym terminem."
+        }
+      },
+      "weights": {
+        "title": "Wagi oceny",
+        "description": "Suma wag musi wynosić 1,00",
+        "price": "Cena",
+        "leadTime": "Termin dostawy",
+        "completeness": "Kompletność",
+        "reliability": "Niezawodność sprzedawcy (S_s)",
+        "default": "domyślnie {{value}}",
+        "sumTitle": "Suma wag: {{sum}}",
+        "sumIncrease": "Zwiększ jedną z wag o {{diff}}, aby przeliczyć ranking.",
+        "sumDecrease": "Zmniejsz jedną z wag o {{diff}}, aby przeliczyć ranking.",
+        "reset": "Przywróć domyślne",
+        "submit": "Przelicz",
+        "done": "Ranking przeliczony",
+        "chip": {
+          "price": "Cena {{value}}",
+          "leadTime": "Termin {{value}}",
+          "completeness": "Kompletność {{value}}",
+          "reliability": "Niezawodność {{value}}"
+        }
+      },
+      "bidSheet": {
+        "title": "Oferta: {{seller}}",
+        "submitted": "Złożona {{date}}",
+        "validUntil": "ważna do {{date}}",
+        "expired": "wygasła {{date}}",
+        "reliability": "Niezawodność",
+        "reliabilityValue": "{{score}} / 100",
+        "onTime": "Terminowość (12 mies.)",
+        "claims": "Reklamacje",
+        "leadTime": "Termin realizacji",
+        "leadTimeValue_one": "{{count}} dzień",
+        "leadTimeValue_few": "{{count}} dni",
+        "leadTimeValue_many": "{{count}} dni",
+        "leadTimeValue_other": "{{count}} dni",
+        "table": {
+          "label": "Pozycje oferty",
+          "line": "Pozycja",
+          "price": "Cena",
+          "quantity": "Ilość"
+        },
+        "delivery": {
+          "title": "Wycena dostawy",
+          "transport": "Transport ({{pallets}} · {{km}} km)",
+          "pallets_one": "{{count}} paleta",
+          "pallets_few": "{{count}} palety",
+          "pallets_many": "{{count}} palet",
+          "pallets_other": "{{count}} palet",
+          "fuel": "Dopłata paliwowa {{pct}} %",
+          "window": "Okno {{window}}"
+        },
+        "substituteNote": "{{line}}: zamiennik {{name}} — „{{reason}}”.",
+        "proposalNote": "{{line}}: zaproponowany produkt „{{name}}” (pozycja opisowa)."
+      },
+      "counterDialog": {
+        "title": "Kontrpropozycja dla {{seller}}",
+        "description": "Zaproponuj ceny dla wybranych pozycji. Sprzedawca ma {{hours}} h na odpowiedź.",
+        "table": {
+          "label": "Pozycje kontrpropozycji",
+          "line": "Pozycja",
+          "offer": "Oferta",
+          "yours": "Twoja cena"
+        },
+        "priceFor": "Twoja cena — {{name}}",
+        "comment": "Komentarz",
+        "commentPlaceholder": "Np. prosimy o dopasowanie ceny do oferty rynkowej.",
+        "due": "Termin odpowiedzi",
+        "dueOption": "{{hours}} godzin (do {{date}})",
+        "oneRoundTitle": "Tylko jedna runda negocjacji",
+        "oneRoundText": "Po wysłaniu nie złożysz kolejnej kontrpropozycji w tym zapytaniu.",
+        "submit": "Wyślij kontrpropozycję",
+        "done": "Wysłano kontrpropozycję"
+      },
+      "award": {
+        "title": "Przydział zapytania",
+        "mode": {
+          "Total": "tryb: całość",
+          "PerItem": "tryb: po pozycjach"
+        },
+        "requote": "Odśwież wycenę dostawy",
+        "submit": "Przydziel",
+        "created_one": "Utworzono {{count}} zamówienie",
+        "created_few": "Utworzono {{count}} zamówienia",
+        "created_many": "Utworzono {{count}} zamówień",
+        "created_other": "Utworzono {{count}} zamówień",
+        "lines": {
+          "title": "Pozycje i zwycięzcy",
+          "description": "Pozycję opisową trzeba przypisać do produktu z katalogu przed utworzeniem zamówień"
+        },
+        "orders": {
+          "title": "Przyszłe zamówienia ({{count}})",
+          "delivery": "dostawa {{amount}}"
+        },
+        "totals": {
+          "net": "Razem netto",
+          "vat": "VAT 23 %",
+          "gross": "Razem brutto",
+          "savings": "Oszczędność vs całość"
+        },
+        "quoteNote": "Ceny dostawy pochodzą z ofert; ważne 30 min od odświeżenia. Przed przydziałem system przeliczy je ponownie.",
+        "quoteNoteFresh": "Ceny dostawy wyliczone {{date}}; ważne 30 min. Przed przydziałem system przeliczy je ponownie.",
+        "unmapped": {
+          "title": "Przypisz pozycję opisową do produktu",
+          "text": "{{name}}: wybierz produkt z katalogu{{suggestion}}. Bez tego nie utworzymy zamówienia (FREE_TEXT_UNMAPPED).",
+          "suggestion": " (np. „{{product}}”, {{seller}})",
+          "action": "Wybierz produkt"
+        },
+        "reAwardTitle": "Ponowny przydział",
+        "reAwardText": "Przydzielasz tylko pozycje, których rezerwacja się nie powiodła.",
+        "done": "Zapytanie jest już przydzielone",
+        "doneText": "Zamówienia zostały utworzone — zobacz wynik przydziału.",
+        "notReady": "Przydział nie jest jeszcze możliwy",
+        "notReadyText": "Przydzielisz pozycje po terminie składania ofert.",
+        "backToRequest": "Wróć do zapytania",
+        "split": {
+          "sum": "Przydzielono {{awarded}} z {{requested}}",
+          "over": "Suma przekracza ilość z zapytania o {{qty}}",
+          "overOffer": "Oferta obejmuje maks. {{qty}}",
+          "belowMoq": "Poniżej minimum zamówienia oferty (MOQ {{qty}})",
+          "notAwarded": "{{name}} — pozycja nieprzydzielona",
+          "add": "Dodaj sprzedawcę",
+          "addLabel": "Dodaj sprzedawcę do pozycji „{{item}}”",
+          "candidate": "do {{qty}} · {{price}}/j.",
+          "candidateMoq": "do {{qty}} · {{price}}/j. · MOQ {{moq}}",
+          "removeLabel": "Usuń {{seller}} z pozycji „{{item}}”",
+          "issue": {
+            "AWARD_QTY_EXCEEDED": "{{name}}: przydział przekracza ilość z zapytania lub z oferty ({{qty}}).",
+            "OFFER_QTY_RULE": "{{name}}: przydzielona ilość jest mniejsza niż minimum zamówienia oferty (MOQ {{qty}})."
+          }
+        }
+      },
+      "confirmDialog": {
+        "title": "Potwierdź przydział",
+        "description_one": "Zostanie utworzone {{count}} zamówienie. Tej operacji nie można cofnąć — sprzedawcy otrzymają zamówienia od razu.",
+        "description_few": "Zostaną utworzone {{count}} zamówienia. Tej operacji nie można cofnąć — sprzedawcy otrzymają zamówienia od razu.",
+        "description_many": "Zostanie utworzonych {{count}} zamówień. Tej operacji nie można cofnąć — sprzedawcy otrzymają zamówienia od razu.",
+        "description_other": "Zostanie utworzonych {{count}} zamówień. Tej operacji nie można cofnąć — sprzedawcy otrzymają zamówienia od razu.",
+        "table": {
+          "label": "Przyszłe zamówienia",
+          "seller": "Sprzedawca",
+          "lines": "Pozycje",
+          "gross": "Brutto"
+        },
+        "gross": "Razem brutto",
+        "payment": "Warunki płatności",
+        "paymentValue": "przelew 14 dni",
+        "others": "Pozostali sprzedawcy",
+        "othersValue": "{{sellers}} — powiadomienie o wyniku",
+        "note": "Oferty przegrane zostaną zamknięte; sprzedawcy zobaczą tylko informację, że nie wygrali.",
+        "back": "Wróć",
+        "submit": "Przydziel i utwórz zamówienia"
+      },
+      "requoteDialog": {
+        "title": "Nowa wycena dostawy",
+        "description": "Ceny towarów się nie zmieniają — tylko koszt transportu",
+        "table": {
+          "label": "Wycena dostawy",
+          "order": "Zamówienie",
+          "fromBid": "Z oferty",
+          "current": "Aktualnie",
+          "diff": "Różnica"
+        },
+        "total": "Razem",
+        "note": "Wycena ważna 30 min. Po akceptacji powstaną zamówienia z nowymi kosztami dostawy.",
+        "submit": "Akceptuj",
+        "done": "Zaakceptowano wycenę dostawy"
+      },
+      "result": {
+        "title": "Przydział zakończony",
+        "created_one": "Utworzono {{count}} zamówienie",
+        "created_few": "Utworzono {{count}} zamówienia",
+        "created_many": "Utworzono {{count}} zamówień",
+        "created_other": "Utworzono {{count}} zamówień",
+        "summary": "Sprzedawcy otrzymali zamówienia. Wynik: {{target}}, {{whole}}.",
+        "summaryShort": "Sprzedawcy otrzymali zamówienia.",
+        "aboveTarget": "{{value}} powyżej ceny docelowej",
+        "belowTarget": "{{value}} względem ceny docelowej",
+        "belowWhole": "ale {{value}} względem najlepszej oferty całościowej",
+        "sameAsWhole": "{{value}} względem najlepszej oferty całościowej",
+        "openOrder": "Otwórz zamówienie",
+        "notAwarded": "Zapytanie nie zostało jeszcze przydzielone",
+        "notAwardedText": "Wynik pojawi się po przydziale pozycji.",
+        "orders": {
+          "title": "Zamówienia z przydziału",
+          "live": "Statusy odświeżają się na żywo",
+          "empty": "Zamówienia z tego przydziału są w archiwum"
+        },
+        "table": {
+          "order": "Zamówienie",
+          "lines": "Pozycje",
+          "gross": "Brutto",
+          "status": "Status"
+        },
+        "kpi": {
+          "label": "Wynik przydziału",
+          "value": "Wartość przydziału",
+          "net": "netto",
+          "vsTarget": "vs cel",
+          "target": "cel {{amount}}",
+          "vsWhole": "vs najlepsza całość",
+          "noWhole": "brak oferty na całość"
+        },
+        "risk": {
+          "title": "Zamówienie w weryfikacji ryzyka",
+          "text": "{{number}} czeka na decyzję zespołu ryzyka."
+        },
+        "failed": {
+          "title_one": "Przydział nie powiódł się dla {{count}} pozycji",
+          "title_few": "Przydział nie powiódł się dla {{count}} pozycji",
+          "title_many": "Przydział nie powiódł się dla {{count}} pozycji",
+          "title_other": "Przydział nie powiódł się dla {{count}} pozycji",
+          "text": "{{names}}: rezerwacja nieudana — pozycja jest znów otwarta. Pozostałe pozycje przydzielono.",
+          "action": "Przydziel ponownie"
+        },
+        "protocol": {
+          "button": "Pobierz protokół (CSV)",
+          "exported": "Pobrano protokół przydziału",
+          "price": "Cena netto",
+          "net": "Wartość netto"
+        }
+      }
+    },
+    "dashboard": {
+      "title": "Dzień dobry, {{name}}",
+      "subtitle": "{{company}} · ostatnie {{days}} dni",
+      "period": "Okres",
+      "periodValue": "{{days}} dni",
+      "toCatalog": "Przejdź do katalogu",
+      "kpi": {
+        "label": "Wskaźniki zakupów",
+        "toPay": "Do zapłaty",
+        "inTransit": "W drodze",
+        "savings": "Oszczędność na dostawie",
+        "savingsHint": "vs dostawa solo",
+        "otif": "OTIF",
+        "otifHint": "{{onTime}} z {{total}} dostaw",
+        "noData": "Za mało danych",
+        "inTransitNone": "brak przesyłek w drodze",
+        "nextDelivery": "dostawa {{window}}",
+        "savingsToggle": "Pokaż oszczędność wg zamówień",
+        "invoices_one": "{{count}} faktura",
+        "invoices_few": "{{count}} faktury",
+        "invoices_many": "{{count}} faktur",
+        "invoices_other": "{{count}} faktur",
+        "invoicesOverdue_one": "{{count}} faktura · {{overdue}} po terminie",
+        "invoicesOverdue_few": "{{count}} faktury · {{overdue}} po terminie",
+        "invoicesOverdue_many": "{{count}} faktur · {{overdue}} po terminie",
+        "invoicesOverdue_other": "{{count}} faktur · {{overdue}} po terminie"
+      },
+      "noDataBanner": {
+        "title": "Za mało danych",
+        "description": "Wskaźniki pojawią się po pierwszych zrealizowanych zamówieniach."
+      },
+      "empty": {
+        "title": "Brak danych za ten okres",
+        "description": "Zmień zakres dat lub złóż pierwsze zamówienie w katalogu."
+      },
+      "savings": {
+        "title": "Oszczędność na dostawie wg zamówień",
+        "description": "Σ(C_solo − cena dostawy) dla zamówień w okresie",
+        "order": "Zamówienie",
+        "seller": "Sprzedawca",
+        "value": "Oszczędność",
+        "empty": "Brak dostarczonych zamówień w okresie"
+      },
+      "chart": {
+        "title": "Wartość zamówień",
+        "description": "ostatnie 6 miesięcy · netto",
+        "series": "Zamówienia"
+      },
+      "recent": {
+        "title": "Ostatnie zamówienia",
+        "order": "Zamówienie",
+        "seller": "Sprzedawca",
+        "gross": "Wartość brutto",
+        "status": "Status",
+        "all": "Wszystkie zamówienia"
+      },
+      "attention": {
+        "title": "Wymaga uwagi",
+        "empty": "Nic nie czeka na Twoją decyzję.",
+        "overdue": "Faktura po terminie",
+        "rfq": "Zapytanie ofertowe — przydział",
+        "confirm": "Potwierdź odbiór",
+        "rfqMeta": "{{number}} · {{bids}}",
+        "confirmMeta": "{{number}} · doręczone {{date}}",
+        "decision": "Do decyzji",
+        "until": "Do {{date}}",
+        "days_one": "{{count}} dzień",
+        "days_few": "{{count}} dni",
+        "days_many": "{{count}} dni",
+        "days_other": "{{count}} dni"
+      },
+      "lead": {
+        "title": "Lead time",
+        "average": "Średnio",
+        "fastest": "Najszybszy sprzedawca",
+        "seller": "Lead time {{seller}}",
+        "noData": "nie dotyczy (za mało danych)",
+        "value": "{{seller}} · {{days}}",
+        "days": "{{value}} dnia"
+      }
+    },
+    "ordersList": {
+      "title": "Zamówienia",
+      "subtitle": "Kwoty brutto · jedno zamówienie na sprzedawcę z każdego koszyka",
+      "exportCsv": "Eksport CSV",
+      "downloading": "Pobieranie…",
+      "csvFile": "zamowienia",
+      "tabs": {
+        "label": "Grupy zamówień",
+        "active": "Aktywne",
+        "delivered": "Doręczone",
+        "disputes": "Spory",
+        "cancelled": "Anulowane",
+        "all": "Wszystkie"
+      },
+      "search": "Szukaj zamówienia, sprzedawcy, produktu…",
+      "filters": {
+        "period": "Okres",
+        "periodValue": "Okres: {{value}}",
+        "periods": {
+          "7": "7 dni",
+          "30": "30 dni",
+          "90": "90 dni",
+          "all": "cały okres"
+        },
+        "seller": "Sprzedawca",
+        "sellerValue": "Sprzedawca: {{value}}",
+        "status": "Status",
+        "statusValue": "Status: {{value}}",
+        "all": "Wszystkie",
+        "view": "Widok",
+        "viewValue": "Widok: {{value}}",
+        "viewAll": "Wszystkie",
+        "viewAction": "Wymaga akcji"
+      },
+      "table": {
+        "label": "Lista zamówień",
+        "order": "Zamówienie",
+        "seller": "Sprzedawca",
+        "date": "Data",
+        "status": "Status",
+        "gross": "Brutto",
+        "paid": "Zapłacono",
+        "delivery": "Dostawa"
+      },
+      "actions": {
+        "open": "Otwórz",
+        "pay": "Opłać",
+        "track": "Śledź przesyłkę",
+        "invoices": "Faktury",
+        "dispute": "Spór",
+        "cancel": "Anuluj zamówienie"
+      },
+      "empty": "Nie masz jeszcze zamówień",
+      "emptyText": "Zamówienia z koszyka i z przydziałów zapytań pojawią się tutaj.",
+      "emptyFiltered": "Brak zamówień dla wybranych filtrów",
+      "toCatalog": "Przejdź do katalogu",
+      "itemLabel": "zamówień",
+      "chain": {
+        "label": "Łańcuch zamówień",
+        "submitted": "Złożone",
+        "payment": "Do zapłaty",
+        "paid": "Opłacone",
+        "processing": "Kompletacja",
+        "shipped": "W drodze",
+        "delivered": "Dostarczone"
+      }
+    },
+    "invoiceList": {
+      "title": "Faktury",
+      "subtitle": "Faktury za towar wystawia sprzedawca, za transport — operator platformy",
+      "exportCsv": "Eksport CSV",
+      "downloading": "Pobieranie…",
+      "csvFile": "faktury",
+      "paySelected": "Opłać zaznaczone",
+      "selectFirst": "Zaznacz faktury do opłacenia",
+      "oneOrder": "Zaznacz faktury jednego zamówienia",
+      "oneOrderText": "Płatność obejmuje faktury za towar i transport jednego zamówienia.",
+      "notPayable": "Tych faktur nie można teraz opłacić",
+      "kpi": {
+        "label": "Podsumowanie faktur",
+        "toPay": "Do zapłaty",
+        "overdue": "Po terminie",
+        "paidIn": "Opłacono w {{month}}",
+        "monthsIn": {
+          "1": "styczniu",
+          "2": "lutym",
+          "3": "marcu",
+          "4": "kwietniu",
+          "5": "maju",
+          "6": "czerwcu",
+          "7": "lipcu",
+          "8": "sierpniu",
+          "9": "wrześniu",
+          "10": "październiku",
+          "11": "listopadzie",
+          "12": "grudniu"
+        },
+        "corrections": "Korekty",
+        "overdueSince": "od {{days}} dni",
+        "noneOverdue": "brak zaległości",
+        "invoices_one": "{{count}} faktura",
+        "invoices_few": "{{count}} faktury",
+        "invoices_many": "{{count}} faktur",
+        "invoices_other": "{{count}} faktur",
+        "payments_one": "{{count}} płatność",
+        "payments_few": "{{count}} płatności",
+        "payments_many": "{{count}} płatności",
+        "payments_other": "{{count}} płatności",
+        "documents_one": "{{count}} dokument",
+        "documents_few": "{{count}} dokumenty",
+        "documents_many": "{{count}} dokumentów",
+        "documents_other": "{{count}} dokumentów"
+      },
+      "search": "Szukaj po numerze faktury lub zamówienia…",
+      "filters": {
+        "status": "Status",
+        "statusValue": "Status: {{value}}",
+        "kind": "Rodzaj",
+        "kindValue": "Rodzaj: {{value}}",
+        "issuer": "Wystawca",
+        "issuerValue": "Wystawca: {{value}}",
+        "all": "Wszystkie",
+        "allLower": "wszystkie",
+        "view": "Widok",
+        "viewValue": "Widok: {{value}}",
+        "viewAll": "Wszystkie",
+        "viewToPay": "Do zapłaty"
+      },
+      "kinds": {
+        "GOODS": "Towar",
+        "TRANSPORT": "Transport",
+        "CORRECTION": "Korekta"
+      },
+      "table": {
+        "label": "Lista faktur",
+        "number": "Numer / zamówienie",
+        "issuer": "Wystawca",
+        "gross": "Brutto",
+        "paid": "Zapłacono",
+        "balance": "Pozostało",
+        "due": "Termin",
+        "status": "Status",
+        "kind": "Rodzaj",
+        "order": "Zamówienie"
+      },
+      "actions": {
+        "open": "Otwórz",
+        "pay": "Opłać zamówienie",
+        "pdf": "Pobierz PDF",
+        "transfer": "Dane do przelewu",
+        "order": "Zamówienie"
+      },
+      "empty": "Brak faktur",
+      "emptyText": "Faktury pojawią się po złożeniu pierwszego zamówienia.",
+      "emptyFiltered": "Brak faktur dla wybranych filtrów",
+      "itemLabel": "faktur"
+    },
+    "invoice": {
+      "back": "Faktury",
+      "notFound": "Nie znaleziono faktury",
+      "meta": "{{type}} · {{issuer}} · do zamówienia",
+      "types": {
+        "GOODS": "Faktura VAT",
+        "TRANSPORT": "Faktura VAT (transport)",
+        "CORRECTION": "Faktura korygująca"
+      },
+      "pdf": "Podgląd PDF",
+      "transfer": "Zapłać przelewem",
+      "payStripe": "Opłać (Stripe)",
+      "documentType": "Faktura VAT",
+      "correctionType": "Faktura korygująca",
+      "downloading": "Pobieranie…",
+      "banner": {
+        "partial": {
+          "title": "Faktura częściowo opłacona",
+          "description": "Zapłacono {{paid}} z {{gross}} · pozostało {{balance}}."
+        },
+        "overdue": {
+          "title": "Faktura po terminie",
+          "description": "Termin minął {{date}} · {{days}} dni po terminie."
+        },
+        "corrected": {
+          "title": "Faktura skorygowana",
+          "description": "Korekta {{number}} na {{amount}}."
+        },
+        "cancelled": {
+          "title": "Faktura anulowana",
+          "description": "Faktura anulowana razem z zamówieniem — nic do zapłaty."
+        },
+        "correction": {
+          "title": "Faktura korygująca",
+          "description": "Koryguje fakturę {{number}} po rozstrzygnięciu sporu."
+        }
+      },
+      "lines": {
+        "title": "Pozycje",
+        "no": "Lp.",
+        "name": "Nazwa",
+        "quantity": "Ilość",
+        "unitPrice": "Cena netto",
+        "vat": "VAT",
+        "net": "Wartość netto",
+        "total": "Razem"
+      },
+      "payments": {
+        "title": "Płatności",
+        "date": "Data",
+        "method": "Metoda",
+        "reference": "Referencja",
+        "amount": "Kwota",
+        "status": "Status",
+        "empty": "Brak płatności",
+        "booked": "Zaksięgowana",
+        "pending": "W toku",
+        "methods": {
+          "card": "Karta (Stripe)",
+          "p24": "Przelewy24",
+          "transfer": "Przelew bankowy"
+        }
+      },
+      "corrections": {
+        "title": "Korekty",
+        "number": "Numer",
+        "date": "Data",
+        "amount": "Kwota",
+        "dispute": "Spór"
+      },
+      "settlement": {
+        "title": "Rozliczenie",
+        "net": "Netto",
+        "vat": "VAT 23 %",
+        "gross": "Brutto",
+        "paid": "Zapłacono",
+        "balance": "Pozostało",
+        "due": "Termin",
+        "dueIn": "{{date}} (za {{days}} dni)",
+        "dueToday": "{{date}} (dziś)",
+        "duePast": "{{date}} ({{days}} dni po terminie)"
+      },
+      "issuer": {
+        "title": "Wystawca",
+        "company": "Firma",
+        "nip": "NIP",
+        "issued": "Data wystawienia",
+        "sale": "Data sprzedaży",
+        "ksef": "KSeF",
+        "corrects": "Koryguje"
+      },
+      "partialHint": "Płatność częściową kartą możesz wykonać na dowolną kwotę do wysokości salda."
+    },
+    "transfer": {
+      "title": "Dane do przelewu",
+      "description": "Przelew zaksięguje wystawca faktury — status zmieni się po zaksięgowaniu (zwykle 1 dzień roboczy).",
+      "recipient": "Odbiorca",
+      "account": "Numer rachunku",
+      "amount": "Kwota",
+      "transferTitle": "Tytuł przelewu",
+      "copyAccount": "Kopiuj numer rachunku",
+      "copyTitle": "Kopiuj tytuł przelewu",
+      "copied": "Skopiowano",
+      "accountCopied": "Numer rachunku jest w schowku.",
+      "titleCopied": "Tytuł przelewu jest w schowku.",
+      "copyFailed": "Nie udało się skopiować — zaznacz tekst ręcznie.",
+      "close": "Zamknij",
+      "nothingToPay": "Ta faktura nie ma salda do zapłaty."
+    },
+    "disputes": {
+      "title": "Spory",
+      "subtitle": "Zgłoszenia braków, uszkodzeń i opóźnień · moderator decyduje w 3 dni robocze",
+      "table": {
+        "label": "Lista sporów",
+        "dispute": "Spór",
+        "order": "Zamówienie",
+        "reason": "Powód",
+        "status": "Status",
+        "resolution": "Rozstrzygnięcie",
+        "updated": "Zmiana"
+      },
+      "actions": {
+        "open": "Otwórz",
+        "order": "Zamówienie"
+      },
+      "empty": "Brak sporów",
+      "emptyText": "Spór zgłosisz z karty zamówienia do 72 godz. po doręczeniu."
+    },
+    "dispute": {
+      "title": "Spór {{number}}",
+      "notFound": "Nie znaleziono sporu",
+      "meta": "{{order}} · {{seller}} · {{reason}} {{quantity}} {{unit}} · {{amount}}",
+      "correction": "Korekta faktury",
+      "addComment": "Dodaj komentarz",
+      "banner": {
+        "OPEN": {
+          "title": "Status sporu: Otwarty",
+          "description": "Sprzedawca ma 48 godz. na odpowiedź."
+        },
+        "UNDER_REVIEW": {
+          "title": "Status sporu: W rozpatrzeniu",
+          "description": "Moderator analizuje dowody — decyzja do 3 dni roboczych."
+        },
+        "RESOLVED_ACCEPTED": {
+          "title": "Spór rozstrzygnięty — przyjęto",
+          "description": "Sprzedawca przyjął reklamację bez korekty."
+        },
+        "RESOLVED_CREDIT": {
+          "title": "Spór rozstrzygnięty — korekta",
+          "description": "Wystawiono korektę {{number}} na {{amount}}."
+        },
+        "RESOLVED_REFUND": {
+          "title": "Spór rozstrzygnięty — zwrot",
+          "description": "Zwrot {{amount}} na kartę •••• 4242 w 3–5 dni."
+        }
+      },
+      "timeline": {
+        "title": "Przebieg sporu",
+        "opened": "Zgłoszony",
+        "sellerReply": "Odpowiedź sprzedawcy",
+        "review": "W analizie",
+        "resolved": "Rozstrzygnięty",
+        "credit": "Korekta wystawiona",
+        "refund": "Zwrot zlecony",
+        "accepted": "Zamknięty",
+        "awaitingSeller": "czeka na odpowiedź (48 godz.)",
+        "moderator": "moderator {{name}}",
+        "decision": "decyzja: {{decision}}",
+        "pending": "oczekuje",
+        "decisions": {
+          "RESOLVED_ACCEPTED": "przyjęto",
+          "RESOLVED_CREDIT": "korekta",
+          "RESOLVED_REFUND": "zwrot"
+        }
+      },
+      "messages": {
+        "title": "Wiadomości",
+        "empty": "Brak wiadomości",
+        "roles": {
+          "buyer": "kupujący",
+          "seller": "sprzedawca",
+          "moderator": "moderator"
+        }
+      },
+      "claim": {
+        "title": "Roszczenie",
+        "reason": "Powód",
+        "line": "Pozycja",
+        "quantity": "Ilość",
+        "amount": "Kwota",
+        "amountValue": "{{amount}} brutto",
+        "decision": "Decyzja",
+        "noDecision": "oczekuje"
+      },
+      "evidence": {
+        "title": "Dowody",
+        "pod": "PoD",
+        "podValue": "podpis {{name}}, {{photos}} zdjęcia",
+        "noPod": "brak PoD",
+        "shortage": "Brak w PoD",
+        "shortageYes": "tak — odnotowany przez kierowcę",
+        "shortageNo": "nie",
+        "photos": "Zdjęcia kupującego",
+        "showPod": "Pokaż PoD"
+      },
+      "comment": {
+        "title": "Dodaj komentarz",
+        "description": "Komentarz zobaczą sprzedawca i moderator sporu {{number}}.",
+        "label": "Komentarz",
+        "placeholder": "Opisz, co się zmieniło lub dodaj szczegóły…",
+        "photos": "Zdjęcia (opcjonalnie)",
+        "submit": "Dodaj komentarz",
+        "min": "Wpisz co najmniej 5 znaków.",
+        "toast": "Dodano komentarz"
+      }
+    },
+    "agreements": {
+      "title": "Umowy cenowe",
+      "subtitle": "Ceny wynegocjowane ze sprzedawcami — stosowane automatycznie w koszyku",
+      "table": {
+        "label": "Umowy cenowe",
+        "seller": "Sprzedawca",
+        "product": "Produkt",
+        "price": "Cena",
+        "minQuantity": "Od ilości",
+        "period": "Okres",
+        "status": "Status"
+      },
+      "status": {
+        "ACTIVE": "Aktywna",
+        "EXPIRED": "Wygasła"
+      },
+      "expiring_one": "Wygasa za {{count}} dzień",
+      "expiring_few": "Wygasa za {{count}} dni",
+      "expiring_many": "Wygasa za {{count}} dni",
+      "expiring_other": "Wygasa za {{count}} dni",
+      "actions": {
+        "details": "Szczegóły",
+        "hide": "Zwiń szczegóły",
+        "product": "Karta produktu"
+      },
+      "details": {
+        "number": "Numer umowy",
+        "catalogPrice": "Cena katalogowa",
+        "saving": "Oszczędność vs cennik",
+        "signedBy": "Podpisali",
+        "terms": "Warunki"
+      },
+      "note": "Cena z umowy ma pierwszeństwo przed cennikiem i progami — w koszyku oznaczamy ją etykietą „umowa”.",
+      "empty": "Brak umów cenowych",
+      "emptyText": "Umowy zawiera sprzedawca — po podpisaniu ceny pojawią się tutaj."
+    },
+    "finance": {
+      "title": "Finanse zakupów",
+      "subtitle": "Do zapłaty, okno płatności i Twój poziom wiarygodności",
+      "kpi": {
+        "label": "Finanse zakupów",
+        "toPay": "Do zapłaty",
+        "overdue": "Po terminie",
+        "window": "Okno płatności",
+        "windowValue": "{{hours}} godz.",
+        "windowHint": "poziom {{tier}}",
+        "limit": "Limit kupiecki",
+        "limitValue": "Niedostępne",
+        "limitHint": "w tej wersji",
+        "noneOverdue": "brak zaległości",
+        "invoices_one": "{{count}} faktura",
+        "invoices_few": "{{count}} faktury",
+        "invoices_many": "{{count}} faktur",
+        "invoices_other": "{{count}} faktur",
+        "overdueHint_one": "{{count}} faktura · {{days}} dni",
+        "overdueHint_few": "{{count}} faktury · {{days}} dni",
+        "overdueHint_many": "{{count}} faktur · {{days}} dni",
+        "overdueHint_other": "{{count}} faktur · {{days}} dni"
+      },
+      "tierD": {
+        "title": "Zamówienia wymagają weryfikacji",
+        "description": "Poziom ryzyka D: każde zamówienie przechodzi weryfikację (do 4 godz.)."
+      },
+      "table": {
+        "title": "Faktury do zapłaty",
+        "label": "Faktury do zapłaty",
+        "invoice": "Faktura",
+        "seller": "Sprzedawca",
+        "amount": "Kwota",
+        "due": "Termin",
+        "status": "Status",
+        "today": "dziś, {{time}}",
+        "empty": "Wszystkie faktury są opłacone"
+      },
+      "actions": {
+        "pay": "Opłać",
+        "open": "Faktura"
+      },
+      "tier": {
+        "title": "Twój poziom",
+        "kyb": "Weryfikacja KYB",
+        "kybValue": "{{risk}} · {{state}}",
+        "verified": "zweryfikowana",
+        "notVerified": "niezweryfikowana",
+        "level": "Poziom kupującego",
+        "window": "Okno płatności",
+        "windowValue": "{{hours}} godz. (C/D: 24 godz.)",
+        "hint": "Poziom zależy od terminowości płatności i historii zamówień. Szczegółowe czynniki widzi tylko zespół ryzyka.",
+        "explain": "Co oznacza mój poziom?",
+        "explainHide": "Zwiń objaśnienie",
+        "levels": {
+          "A": "A — okno płatności 48 godz., zamówienia bez dodatkowej weryfikacji.",
+          "B": "B — okno płatności 48 godz., wyrywkowa weryfikacja dużych zamówień.",
+          "C": "C — okno płatności 24 godz., weryfikacja zamówień powyżej limitu.",
+          "D": "D — okno płatności 24 godz., każde zamówienie przechodzi weryfikację."
+        }
+      }
+    }
+  }
+}

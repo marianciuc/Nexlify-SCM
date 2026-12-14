@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Note 19 §9: gateway x2, orders x2, inventory 2..4 (HPA, CPU 70%), PDB minAvailable 1 for `kubectl drain`.
+replicas:
+  - { name: gateway, count: 2 }
+  - { name: orders, count: 2 }
+  - { name: inventory, count: 2 }
+resources:
+  - pdb.yaml
+  - hpa.yaml

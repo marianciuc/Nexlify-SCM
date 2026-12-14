@@ -1,0 +1,6 @@
+skill: planning-and-task-breakdown
+source_repo: https://github.com/addyosmani/agent-skills
+source_path: skills/planning-and-task-breakdown/
+commit: 39b723ceebf81474d0557c1fecd01eddab585563
+license: MIT
+note: SKILL.md references ../../references/definition-of-done.md in the upstream repo. A copy is at references/definition-of-done.md in this folder and at /workspace/skill-candidates/_addyosmani-shared/references/definition-of-done.md

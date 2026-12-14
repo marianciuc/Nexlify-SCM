@@ -1,0 +1,146 @@
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'org.springframework.boot' version '4.1.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+// CVE-2026-65182 (CRITICAL, Trivy gate): Spring Boot 4.1.1 manages tomcat 11.0.24
+ext['tomcat.version'] = '11.0.25'
+
+group = 'com.marianciuc.nexifly'
+version = '0.0.1-SNAPSHOT'
+description = 'users'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    set('springCloudVersion', "2025.1.3")
+}
+
+dependencies {
+    implementation 'com.marianciuc.nexifly:platform-commons'
+    implementation 'net.javacrumbs.shedlock:shedlock-spring:7.12.0'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.springframework.boot:spring-boot-starter-kafka'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    compileOnly 'org.projectlombok:lombok'
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+    runtimeOnly 'org.postgresql:postgresql'
+    annotationProcessor 'org.projectlombok:lombok'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // TestJwts + test JwtDecoder (platform-commons test fixtures, ADR-005)
+    testImplementation testFixtures('com.marianciuc.nexifly:platform-commons')
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-kafka-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+    testCompileOnly 'org.projectlombok:lombok'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+    }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// =====================================================================================================================
+// Quality gates (BL-42 / WP-24): unit vs integration split, ArchUnit, JaCoCo (ADR-020, vault notes 16 §2/§8, 50 §2)
+//   ./gradlew test                 unit + ArchUnit (T-ARCH-01) + contract tests, no Docker
+//   ./gradlew integrationTest      @Tag("integration") — Testcontainers (PostgreSQL 16 / Kafka / Redis)
+//   ./gradlew jacocoTestReport jacocoTestCoverageVerification   merged unit + integration coverage, gate ≥ 75 %
+// =====================================================================================================================
+dependencies {
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
+}
+
+jacoco {
+    toolVersion = '0.8.16'
+}
+
+tasks.named('test') {
+    useJUnitPlatform {
+        excludeTags 'integration'
+    }
+}
+
+def integrationTest = tasks.register('integrationTest', Test) {
+    description = 'Testcontainers integration tests (@Tag("integration"), vault note 16 §2).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'integration'
+    }
+    shouldRunAfter tasks.named('test')
+}
+
+tasks.named('check') {
+    dependsOn integrationTest
+}
+
+// ADR-020: line + branch ≥ 75 % per package of the business-logic layer; controllers/web, DTOs and configuration are
+// not counted. Scope = the ADR-020 package names (note 50 §2);
+// feature packages without these names are reported, not gated (owner decision, OQ-2).
+def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexifly.*.service*',
+                        'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*',
+                        'com.marianciuc.nexifly.*.plan*', 'com.marianciuc.nexifly.*.subscription*']
+def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
+
+def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test'), integrationTest
+    executionData.setFrom(allExecData)
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn tasks.named('test'), integrationTest
+    executionData.setFrom(allExecData)
+    violationRules {
+        rule {
+            element = 'PACKAGE'
+            includes = coverageIncludes
+            excludes = coverageExcludes
+            limit {
+                counter = 'LINE'
+                minimum = 0.75
+            }
+            limit {
+                counter = 'BRANCH'
+                minimum = 0.75
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('jacocoTestCoverageVerification')
+}
