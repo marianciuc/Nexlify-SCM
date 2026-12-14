@@ -49,6 +49,7 @@ import type {
   FieldMapping,
   ImportJob,
   IntegrationConnection,
+  RotateKeyInput,
   IntegrationsSummary,
   InviteEmployeeInput,
   PlanCatalog,
@@ -485,6 +486,7 @@ export function useCreateConnectionMutation() {
           createdAt: new Date().toISOString(),
           createdBy: author || 'Anna Kowalska',
           rateLimitPerMinute: 600,
+          rotatedAt: null,
         };
         connectionsFixtures.upsert(connection, (c) => c.id);
         return { connection, secret };
@@ -509,6 +511,30 @@ export function useRevokeConnectionKeyMutation() {
             (c) => ({ ...c, status: 'REVOKED' })
           )!
       );
+    },
+    onSuccess: invalidate,
+  });
+}
+
+/** WS-0b "Wygeneruj nowy klucz": a new secret for the same connection, shown once; the old key can overlap for a while. */
+export function useRotateConnectionKeyMutation() {
+  const invalidate = useInvalidateCompany();
+  return useMutation({
+    mutationFn: ({ connectionId, graceMinutes }: { connectionId: string } & RotateKeyInput) => {
+      if (!fixturesEnabled()) {
+        return http<CreatedConnection>(`/api/v1/integrations/connections/${encodeURIComponent(connectionId)}/rotate`, {
+          method: 'POST',
+          body: { graceMinutes },
+        });
+      }
+      return fixtureResponse((): CreatedConnection => {
+        const secret = `nx_live_${randomToken(32)}`;
+        const connection = connectionsFixtures.update(
+          (c) => c.id === connectionId,
+          (c) => ({ ...c, keyMask: `nx_live_…${secret.slice(-4)}`, rotatedAt: new Date().toISOString() })
+        )!;
+        return { connection, secret };
+      });
     },
     onSuccess: invalidate,
   });

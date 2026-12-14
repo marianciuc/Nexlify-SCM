@@ -15,6 +15,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param user        bucket of every {@code /api/**} call, per user (session) or, unauthenticated, per client IP
  * @param imports     bucket of POST/PUT/PATCH on {@link #importPaths()}, per user, instead of {@link #user()}
  * @param importPaths path patterns ({@code PathPattern} syntax) of the import endpoints
+ * @param apiKey      bucket of the calls authenticated by an API key (WS-0b), per connection: default 10 req/s
+ *                    sustained with a burst of 600 (= the 600 req/min a new connection is created with)
  */
 @ConfigurationProperties("nexlify.gateway.rate-limit")
 public record RateLimitProperties(
@@ -22,7 +24,8 @@ public record RateLimitProperties(
         @DefaultValue({"20", "40", "1"}) Policy user,
         @DefaultValue({"1", "60", "12"}) Policy imports,
         @DefaultValue({"/api/v1/imports", "/api/v1/imports/**", "/api/v1/orders/imports", "/api/v1/orders/imports/**"})
-        List<String> importPaths) {
+        List<String> importPaths,
+        @DefaultValue({"10", "600", "1"}) Policy apiKey) {
 
     /**
      * One token bucket ({@code RedisRateLimiter.Config} semantics): {@code replenishRate} tokens per second, at most

@@ -3,8 +3,11 @@ package com.marianciuc.nexifly.integration.plan;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.marianciuc.nexifly.commons.messaging.IdempotentConsumer;
 import com.marianciuc.nexifly.commons.plan.EntitlementsPayload;
+import com.marianciuc.nexifly.integration.apikey.ApiKeysStale;
 import java.util.UUID;
 import org.slf4j.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -37,6 +40,14 @@ public class EntitlementsListener {
         this.projection = projection;
     }
 
+    private ApplicationEventPublisher events;
+
+    /** WS-0b: setter injection keeps the constructor signature (ArchUnit freeze store). */
+    @Autowired
+    void setEvents(ApplicationEventPublisher events) {
+        this.events = events;
+    }
+
     @KafkaListener(topics = "user-events", groupId = GROUP)
     public void onMessage(String message) {
         Envelope env;
@@ -59,6 +70,9 @@ public class EntitlementsListener {
         }
         idempotent.runOnce(env.eventId(), GROUP, () -> {
             if (projection.apply(payload)) {
+                if (events != null) {
+                    events.publishEvent(new ApiKeysStale(payload.companyId()));
+                }
                 log.info("Entitlements v{} ({}) applied for company {}", payload.version(), payload.plan(),
                         payload.companyId());
             } else {

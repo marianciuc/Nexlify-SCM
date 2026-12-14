@@ -7065,6 +7065,7 @@ export interface TranslationKeys_Company_Integrations_KeyDialog {
   copy: string;
   copied: string;
   confirm: string;
+  usageLabel: string;
 }
 
 export interface TranslationKeys_Company_Integrations_ImportDialog_BadType {
@@ -7110,6 +7111,12 @@ export interface TranslationKeys_Company_Integrations_ImportDialog {
   kindHint: TranslationKeys_Company_Integrations_ImportDialog_KindHint;
 }
 
+export interface TranslationKeys_Company_Integrations_PlanGate {
+  title: string;
+  text: string;
+  action: string;
+}
+
 export interface TranslationKeys_Company_Integrations {
   title: string;
   subtitle: string;
@@ -7130,6 +7137,7 @@ export interface TranslationKeys_Company_Integrations {
   newDialog: TranslationKeys_Company_Integrations_NewDialog;
   keyDialog: TranslationKeys_Company_Integrations_KeyDialog;
   importDialog: TranslationKeys_Company_Integrations_ImportDialog;
+  planGate: TranslationKeys_Company_Integrations_PlanGate;
 }
 
 export interface TranslationKeys_Company_Connection_History_Columns {
@@ -7158,6 +7166,9 @@ export interface TranslationKeys_Company_Connection_Key {
   limit: string;
   limitValue: string;
   note: string;
+  lastUsed: string;
+  neverUsed: string;
+  rotated: string;
 }
 
 export interface TranslationKeys_Company_Connection_RevokeDialog {
@@ -7166,6 +7177,22 @@ export interface TranslationKeys_Company_Connection_RevokeDialog {
   confirm: string;
   cancel: string;
   done: string;
+}
+
+export interface TranslationKeys_Company_Connection_RotateDialog_GraceOption {
+  '0': string;
+  '15': string;
+  '60': string;
+  '1440': string;
+}
+
+export interface TranslationKeys_Company_Connection_RotateDialog {
+  title: string;
+  description: string;
+  submit: string;
+  grace: string;
+  graceHint: string;
+  graceOption: TranslationKeys_Company_Connection_RotateDialog_GraceOption;
 }
 
 export interface TranslationKeys_Company_Connection {
@@ -7178,6 +7205,8 @@ export interface TranslationKeys_Company_Connection {
   history: TranslationKeys_Company_Connection_History;
   key: TranslationKeys_Company_Connection_Key;
   revokeDialog: TranslationKeys_Company_Connection_RevokeDialog;
+  rotate: string;
+  rotateDialog: TranslationKeys_Company_Connection_RotateDialog;
 }
 
 export interface TranslationKeys_Company_Mapping_Columns {
@@ -8891,6 +8920,7 @@ export interface TranslationKeys_Logistics_Kursy {
   emptyFiltered: string;
   open: string;
   chip: TranslationKeys_Logistics_Kursy_Chip;
+  subtitlePartner: string;
 }
 
 export interface TranslationKeys_Logistics_Kurs_Kpi {
@@ -9102,6 +9132,7 @@ export interface TranslationKeys_Logistics_Pool {
   showAtRisk: string;
   empty: string;
   emptyFiltered: string;
+  subtitlePartner: string;
 }
 
 export interface TranslationKeys_Logistics_Live {
@@ -9208,6 +9239,7 @@ export interface TranslationKeys_Logistics_VehicleDialog {
   depotRequired: string;
   plateTaken: string;
   plateTakenBody: string;
+  descriptionPartner: string;
 }
 
 export interface TranslationKeys_Logistics_VehicleTypes_Col {
@@ -9536,6 +9568,17 @@ export interface TranslationKeys_Logistics_PlanSettings_Crew {
   errors: TranslationKeys_Logistics_PlanSettings_Crew_Errors;
 }
 
+export interface TranslationKeys_Logistics_PlanSettings_Partner {
+  title: string;
+  description: string;
+  mode: string;
+  modeValue: string;
+  pool: string;
+  poolValue: string;
+  rate: string;
+  rateValue: string;
+}
+
 export interface TranslationKeys_Logistics_PlanSettings {
   back: string;
   title: string;
@@ -9551,6 +9594,8 @@ export interface TranslationKeys_Logistics_PlanSettings {
   timeLimitValue: string;
   formula: string;
   crew: TranslationKeys_Logistics_PlanSettings_Crew;
+  subtitlePartner: string;
+  partner: TranslationKeys_Logistics_PlanSettings_Partner;
 }
 
 export interface TranslationKeys_Logistics_PodPhotos {
@@ -15245,6 +15290,40 @@ export interface TranslationKeys_Transport_History_Fields {
   timeLimitS: string;
   vehicleTypes: string;
   includeBackhauls: string;
+  changedBy: string;
+  enabled: string;
+  depotCode: string;
+  radiusKm: string;
+  basePriceNet: string;
+  pricePerKmNet: string;
+  leadDays: string;
+  trigger: string;
+  deliveryDate: string;
+  shipments: string;
+  code: string;
+  lat: string;
+  lng: string;
+  overnightAllowance: string;
+  secondDriverPerHour: string;
+  overtimeFactor: string;
+}
+
+export interface TranslationKeys_Transport_History_Values {
+  AVAILABLE: string;
+  ON_ROUTE: string;
+  SERVICE: string;
+  RETIRED: string;
+  ACTIVE: string;
+  INVITED: string;
+  INACTIVE: string;
+  MANUAL: string;
+  SCHEDULED: string;
+  TRUCK_12T: string;
+  VAN_3_5T: string;
+  SEMI_13_6: string;
+  CONTAINER_40HC: string;
+  true: string;
+  false: string;
 }
 
 export interface TranslationKeys_Transport_History {
@@ -15268,6 +15347,7 @@ export interface TranslationKeys_Transport_History {
   entity: TranslationKeys_Transport_History_Entity;
   actions: TranslationKeys_Transport_History_Actions;
   fields: TranslationKeys_Transport_History_Fields;
+  values: TranslationKeys_Transport_History_Values;
 }
 
 export interface TranslationKeys_Transport_Errors_Generic {
@@ -22191,6 +22271,7 @@ export type TranslationPath =
   | 'company.integrations.keyDialog.copy'
   | 'company.integrations.keyDialog.copied'
   | 'company.integrations.keyDialog.confirm'
+  | 'company.integrations.keyDialog.usageLabel'
   | 'company.integrations.importDialog.title'
   | 'company.integrations.importDialog.description'
   | 'company.integrations.importDialog.connection'
@@ -22216,6 +22297,9 @@ export type TranslationPath =
   | 'company.integrations.importDialog.kindHint.ORDERS'
   | 'company.integrations.importDialog.kindHint.PRICE'
   | 'company.integrations.importDialog.kindHint.LOCATION'
+  | 'company.integrations.planGate.title'
+  | 'company.integrations.planGate.text'
+  | 'company.integrations.planGate.action'
   | 'company.connection.back'
   | 'company.connection.meta'
   | 'company.connection.revoke'
@@ -22240,11 +22324,24 @@ export type TranslationPath =
   | 'company.connection.key.limit'
   | 'company.connection.key.limitValue'
   | 'company.connection.key.note'
+  | 'company.connection.key.lastUsed'
+  | 'company.connection.key.neverUsed'
+  | 'company.connection.key.rotated'
   | 'company.connection.revokeDialog.title'
   | 'company.connection.revokeDialog.description'
   | 'company.connection.revokeDialog.confirm'
   | 'company.connection.revokeDialog.cancel'
   | 'company.connection.revokeDialog.done'
+  | 'company.connection.rotate'
+  | 'company.connection.rotateDialog.title'
+  | 'company.connection.rotateDialog.description'
+  | 'company.connection.rotateDialog.submit'
+  | 'company.connection.rotateDialog.grace'
+  | 'company.connection.rotateDialog.graceHint'
+  | 'company.connection.rotateDialog.graceOption.0'
+  | 'company.connection.rotateDialog.graceOption.15'
+  | 'company.connection.rotateDialog.graceOption.60'
+  | 'company.connection.rotateDialog.graceOption.1440'
   | 'company.mapping.title'
   | 'company.mapping.meta'
   | 'company.mapping.save'
@@ -23299,6 +23396,7 @@ export type TranslationPath =
   | 'logistics.kursy.chip.status'
   | 'logistics.kursy.chip.date'
   | 'logistics.kursy.chip.depot'
+  | 'logistics.kursy.subtitlePartner'
   | 'logistics.kurs.back'
   | 'logistics.kurs.title'
   | 'logistics.kurs.documents'
@@ -23435,6 +23533,7 @@ export type TranslationPath =
   | 'logistics.pool.showAtRisk'
   | 'logistics.pool.empty'
   | 'logistics.pool.emptyFiltered'
+  | 'logistics.pool.subtitlePartner'
   | 'logistics.live.title'
   | 'logistics.live.subtitle'
   | 'logistics.live.showTable'
@@ -23523,6 +23622,7 @@ export type TranslationPath =
   | 'logistics.vehicleDialog.depotRequired'
   | 'logistics.vehicleDialog.plateTaken'
   | 'logistics.vehicleDialog.plateTakenBody'
+  | 'logistics.vehicleDialog.descriptionPartner'
   | 'logistics.vehicleTypes.back'
   | 'logistics.vehicleTypes.title'
   | 'logistics.vehicleTypes.subtitle'
@@ -23763,6 +23863,15 @@ export type TranslationPath =
   | 'logistics.planSettings.crew.errors.generic.descriptionWithId'
   | 'logistics.planSettings.crew.errors.VALIDATION.title'
   | 'logistics.planSettings.crew.errors.VALIDATION.description'
+  | 'logistics.planSettings.subtitlePartner'
+  | 'logistics.planSettings.partner.title'
+  | 'logistics.planSettings.partner.description'
+  | 'logistics.planSettings.partner.mode'
+  | 'logistics.planSettings.partner.modeValue'
+  | 'logistics.planSettings.partner.pool'
+  | 'logistics.planSettings.partner.poolValue'
+  | 'logistics.planSettings.partner.rate'
+  | 'logistics.planSettings.partner.rateValue'
   | 'logistics.podPhotos.title'
   | 'logistics.podPhotos.empty'
   | 'logistics.podPhotos.loading'
@@ -27032,6 +27141,37 @@ export type TranslationPath =
   | 'transport.history.fields.timeLimitS'
   | 'transport.history.fields.vehicleTypes'
   | 'transport.history.fields.includeBackhauls'
+  | 'transport.history.fields.changedBy'
+  | 'transport.history.fields.enabled'
+  | 'transport.history.fields.depotCode'
+  | 'transport.history.fields.radiusKm'
+  | 'transport.history.fields.basePriceNet'
+  | 'transport.history.fields.pricePerKmNet'
+  | 'transport.history.fields.leadDays'
+  | 'transport.history.fields.trigger'
+  | 'transport.history.fields.deliveryDate'
+  | 'transport.history.fields.shipments'
+  | 'transport.history.fields.code'
+  | 'transport.history.fields.lat'
+  | 'transport.history.fields.lng'
+  | 'transport.history.fields.overnightAllowance'
+  | 'transport.history.fields.secondDriverPerHour'
+  | 'transport.history.fields.overtimeFactor'
+  | 'transport.history.values.AVAILABLE'
+  | 'transport.history.values.ON_ROUTE'
+  | 'transport.history.values.SERVICE'
+  | 'transport.history.values.RETIRED'
+  | 'transport.history.values.ACTIVE'
+  | 'transport.history.values.INVITED'
+  | 'transport.history.values.INACTIVE'
+  | 'transport.history.values.MANUAL'
+  | 'transport.history.values.SCHEDULED'
+  | 'transport.history.values.TRUCK_12T'
+  | 'transport.history.values.VAN_3_5T'
+  | 'transport.history.values.SEMI_13_6'
+  | 'transport.history.values.CONTAINER_40HC'
+  | 'transport.history.values.true'
+  | 'transport.history.values.false'
   | 'transport.errors.generic.title'
   | 'transport.errors.generic.description'
   | 'transport.errors.generic.descriptionWithId'

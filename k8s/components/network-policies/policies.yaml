@@ -375,6 +375,8 @@ spec:
             matchLabels: { app.kubernetes.io/name: gateway }
         - podSelector:
             matchLabels: { app.kubernetes.io/name: users }
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: integration }
       ports:
         - { port: 6379, protocol: TCP }
 ---

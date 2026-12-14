@@ -3,9 +3,7 @@ import { createColumnHelper } from '@tanstack/react-table';
 import {
   ArrowRight,
   ArrowUpRight,
-  Check,
   Columns3,
-  Copy,
   FileSpreadsheet,
   FileText,
   KeyRound,
@@ -17,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 
 import {
   useConnectionsQuery,
+  useHasFeature,
   useCreateConnectionMutation,
   useImportJobsQuery,
   useIntegrationsSummaryQuery,
@@ -29,7 +28,6 @@ import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, MonoCell, TextCell } from '@/components/data/DataTableCells';
 import { EmptyState } from '@/components/feedback/EmptyState';
-import { Notice } from '@/components/feedback/Notice';
 import { Field } from '@/components/forms';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
@@ -49,8 +47,11 @@ import {
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { StateFrame } from '@/patterns';
 
-import { CheckRow, CodeWell, InfoDialog, companyError, useCopyToClipboard } from '../common';
+import { CheckRow, companyError } from '../common';
 
+import { API_FEATURE, openApiUpgrade } from './api-plan';
+import { ApiKeyDialog } from './ApiKeyDialog';
+import { ApiPlanNotice } from './ApiPlanNotice';
 import { ImportFileDialog, ImportStatusChip } from './ImportFileDialog';
 
 const TYPES: ConnectionType[] = ['CSV_API', 'JSON_API', 'CSV'];
@@ -65,6 +66,7 @@ export function IntegrationsScreen() {
   const connectionsQuery = useConnectionsQuery();
   const summaryQuery = useIntegrationsSummaryQuery();
   const importsQuery = useImportJobsQuery();
+  const hasApi = useHasFeature(API_FEATURE);
   const newDialog = useUrlDialog('DLG-808');
   const importDialog = useUrlDialog('DLG-810');
   // DLG-809 is not URL-addressable on purpose: the secret exists only in the response of DLG-808.
@@ -145,7 +147,7 @@ export function IntegrationsScreen() {
           <Upload aria-hidden />
           {t('company.integrations.importFile')}
         </Button>
-        <Button onClick={newDialog.openDialog}>
+        <Button onClick={hasApi ? newDialog.openDialog : openApiUpgrade}>
           <Plus aria-hidden />
           {t('company.integrations.newConnection')}
         </Button>
@@ -161,6 +163,7 @@ export function IntegrationsScreen() {
   return (
     <div className='flex min-w-0 flex-col gap-6'>
       <PageHeader type='list' {...header} />
+      {hasApi ? null : <ApiPlanNotice />}
       {connectionsQuery.isError ? (
         <StateFrame type='error' title={t('company.integrations.loadError')} onRetry={() => void connectionsQuery.refetch()} />
       ) : empty ? (
@@ -368,40 +371,5 @@ function NewConnectionDialog({ open, onOpenChange, onCreated }: { open: boolean;
         ) : null}
       </fieldset>
     </FormDialog>
-  );
-}
-
-/** DLG-809 Klucz API — the secret is shown once; the only way out is "Zapisałem klucz" (→ SCR-807). */
-function ApiKeyDialog({ created, onConfirm }: { created: CreatedConnection | null; onConfirm: () => void }) {
-  const { t } = useTranslation();
-  const copy = useCopyToClipboard();
-  // Keep the last content while the dialog animates out.
-  const lastRef = React.useRef<CreatedConnection | null>(null);
-  if (created) lastRef.current = created;
-  const shown = created ?? lastRef.current;
-
-  return (
-    <InfoDialog
-      open={Boolean(created)}
-      onOpenChange={() => undefined}
-      dismissible={false}
-      title={t('company.integrations.keyDialog.title')}
-      description={shown ? t('company.integrations.keyDialog.description', { name: shown.connection.name }) : undefined}
-      footer={
-        <Button onClick={onConfirm}>
-          <Check aria-hidden />
-          {t('company.integrations.keyDialog.confirm')}
-        </Button>
-      }
-    >
-      <Notice tone='warning' title={t('company.integrations.keyDialog.warningTitle')}>
-        {t('company.integrations.keyDialog.warningText')}
-      </Notice>
-      <CodeWell label={t('company.integrations.keyDialog.keyLabel')}>{shown?.secret}</CodeWell>
-      <Button variant='outline' className='justify-self-start' onClick={() => shown && void copy(shown.secret, t('company.integrations.keyDialog.copied'))}>
-        <Copy aria-hidden />
-        {t('company.integrations.keyDialog.copy')}
-      </Button>
-    </InfoDialog>
   );
 }

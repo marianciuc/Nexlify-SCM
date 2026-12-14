@@ -39,7 +39,8 @@ class RateLimitGlobalFilterTest {
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final RateLimitProperties props = new RateLimitProperties(true,
             new RateLimitProperties.Policy(20, 40, 1), new RateLimitProperties.Policy(1, 60, 12),
-            List.of("/api/v1/imports", "/api/v1/imports/**", "/api/v1/orders/imports"));
+            List.of("/api/v1/imports", "/api/v1/imports/**", "/api/v1/orders/imports"),
+            new RateLimitProperties.Policy(10, 600, 1));
     private final RateLimitGlobalFilter filter = new RateLimitGlobalFilter(limiter, new RateLimitKeyResolver(), props, meters);
 
     private final AtomicBoolean passed = new AtomicBoolean();
@@ -131,7 +132,7 @@ class RateLimitGlobalFilterTest {
     void nonApiPathsPreflightAndDisabledLimiterAreNotLimited() {
         filter.filter(exchange(MockServerHttpRequest.get("/ws/connect")), chain).block();
         filter.filter(exchange(MockServerHttpRequest.method(HttpMethod.OPTIONS, "/api/v1/orders")), chain).block();
-        RateLimitProperties off = new RateLimitProperties(false, props.user(), props.imports(), props.importPaths());
+        RateLimitProperties off = new RateLimitProperties(false, props.user(), props.imports(), props.importPaths(), props.apiKey());
         new RateLimitGlobalFilter(limiter, new RateLimitKeyResolver(), off, null)
                 .filter(exchange(MockServerHttpRequest.get("/api/v1/orders")), chain).block();
 

@@ -31,6 +31,7 @@ dependencies {
     implementation 'net.javacrumbs.shedlock:shedlock-spring:7.12.0'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-kafka'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
@@ -123,7 +124,8 @@ tasks.named('check') {
 def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexifly.*.service*',
                         'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*',
                         'com.marianciuc.nexifly.*.plan*', 'com.marianciuc.nexifly.*.subscription*',
-                        'com.marianciuc.nexifly.integration.opening*']
+                        'com.marianciuc.nexifly.integration.opening*',
+                        'com.marianciuc.nexifly.integration.apikey*']
 def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
 
 def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')

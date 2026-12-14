@@ -46,6 +46,13 @@ public class ConnectionEn {
     private Instant lastUsedAt;
     @Column(name = "revoked_at")
     private Instant revokedAt;
+    /** WS-0b: SHA-256 of the key replaced by a rotation, valid until {@link #previousKeyExpiresAt}. */
+    @Column(name = "previous_key_hash")
+    private String previousKeyHash;
+    @Column(name = "previous_key_expires_at")
+    private Instant previousKeyExpiresAt;
+    @Column(name = "rotated_at")
+    private Instant rotatedAt;
 
     public List<String> scopeList() {
         return split(scopes);
@@ -53,6 +60,11 @@ public class ConnectionEn {
 
     public List<String> capabilityList() {
         return split(capabilities);
+    }
+
+    /** The previous key still works (rotation grace period not over). */
+    public boolean previousKeyValidAt(Instant now) {
+        return previousKeyHash != null && previousKeyExpiresAt != null && previousKeyExpiresAt.isAfter(now);
     }
 
     public boolean isActive() {

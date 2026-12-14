@@ -68,6 +68,8 @@ class ApiFeatureGateTest {
     @MockitoBean
     WebhookRepository webhooks;
     @MockitoBean
+    com.marianciuc.nexifly.integration.connection.ApiKeySync apiKeySync;
+    @MockitoBean
     WebhookDeliveryRepository deliveries;
 
     private static String admin() {

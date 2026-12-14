@@ -400,6 +400,7 @@ export const connectionsFixtures = createFixtureCollection<IntegrationConnection
     createdAt: '2026-11-02T10:05:00+01:00',
     createdBy: 'Anna Kowalska',
     rateLimitPerMinute: 600,
+    rotatedAt: null,
   },
   {
     id: 'con-wms',
@@ -412,6 +413,7 @@ export const connectionsFixtures = createFixtureCollection<IntegrationConnection
     createdAt: '2026-10-12T09:00:00+02:00',
     createdBy: 'Anna Kowalska',
     rateLimitPerMinute: 600,
+    rotatedAt: null,
   },
   {
     id: 'con-cennik',
@@ -424,6 +426,7 @@ export const connectionsFixtures = createFixtureCollection<IntegrationConnection
     createdAt: '2026-10-28T12:00:00+01:00',
     createdBy: 'Jan Nowak',
     rateLimitPerMinute: 60,
+    rotatedAt: null,
   },
 ]);
 

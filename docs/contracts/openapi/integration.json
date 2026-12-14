@@ -417,6 +417,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "rotatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "scopes": {
             "items": {
               "type": "string"
@@ -683,6 +687,17 @@
           },
           "lastName": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RotateKeyInput": {
+        "properties": {
+          "graceMinutes": {
+            "format": "int32",
+            "maximum": 1440,
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1439,6 +1454,45 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/IntegrationConnection"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "connection-controller"
+        ]
+      }
+    },
+    "/api/v1/integrations/connections/{connectionId}/rotate": {
+      "post": {
+        "operationId": "rotate_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateKeyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedConnection"
                 }
               }
             },

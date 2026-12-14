@@ -618,7 +618,8 @@
         "keyLabel": "API key",
         "copy": "Copy key",
         "copied": "Key copied",
-        "confirm": "I've saved the key"
+        "confirm": "I've saved the key",
+        "usageLabel": "Example call"
       },
       "importDialog": {
         "title": "File import",
@@ -651,6 +652,11 @@
           "PRICE": "Index (SKU) and net price, optionally currency (PLN) and MOQ. Only existing offers are updated.",
           "LOCATION": "Address code, name, street, postal code, city, latitude and longitude; optionally phone, delivery window, lift."
         }
+      },
+      "planGate": {
+        "title": "API access is in the Magazyn Pro plan",
+        "text": "API keys let an ERP system or a script call imports and exports without a person signing in. Change the plan to issue and use keys.",
+        "action": "See the plan"
       }
     },
     "connection": {
@@ -682,7 +688,10 @@
         "scopeRead": "{{scopes}} (read)",
         "limit": "Limit",
         "limitValue": "{{count}} requests / min",
-        "note": "Every import has an Idempotency-Key — sending the same file again won't duplicate data."
+        "note": "Every import has an Idempotency-Key — sending the same file again won't duplicate data.",
+        "lastUsed": "Last used",
+        "neverUsed": "not used yet",
+        "rotated": "New key generated"
       },
       "revokeDialog": {
         "title": "Revoke key {{key}}?",
@@ -690,6 +699,20 @@
         "confirm": "Revoke key",
         "cancel": "Don't revoke",
         "done": "Key revoked"
+      },
+      "rotate": "Generate a new key",
+      "rotateDialog": {
+        "title": "New key instead of {{key}}",
+        "description": "{{name}} · the new key replaces the current one; it is shown only once",
+        "submit": "Generate key",
+        "grace": "Current key keeps working for",
+        "graceHint": "This gives the ERP system time to switch to the new key without downtime.",
+        "graceOption": {
+          "0": "No — it stops working at once",
+          "15": "15 minutes",
+          "60": "1 hour",
+          "1440": "24 hours"
+        }
       }
     },
     "mapping": {

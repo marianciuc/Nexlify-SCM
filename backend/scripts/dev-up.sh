@@ -20,6 +20,20 @@ mkdir -p "$RUN"
 export NEXLIFY_INTERNAL_CLIENT_SECRET="${NEXLIFY_INTERNAL_CLIENT_SECRET:-nexlify-internal-dev-secret}"
 export NEXLIFY_SECURITY_JWT_JWK_SET_URI="${NEXLIFY_SECURITY_JWT_JWK_SET_URI:-http://localhost:9090/realms/nexlify/protocol/openid-connect/certs}"
 export NEXLIFY_SECURITY_JWT_ISSUER="${NEXLIFY_SECURITY_JWT_ISSUER:-http://localhost:9090/realms/nexlify}"
+# WS-0b: API-key login. The gateway signs a short-lived ES256 JWT per API-key request, integration (the only service an
+# API key may reach) verifies it with the public half. A dev key pair is generated once into backend/.run (git-ignored)
+# so that restarting single services keeps them in agreement; an explicit env value always wins.
+if [[ -z "${NEXLIFY_GATEWAY_API_KEY_SIGNING_KEY:-}" || -z "${NEXLIFY_SECURITY_JWT_API_KEY_PUBLIC_KEY:-}" ]]; then
+  if [[ ! -s "$RUN/api-key-signing.b64" || ! -s "$RUN/api-key-public.b64" ]]; then
+    openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$RUN/api-key.pem" 2>/dev/null
+    openssl pkcs8 -topk8 -nocrypt -in "$RUN/api-key.pem" -outform DER | base64 | tr -d '\n' > "$RUN/api-key-signing.b64"
+    openssl pkey -in "$RUN/api-key.pem" -pubout -outform DER | base64 | tr -d '\n' > "$RUN/api-key-public.b64"
+    rm -f "$RUN/api-key.pem"
+    chmod 600 "$RUN/api-key-signing.b64"
+  fi
+  export NEXLIFY_GATEWAY_API_KEY_SIGNING_KEY="$(cat "$RUN/api-key-signing.b64")"
+  export NEXLIFY_SECURITY_JWT_API_KEY_PUBLIC_KEY="$(cat "$RUN/api-key-public.b64")"
+fi
 export SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-local}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-240}"
 JAVA_OPTS="${JAVA_OPTS:--Xms128m -Xmx512m -XX:TieredStopAtLevel=1}"

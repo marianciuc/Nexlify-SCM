@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.integration.connection;
 
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantGuard;
+import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
 import com.marianciuc.nexifly.commons.error.ValidationException;
 import com.marianciuc.nexifly.integration.connection.ConnectionDtos.CreateConnectionInput;
@@ -11,6 +12,7 @@ import com.marianciuc.nexifly.integration.connection.ConnectionDtos.FieldMapping
 import com.marianciuc.nexifly.integration.connection.ConnectionDtos.IntegrationConnection;
 import com.marianciuc.nexifly.integration.connection.ConnectionDtos.IntegrationsSummary;
 import com.marianciuc.nexifly.integration.connection.ConnectionDtos.MatchStats;
+import com.marianciuc.nexifly.integration.connection.ConnectionDtos.RotateKeyInput;
 import com.marianciuc.nexifly.integration.importing.ImportJobEn;
 import com.marianciuc.nexifly.integration.importing.ImportJobRepository;
 import com.marianciuc.nexifly.integration.importing.ImportRowRepository;
@@ -96,7 +98,9 @@ public class ConnectionService {
         c.setCreatedAt(clock.instant());
         c.setCreatedBy(Actor.displayName());
         c.setCreatedByUserId(user.userId());
-        return new CreatedConnection(toDto(connections.save(c)), secret);
+        ConnectionEn saved = connections.save(c);
+        apiKeySync.publishAfterCommit(saved);
+        return new CreatedConnection(toDto(saved), secret);
     }
 
     /** DLG-011: the key stops working at once. Idempotent. */
@@ -106,8 +110,44 @@ public class ConnectionService {
         if (c.isActive()) {
             c.setStatus(ConnectionEn.REVOKED);
             c.setRevokedAt(clock.instant());
+            c.setPreviousKeyHash(null);
+            c.setPreviousKeyExpiresAt(null);
         }
+        apiKeySync.publishAfterCommit(c);
         return toDto(c);
+    }
+
+    /**
+     * WS-0b: a new secret for the same connection (same scopes, history and mapping). The old key stops working at
+     * once, or after {@code graceMinutes} so that an integration can switch over without downtime. Needs the plan
+     * feature API like issuing; a revoked connection cannot be rotated.
+     */
+    @Transactional
+    public CreatedConnection rotate(String id, RotateKeyInput input) {
+        entitlements.forCompany(Actor.companyId()).requireFeature(com.marianciuc.nexifly.commons.plan.PlanFeature.API);
+        ConnectionEn c = owned(id);
+        if (!c.isActive()) {
+            throw new ConflictException("CONNECTION_REVOKED", "Połączenie jest unieważnione.");
+        }
+        int grace = input == null || input.graceMinutes() == null ? 0 : input.graceMinutes();
+        Instant now = clock.instant();
+        String retired = c.getKeyHash();
+        String secret = LIVE_PREFIX + Hashing.randomToken(32);
+        String formerPrevious = c.getPreviousKeyHash();
+        c.setKeyHash(Hashing.sha256Hex(secret));
+        c.setKeyMask(LIVE_PREFIX + "…" + secret.substring(secret.length() - 4));
+        c.setRotatedAt(now);
+        if (grace > 0) {
+            c.setPreviousKeyHash(retired);
+            c.setPreviousKeyExpiresAt(now.plus(Duration.ofMinutes(grace)));
+            apiKeySync.publishAfterCommit(c, formerPrevious == null ? new String[0] : new String[] {formerPrevious});
+        } else {
+            c.setPreviousKeyHash(null);
+            c.setPreviousKeyExpiresAt(null);
+            apiKeySync.publishAfterCommit(c, formerPrevious == null ? new String[] {retired}
+                    : new String[] {retired, formerPrevious});
+        }
+        return new CreatedConnection(toDto(connections.save(c)), secret);
     }
 
     @Transactional(readOnly = true)
@@ -222,10 +262,17 @@ public class ConnectionService {
 
     static IntegrationConnection toDto(ConnectionEn c) {
         return new IntegrationConnection(c.getId().toString(), c.getName(), c.getType(), c.scopeList(), c.getKeyMask(),
-                c.getLastUsedAt(), c.getStatus(), c.getCreatedAt(), c.getCreatedBy(), c.getRateLimitPerMinute());
+                c.getLastUsedAt(), c.getStatus(), c.getCreatedAt(), c.getCreatedBy(), c.getRateLimitPerMinute(), c.getRotatedAt());
     }
 
     private com.marianciuc.nexifly.integration.plan.EntitlementsProjection entitlements;
+    private ApiKeySync apiKeySync;
+
+    /** WS-0b: setter injection as well; keeps the Redis entries in step with every key change. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setApiKeySync(ApiKeySync apiKeySync) {
+        this.apiKeySync = apiKeySync;
+    }
 
     /** WS-0: setter injection keeps the constructor signature (ArchUnit freeze store is keyed by it). */
     @org.springframework.beans.factory.annotation.Autowired

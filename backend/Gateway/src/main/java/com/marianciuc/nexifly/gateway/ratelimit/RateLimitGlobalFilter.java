@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.gateway.ratelimit;
 
 import java.util.List;
 
+import com.marianciuc.nexifly.gateway.apikey.ApiKeyAuthGlobalFilter;
 import com.marianciuc.nexifly.gateway.web.GatewayProblems;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +34,7 @@ public class RateLimitGlobalFilter implements GlobalFilter, Ordered {
 
     public static final String USER_POLICY = "nexlify-user";
     public static final String IMPORT_POLICY = "nexlify-import";
+    public static final String API_KEY_POLICY = "nexlify-apikey";
     public static final String CODE = "RATE_LIMITED";
     public static final String METRIC = "gateway.ratelimit.rejected";
 
@@ -59,8 +61,10 @@ public class RateLimitGlobalFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
         boolean isImport = isImport(exchange);
-        String policy = isImport ? IMPORT_POLICY : USER_POLICY;
-        RateLimitProperties.Policy limits = isImport ? properties.imports() : properties.user();
+        boolean apiKey = exchange.getAttributes().containsKey(ApiKeyAuthGlobalFilter.EXCHANGE_ATTRIBUTE);
+        String policy = isImport ? IMPORT_POLICY : apiKey ? API_KEY_POLICY : USER_POLICY;
+        RateLimitProperties.Policy limits = isImport ? properties.imports()
+                : apiKey ? properties.apiKey() : properties.user();
         return keyResolver.resolve(exchange)
                 .defaultIfEmpty("anonymous")
                 .flatMap(key -> limiter.isAllowed(policy, key)

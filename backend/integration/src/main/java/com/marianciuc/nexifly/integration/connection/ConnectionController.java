@@ -5,6 +5,7 @@ import com.marianciuc.nexifly.integration.connection.ConnectionDtos.CreatedConne
 import com.marianciuc.nexifly.integration.connection.ConnectionDtos.FieldMapping;
 import com.marianciuc.nexifly.integration.connection.ConnectionDtos.IntegrationConnection;
 import com.marianciuc.nexifly.integration.connection.ConnectionDtos.IntegrationsSummary;
+import com.marianciuc.nexifly.integration.connection.ConnectionDtos.RotateKeyInput;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -49,6 +50,13 @@ public class ConnectionController {
     @PostMapping("/connections/{connectionId}/revoke")
     public IntegrationConnection revoke(@PathVariable String connectionId) {
         return service.revoke(connectionId);
+    }
+
+    /** WS-0b: new secret (shown once), optional grace period for the old one. */
+    @PostMapping("/connections/{connectionId}/rotate")
+    public CreatedConnection rotate(@PathVariable String connectionId,
+                                    @Valid @RequestBody(required = false) RotateKeyInput input) {
+        return service.rotate(connectionId, input);
     }
 
     @GetMapping("/connections/{connectionId}/mapping")

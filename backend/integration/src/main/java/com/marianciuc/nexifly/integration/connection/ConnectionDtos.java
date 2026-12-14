@@ -1,6 +1,8 @@
 package com.marianciuc.nexifly.integration.connection;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -17,7 +19,11 @@ public final class ConnectionDtos {
 
     public record IntegrationConnection(String id, String name, String type, List<String> scopes, String keyMask,
                                         Instant lastUsedAt, String status, Instant createdAt, String createdBy,
-                                        int rateLimitPerMinute) {
+                                        int rateLimitPerMinute, Instant rotatedAt) {
+    }
+
+    /** WS-0b: {@code graceMinutes} keeps the replaced key working for that long (0 = it stops now). */
+    public record RotateKeyInput(@Min(0) @Max(1440) Integer graceMinutes) {
     }
 
     public record CreateConnectionInput(

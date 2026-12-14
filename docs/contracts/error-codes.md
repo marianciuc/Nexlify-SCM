@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 407 distinct codes, 937 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
+**Totals:** 411 distinct codes, 948 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -45,15 +45,19 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `MODULE_NOT_ENABLED` | 402 | `PlanErrors.moduleNotEnabled` — DomainException | “Module {m} is not enabled for this company” |
 | `PLAN_LIMIT_EXCEEDED` | 402 | `PlanErrors.limitExceeded` — DomainException | “Plan limit {limit} reached ({current} of {max})” |
 
-## 3. Gateway (6 codes)
+## 3. Gateway (10 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
+| `API_KEY_AUTH_DISABLED` | 503 | `ApiKeyAuthGlobalFilter.filter` — ProblemDetail | “API key login is not configured” |
+| `API_KEY_INVALID` | 401 | `ApiKeyAuthGlobalFilter.invalid` — ProblemDetail | “API key is invalid or revoked” |
+| `API_KEY_SCOPE_DENIED` | 403 | `ApiKeyAuthGlobalFilter.authorize` — ProblemDetail | “An API key cannot call this endpoint” |
 | `AUTH_SESSION_EXPIRED` | 401 | `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Session expired or invalid token” |
 | `AUTH_TOKEN_INVALID` | 401 | `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Opaque access token expected” |
 | `AUTH_TOKEN_MISSING` | 401 | `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Opaque Bearer token required” |
-| `AUTH_UNAVAILABLE` | 503 | `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Authentication store unavailable” |
+| `AUTH_UNAVAILABLE` | 503 | `ApiKeyAuthGlobalFilter.filter`, `OpaqueTokenGlobalFilter.filter` — ProblemDetail | “Authentication store unavailable” |
 | `DEPENDENCY_UNAVAILABLE` | 503 | `FallbackController.fallback` — ProblemDetail | “The requested service is currently unavailable. Please try again later.” |
+| `FEATURE_NOT_IN_PLAN` | 402 | `ApiKeyAuthGlobalFilter.authorize` — ProblemDetail | “Feature API is not included in the current plan” |
 | `RATE_LIMITED` | 429 | `RateLimitGlobalFilter.reject` — ProblemDetail | “Too many requests, retry in {retryAfter} s” |
 
 ## 4. users (56 codes)
@@ -76,7 +80,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `COMPANY_NOT_BLOCKABLE` | 422 | `AdminCompanyService.block` — ValidationException | “The platform operator cannot be blocked” |
 | `COMPANY_NOT_BLOCKED` | 409 | `AdminCompanyService.unblock` — ConflictException | “The company is not blocked” |
 | `COMPANY_NOT_FOUND` | 404 | `AdminCompanyService.company`, `CompanyService.byNip`, `CompanyService.company`, `CreditLimitService.requireReadable`, `EmployeeService.company`, `InternalCompanyController.billingProfile` (+4) — NotFoundException | “Company not found” |
-| `DEPENDENCY_UNAVAILABLE` | 503 | `InventoryUsageClient.warehouses`, `TransportUsageClient.usage` — DomainException | “inventory returned an empty plan usage”; “inventory is unavailable”; “logistic returned an empty transport usage”; “logistic is unavailable” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `InventoryUsageClient.warehouses`, `SellerDeliveryClient.openSellerDeliveries`, `TransportUsageClient.usage` — DomainException | “inventory returned an empty plan usage”; “inventory is unavailable”; “orders is unavailable”; “orders returned an empty seller-deliveries answer” … |
 | `DOCUMENT_ACCEPTED` | 409 | `KybDocumentService.delete` — ConflictException | “An accepted document cannot be withdrawn” |
 | `DOCUMENT_CONTENT_MISSING` | 404 | `KybDocumentService.file` — NotFoundException | “The file of this document was not stored (uploaded before file storage); upload it again” |
 | `DOCUMENT_FILE_REQUIRED` | 422 | `KybDocumentService.upload` — ValidationException | “A non-empty file (part 'file') is required” |
@@ -104,7 +108,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `MODULE_NOT_AVAILABLE` | 409 | `SubscriptionService.change` — ConflictException | “Module {m} is not available yet” |
 | `NIP_INVALID` | 422 | `CompanyService.requireValidNip` — ValidationException | “NIP checksum is invalid” |
 | `NOT_FOUND` | 404 | `AuthService.me` — NotFoundException | “User not found” |
-| `PLAN_DOWNGRADE_BLOCKED` | 409 | `SubscriptionService.requireDowngradeAllowed`, `SubscriptionService.requireTransportSwitchOffAllowed` — ConflictException | “Plan {target} allows {def.maxUsers()} users, the company has {used}”; “Plan {target} allows {def.maxWarehouses()} warehouses, the company has {count}”; “TRANSPORT cannot be switched off: {u.openTrips()} open trips and {u.openShipments()} planned shipments” |
+| `PLAN_DOWNGRADE_BLOCKED` | 409 | `SubscriptionService.requireDowngradeAllowed`, `SubscriptionService.requireTransportSwitchOffAllowed` — ConflictException | “Plan {target} allows {def.maxUsers()} users, the company has {used}”; “Plan {target} allows {def.maxWarehouses()} warehouses, the company has {count}”; “TRANSPORT cannot be switched off: {u.openTrips()} open trips, {u.openShipments()} planned shipments and {orders} accepted orders delivered by the company” |
 | `PLAN_NOT_AVAILABLE` | 409 | `SubscriptionService.change` — ConflictException | “Plan {plan} is not offered” |
 | `POSTAL_CODE_INVALID` | 422 | `LocationService.validate` — ValidationException | “Postal code must be NN-NNN” |
 | `REGISTRY_UNAVAILABLE` | 503 | `CompanyService.lookupTaxId` — DomainException | “Registries are temporarily unavailable, please try again” |
@@ -483,11 +487,13 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `SPLIT_NOT_ALLOWED` | 422 | `BuyerRfqService.patchEvaluation`, `BuyerRfqService.validatePlan` — ValidationException via Errors.unprocessable | “The tender does not allow a per-line award”; “The tender is awarded as a whole to one seller” |
 | `VALIDATION_ERROR` | 422 | `BuyerRfqService.answerQuestion`, `BuyerRfqService.patchEvaluation`, `SellerRfqService.answerCounter`, `SellerRfqService.askQuestion` — ValidationException via Errors.unprocessable | “Answer must not be empty”; “Unknown award mode {mode}”; “Question must not be empty”; “Unknown line {lineId}” … |
 
-## 10. integration (14 codes)
+## 10. integration (16 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
-| `CONNECTION_REVOKED` | 409 | `ImportService.start` — ConflictException | “Połączenie jest unieważnione.” |
+| `API_KEY_CONNECTION_MISMATCH` | 403 | `ImportService.requireOwnConnection` — ForbiddenException | “Klucz API działa tylko dla własnego połączenia.” |
+| `API_KEY_INVALID` | 401 | `ApiKeyCallGuard.check` — DomainException | “Klucz API jest nieważny lub unieważniony.” |
+| `CONNECTION_REVOKED` | 409 | `ConnectionService.rotate`, `ImportService.start` — ConflictException | “Połączenie jest unieważnione.” |
 | `DEPENDENCY_UNAVAILABLE` | 503 | `ExportService.create`, `OpeningStockService.forward` — DomainException | “Źródło danych eksportu jest niedostępne. Spróbuj ponownie później.”; “{dryRun                     ?}inventory is unavailable{:}inventory did not answer: the outcome of the import is unknown. Repeat the request with the same idempotencyKey: it is safe, an import that was applied is returned instead of applied twice.” |
 | `FORBIDDEN_ROLE` | 403 | `ImportService.get` — ForbiddenException | “Role not allowed to read this import job” |
 | `IDEMPOTENCY_CONFLICT` | 409 | `ImportService.start`, `OpeningStockService.stored` — ConflictException | “Idempotency key already used by another import; use a new key.”; “Idempotency key already used by another import or another file; use a new key.” |

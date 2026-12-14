@@ -32,6 +32,8 @@ dependencies {
     // /actuator/prometheus on the management port only (ADR-021; never via the public port, ADR-005 p7)
     runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
     implementation 'org.springframework.boot:spring-boot-starter-security'
+    // WS-0b: ES256 signing of the short-lived API-key JWT (nimbus-jose-jwt)
+    implementation 'org.springframework.security:spring-security-oauth2-jose'
     implementation 'org.springframework.boot:spring-boot-starter-webflux'
     implementation 'org.springdoc:springdoc-openapi-starter-webflux-ui:3.0.2'
     implementation 'org.springframework.boot:spring-boot-starter-data-redis-reactive'
