@@ -11,6 +11,7 @@ billing:
     fake-checkout-url: ${BILLING_FAKE_CHECKOUT_URL:http://localhost:3000/buyer/payments/stripe}
   financing:
     # time-shift hook for E2E (POST /api/v1/billing/financing/jobs/overdue?asOf=); never outside local
+    enabled: true
     test-hooks: true
   ksef:
     # KSeF TEST only. `fake` = in-process gateway, nothing leaves the machine (needs allow-fake).

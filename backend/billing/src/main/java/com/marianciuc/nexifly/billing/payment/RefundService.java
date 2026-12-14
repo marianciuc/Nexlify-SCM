@@ -24,7 +24,6 @@ import com.marianciuc.nexifly.commons.error.ConflictException;
 import com.marianciuc.nexifly.commons.error.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,7 +49,6 @@ public class RefundService {
     private final BillingEventPublisher events;
     private final BillingProperties props;
     private final Clock clock;
-    private final ApplicationEventPublisher publisher;
 
     /**
      * Idempotent by the natural key orderId + reason (billing-commands.md): a resend re-publishes
@@ -176,9 +174,7 @@ public class RefundService {
         if (p != null) {
             BigDecimal room = p.getAmount().subtract(p.getRefundedAmount());
             if (room.signum() > 0) {
-                BigDecimal refunded = r.getAmount().min(room);
-                p.addRefund(refunded);
-                publisher.publishEvent(new PaymentRefunded(p.getId(), refunded, p.getAmount()));
+                p.addRefund(r.getAmount().min(room));
             }
         }
         events.refundCompleted(r.getOrderId(), r.getBuyerCompanyId(), r.getAmount(), r.getStripeRefundId(), r.getReason());

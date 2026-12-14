@@ -188,7 +188,7 @@ export function PayOrderDialog({ open, onOpenChange, order }: PayOrderDialogProp
             icon={CalendarClock}
             disabled={!deferredAvailable}
             title={t('buyer.pay.methods.deferred')}
-            description={deferredAvailable ? t('buyer.pay.methods.deferredHint') : offer?.reason ? t(`buyer.pay.deferred.reasons.${offer.reason}`) : t('buyer.pay.deferred.checking')}
+            description={deferredAvailable ? t('buyer.pay.methods.deferredHint') : offer?.reason ? t(`buyer.pay.deferred.reasons.${offer.reason}`) : offerQuery.isError ? t('buyer.pay.deferred.reasons.NOT_ELIGIBLE') : t('buyer.pay.deferred.checking')}
           />
         </RadioCardGroup>
       </fieldset>

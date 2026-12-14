@@ -63,6 +63,7 @@ billing:
     # SIMULATED deferred-payment partner (no real partner exists): fee in % of the financed amount, paid by the seller
     fee-pct14: 1.50
     fee-pct30: 2.50
+    enabled: false          # deferred payment is off unless the (simulated) partner is switched on
     test-hooks: false
   inventory:
     # sales-order snapshot for direct invoices (WS-3)

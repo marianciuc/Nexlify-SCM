@@ -2,7 +2,8 @@ import { CalendarClock, FlaskConical } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useAgreementsQuery, useRepayAgreementMutation, type AgreementView } from '@/api/billing/financing';
+import { useAgreementsQuery, useRepayAgreementMutation, useSimulateRepaymentMutation, type AgreementView } from '@/api/billing/financing';
+import { ApiError } from '@/api/http';
 import type { DataTableColumn } from '@/components/data/data-table-types';
 import { DataTable } from '@/components/data/DataTable';
 import { EmptyState } from '@/components/feedback/EmptyState';
@@ -23,11 +24,28 @@ export function DeferredPaymentsSection() {
   const { t } = useTranslation();
   const agreements = useAgreementsQuery('buyer');
   const repay = useRepayAgreementMutation();
+  const simulate = useSimulateRepaymentMutation();
   const [repayingId, setRepayingId] = React.useState<string | null>(null);
 
   const onRepay = (agreement: AgreementView) => {
     setRepayingId(agreement.id);
     repay.mutate(agreement.id, {
+      onSuccess: (started) => {
+        // A real provider: its hosted payment page; the agreement is repaid only when the provider confirms.
+        if (started.repaymentUrl) window.location.assign(started.repaymentUrl);
+        else toast.success(t('buyer.finance.deferred.repayStarted', { order: agreement.orderNumber }));
+      },
+      onError: (e) => {
+        const copy = apiErrorCopy(t, e);
+        toast.error(copy.title, { description: copy.description });
+      },
+      onSettled: () => setRepayingId(null),
+    });
+  };
+
+  const onSimulate = (agreement: AgreementView) => {
+    setRepayingId(agreement.id);
+    simulate.mutate(agreement.id, {
       onSuccess: () => toast.success(t('buyer.finance.deferred.repaid', { order: agreement.orderNumber })),
       onError: (e) => {
         const copy = apiErrorCopy(t, e);
@@ -59,7 +77,18 @@ export function DeferredPaymentsSection() {
         header: '',
         meta: { width: '120px', mobile: 'hidden' },
         cell: ({ row }) =>
-          row.original.status === 'REPAID' ? null : (
+          row.original.status === 'REPAID' ? null : row.original.repaymentSimulation ? (
+            <Button
+              size='sm'
+              variant='default'
+              data-testid={`deferred-simulate-${row.original.id}`}
+              loading={repayingId === row.original.id}
+              disabled={simulate.isPending}
+              onClick={() => onSimulate(row.original)}
+            >
+              {t('buyer.finance.deferred.simulatePay')}
+            </Button>
+          ) : (
             <Button
               size='sm'
               variant={row.original.status === 'OVERDUE' ? 'default' : 'outline'}
@@ -74,8 +103,11 @@ export function DeferredPaymentsSection() {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, repayingId, repay.isPending]
+    [t, repayingId, repay.isPending, simulate.isPending]
   );
+
+  // Financing switched off on this environment (404 FINANCING_DISABLED): no section at all.
+  if (agreements.error instanceof ApiError && agreements.error.code === 'FINANCING_DISABLED') return null;
 
   const overdue = (agreements.data ?? []).filter((a) => a.status === 'OVERDUE');
 

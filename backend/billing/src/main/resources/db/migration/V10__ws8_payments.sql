@@ -116,6 +116,8 @@ CREATE TABLE financing_agreements (
     due_at            TIMESTAMPTZ   NOT NULL,
     overdue_at        TIMESTAMPTZ,
     repaid_at         TIMESTAMPTZ,
+    repay_session_id  VARCHAR(255),
+    repay_url         TEXT,
     version           BIGINT        NOT NULL DEFAULT 0,
     CONSTRAINT chk_financing_term CHECK (term_days IN (14, 30)),
     CONSTRAINT chk_financing_status CHECK (status IN ('ACTIVE', 'REPAID', 'OVERDUE'))

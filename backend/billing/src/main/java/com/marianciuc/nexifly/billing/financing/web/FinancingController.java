@@ -63,6 +63,13 @@ public class FinancingController {
         return service.repay(id);
     }
 
+    /** Fake gateway only: reports the repayment of the stand's payment; 404 with a real provider. */
+    @PostMapping("/agreements/{id}/repay/simulate")
+    @PreAuthorize(BUYER)
+    public FinancingViews.AgreementView simulateRepayment(@PathVariable UUID id) {
+        return service.simulateRepayment(id);
+    }
+
     /** Test hook (profile local, {@code billing.financing.test-hooks=true}): runs the overdue job as of a given instant. */
     @PostMapping("/jobs/overdue")
     @PreAuthorize("hasAnyRole('PLATFORM_ADMIN','FINANCE_OFFICER')")

@@ -60,4 +60,13 @@ class StripeWebhookVerifierTest {
         StripeWebhookVerifier unconfigured = new StripeWebhookVerifier("", 300, Clock.fixed(NOW, ZoneOffset.UTC));
         assertThatThrownBy(() -> unconfigured.verify(PAYLOAD, "t=1,v1=00")).isInstanceOf(DomainException.class);
     }
+
+    @Test
+    void commaSeparatedSecretsAcceptEitherEndpointAndNothingElse() throws Exception {
+        StripeWebhookVerifier both = new StripeWebhookVerifier(SECRET + ", whsec_connect", 300, Clock.fixed(NOW, ZoneOffset.UTC));
+        assertThatCode(() -> both.verify(PAYLOAD, header(SECRET, NOW.getEpochSecond(), PAYLOAD))).doesNotThrowAnyException();
+        assertThatCode(() -> both.verify(PAYLOAD, header("whsec_connect", NOW.getEpochSecond(), PAYLOAD))).doesNotThrowAnyException();
+        String third = header("whsec_third", NOW.getEpochSecond(), PAYLOAD);
+        assertThatThrownBy(() -> both.verify(PAYLOAD, third)).isInstanceOf(DomainException.class);
+    }
 }

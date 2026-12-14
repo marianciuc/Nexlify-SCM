@@ -59,6 +59,10 @@ export interface AgreementView {
   overdueAt: string | null;
   repaidAt: string | null;
   simulated: boolean;
+  /** Hosted payment page of the started repayment (real provider); null until `repay` ran or with the fake gateway. */
+  repaymentUrl: string | null;
+  /** The stand's fake gateway: the repayment is reported through `simulate` instead of a provider payment page. */
+  repaymentSimulation: boolean;
 }
 
 export type AgreementRole = 'buyer' | 'seller';
@@ -87,6 +91,8 @@ const agreementsFixtures = createFixtureCollection<AgreementView>(() => [
     overdueAt: new Date(Date.now() - 5 * DAY).toISOString(),
     repaidAt: null,
     simulated: true,
+    repaymentUrl: null,
+    repaymentSimulation: false,
   },
 ]);
 
@@ -188,6 +194,8 @@ export function useCreateAgreementMutation() {
           overdueAt: null,
           repaidAt: null,
           simulated: true,
+          repaymentUrl: null,
+          repaymentSimulation: false,
         };
         applyPayment(order.id, offer.amount);
         return agreementsFixtures.upsert(agreement, (a) => a.id);
@@ -197,7 +205,10 @@ export function useCreateAgreementMutation() {
   });
 }
 
-/** POST /billing/financing/agreements/{id}/repay (404 FINANCING_AGREEMENT_NOT_FOUND, 409 FINANCING_INVALID_STATE). */
+/**
+ * POST /billing/financing/agreements/{id}/repay — only STARTS the repayment (a provider payment page / simulation). The
+ * agreement becomes REPAID when the provider confirms it (404 FINANCING_AGREEMENT_NOT_FOUND, 409 FINANCING_INVALID_STATE).
+ */
 export function useRepayAgreementMutation() {
   const invalidate = useInvalidateFinancing();
   return useMutation({
@@ -209,7 +220,29 @@ export function useRepayAgreementMutation() {
         const found = agreementsFixtures.find((a) => a.id === id);
         if (!found) throw apiError(404, 'FINANCING_AGREEMENT_NOT_FOUND');
         if (found.status === 'REPAID') throw apiError(409, 'FINANCING_INVALID_STATE');
-        return agreementsFixtures.update((a) => a.id === id, (a) => ({ ...a, status: 'REPAID', repaidAt: new Date().toISOString() }))!;
+        return agreementsFixtures.update((a) => a.id === id, (a) => ({ ...a, repaymentSimulation: true }))!;
+      });
+    },
+    onSuccess: invalidate,
+  });
+}
+
+/** POST /billing/financing/agreements/{id}/repay/simulate — fake gateway only (404 BILLING_SIMULATION_DISABLED otherwise). */
+export function useSimulateRepaymentMutation() {
+  const invalidate = useInvalidateFinancing();
+  return useMutation({
+    mutationFn: async (id: string): Promise<AgreementView> => {
+      if (!fixturesEnabled()) {
+        return http<AgreementView>(`/api/v1/billing/financing/agreements/${encodeURIComponent(id)}/repay/simulate`, { method: 'POST' });
+      }
+      return fixtureResponse(() => {
+        const found = agreementsFixtures.find((a) => a.id === id);
+        if (!found) throw apiError(404, 'FINANCING_AGREEMENT_NOT_FOUND');
+        if (found.status === 'REPAID') throw apiError(409, 'FINANCING_INVALID_STATE');
+        return agreementsFixtures.update(
+          (a) => a.id === id,
+          (a) => ({ ...a, status: 'REPAID', repaidAt: new Date().toISOString(), repaymentSimulation: false })
+        )!;
       });
     },
     onSuccess: invalidate,

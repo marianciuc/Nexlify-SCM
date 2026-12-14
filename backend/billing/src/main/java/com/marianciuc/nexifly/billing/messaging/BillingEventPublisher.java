@@ -49,12 +49,12 @@ public class BillingEventPublisher {
         p.put("invoiceId", inv.getId());
         p.put("invoiceNumber", inv.getNumber());
         p.put("issuerCompanyId", inv.getIssuerCompanyId());
-        p.put("paymentId", payment.getId());
+        java.util.UUID paymentId = payment.getId(); p.put("paymentId", paymentId);
         p.put("method", payment.getMethod().name());
         p.put("amount", money(payment.getAmount()));
         p.put("invoicePaid", money(inv.getPaid()));
         p.put("invoiceBalance", money(inv.balance()));
-        write("Order", orderKey(inv), BillingTopics.PAYMENT_RECEIVED, inv.getBuyerCompanyId(), p);
+        write("Order", orderKey(inv), BillingTopics.PAYMENT_RECEIVED, inv.getBuyerCompanyId(), p); spring.publishEvent(new com.marianciuc.nexifly.billing.event.PaymentSettled(paymentId));
     }
 
     public void orderPaymentCompleted(UUID orderId, String orderNumber, UUID sellerCompanyId, UUID buyerCompanyId,
@@ -120,7 +120,7 @@ public class BillingEventPublisher {
         p.put("amount", money(amount));
         p.put("stripeRefundId", stripeRefundId);
         p.put("reason", reason);
-        write("Order", orderId, BillingTopics.REFUND_COMPLETED, buyerCompanyId, p);
+        write("Order", orderId, BillingTopics.REFUND_COMPLETED, buyerCompanyId, p); spring.publishEvent(new com.marianciuc.nexifly.billing.event.RefundCompleted(orderId, amount, stripeRefundId));
     }
 
     public void commissionAccrued(UUID orderId, UUID sellerCompanyId, BigDecimal goodsNet, BigDecimal commissionNet,
@@ -165,4 +165,7 @@ public class BillingEventPublisher {
     private static Money money(BigDecimal amount) {
         return new Money(Amounts.scale(amount), Money.PLN);
     }
+
+    /** Spring events for in-service listeners ({@code connect}); declared last so no source line above moves. */
+    private final org.springframework.context.ApplicationEventPublisher spring;
 }

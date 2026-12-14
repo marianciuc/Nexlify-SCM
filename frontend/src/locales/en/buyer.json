@@ -2112,10 +2112,12 @@
         },
         "repay": "Repay",
         "repaid": "Agreement for {{order}} repaid (simulation)",
+        "repayStarted": "Repayment started for {{order}}",
+        "simulatePay": "Simulate payment",
         "overdueTitle_one": "{{count}} agreement overdue",
         "overdueTitle_other": "{{count}} agreements overdue",
         "overdueText": "Repay the overdue agreement to use deferred payment again.",
-        "simulationNote": "The financing partner is a simulation, so repayment is simulated too: \"Repay\" only changes the agreement status.",
+        "simulationNote": "The financing partner is a simulation: \"Repay\" starts a payment; on this stand \"Simulate payment\" reports it as the provider would. The agreement is repaid only after that confirmation.",
         "empty": "No deferred payments"
       }
     }

@@ -16,6 +16,7 @@ import {
   useCreateAgreementMutation,
   useFinancingOfferQuery,
   useRepayAgreementMutation,
+  useSimulateRepaymentMutation,
   type AgreementView,
   type FinancingOffer,
 } from './financing';
@@ -83,13 +84,17 @@ describe('financing (deferred payment)', () => {
         agreements: useAgreementsQuery('buyer'),
         offer: useFinancingOfferQuery(order.id),
         repay: useRepayAgreementMutation(),
+        simulate: useSimulateRepaymentMutation(),
         create: useCreateAgreementMutation(),
       }),
       { wrapper },
     );
     await waitFor(() => expect(hook.result.current.agreements.data?.[0]?.status).toBe('OVERDUE'));
     await act(async () => {
-      await hook.result.current.repay.mutateAsync(hook.result.current.agreements.data![0]!.id);
+      const started = await hook.result.current.repay.mutateAsync(hook.result.current.agreements.data![0]!.id);
+      // starting a repayment does not repay
+      expect(started).toMatchObject({ status: 'OVERDUE', repaymentSimulation: true });
+      await hook.result.current.simulate.mutateAsync(started.id);
     });
     await waitFor(() => expect(hook.result.current.offer.data?.eligible).toBe(true));
     const offer = hook.result.current.offer.data as FinancingOffer;
@@ -107,14 +112,17 @@ describe('financing (deferred payment)', () => {
 
   it('declines with 422 FINANCING_DECLINED and repays only once (409 FINANCING_INVALID_STATE)', async () => {
     const order = unpaidOrder();
-    const { result } = renderHook(() => ({ create: useCreateAgreementMutation(), repay: useRepayAgreementMutation() }), { wrapper });
+    const { result } = renderHook(
+      () => ({ create: useCreateAgreementMutation(), repay: useRepayAgreementMutation(), simulate: useSimulateRepaymentMutation() }),
+      { wrapper },
+    );
     await act(async () => {
       await expect(result.current.create.mutateAsync({ input: { orderId: order.id, termDays: 14 }, idempotencyKey: 'k' })).rejects.toMatchObject({
         status: 422,
         code: 'FINANCING_DECLINED',
         detail: 'OVERDUE_AGREEMENT',
       });
-      await result.current.repay.mutateAsync('agr-seed-1');
+      await result.current.simulate.mutateAsync('agr-seed-1');
       await expect(result.current.repay.mutateAsync('agr-seed-1')).rejects.toMatchObject({ status: 409, code: 'FINANCING_INVALID_STATE' });
       await expect(result.current.repay.mutateAsync('nope')).rejects.toMatchObject({ status: 404, code: 'FINANCING_AGREEMENT_NOT_FOUND' });
     });

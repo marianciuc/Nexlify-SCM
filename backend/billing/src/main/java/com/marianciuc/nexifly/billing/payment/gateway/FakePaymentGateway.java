@@ -15,15 +15,9 @@ import lombok.extern.slf4j.Slf4j;
 public class FakePaymentGateway implements PaymentGateway {
 
     private final String checkoutUrl;
-    private final String subscriptionUrl;
 
     public FakePaymentGateway(String checkoutUrl) {
-        this(checkoutUrl, "http://localhost:3000/company/subscription");
-    }
-
-    public FakePaymentGateway(String checkoutUrl, String subscriptionUrl) {
         this.checkoutUrl = checkoutUrl;
-        this.subscriptionUrl = subscriptionUrl;
         log.warn("BILLING PAYMENT GATEWAY = FAKE (no Stripe key configured). Payments are simulated; never use outside local dev.");
     }
 
@@ -84,10 +78,16 @@ public class FakePaymentGateway implements PaymentGateway {
     }
 
     @Override
+    public CheckoutSession createRepaymentCheckout(RepaymentRequest request) {
+        String id = request.agreementId().toString().replace("-", "");
+        return new CheckoutSession("cs_fake_repay_" + id, null, "pi_fake_repay_" + id);
+    }
+
+    @Override
     public SubscriptionSession createSubscriptionCheckout(SubscriptionRequest request) {
-        String sep = subscriptionUrl.contains("?") ? "&" : "?";
+        String sep = request.returnUrl().contains("?") ? "&" : "?";
         return new SubscriptionSession("cs_fake_sub_" + request.checkoutId().toString().replace("-", ""),
-                subscriptionUrl + sep + "checkout=" + request.checkoutId());
+                request.returnUrl() + sep + "checkout=" + request.checkoutId());
     }
 
     @Override

@@ -19,13 +19,14 @@ public class StripeWebhookVerifier {
     private final long toleranceSeconds;
     private final Clock clock;
 
+    /** {@code secret} may list several signing secrets separated by commas (account endpoint and Connect endpoint). */
     public StripeWebhookVerifier(String secret, long toleranceSeconds, Clock clock) {
-        this(List.of(secret == null ? "" : secret), toleranceSeconds, clock);
+        this(List.of((secret == null ? "" : secret).split(",")), toleranceSeconds, clock);
     }
 
     /** Several signing secrets: Stripe signs account events and Connect (connected-account) events with different ones. */
     public StripeWebhookVerifier(List<String> secrets, long toleranceSeconds, Clock clock) {
-        this.secrets = secrets.stream().filter(s -> s != null && !s.isBlank()).toList();
+        this.secrets = secrets.stream().filter(s -> s != null && !s.isBlank()).map(String::trim).toList();
         this.toleranceSeconds = toleranceSeconds;
         this.clock = clock;
     }

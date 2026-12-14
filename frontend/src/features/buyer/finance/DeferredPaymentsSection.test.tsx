@@ -41,7 +41,12 @@ describe('DeferredPaymentsSection', () => {
     expect(screen.getByTestId('buyer-deferred-list').textContent).toContain('ZAM/2026/11/0098');
 
     fireEvent.click(screen.getAllByTestId('deferred-repay-agr-seed-1')[0]!);
+    // "Spłać" only starts the payment: still OVERDUE until the (simulated) provider confirms.
+    const simulate = (await screen.findAllByTestId('deferred-simulate-agr-seed-1'))[0]!;
+    expect(screen.getAllByTestId('deferred-status-agr-seed-1')[0]!.getAttribute('data-status')).toBe('OVERDUE');
+    fireEvent.click(simulate);
     await waitFor(() => expect(screen.getAllByTestId('deferred-status-agr-seed-1')[0]!.getAttribute('data-status')).toBe('REPAID'));
     expect(screen.queryAllByTestId('deferred-repay-agr-seed-1')).toHaveLength(0);
+    expect(screen.queryAllByTestId('deferred-simulate-agr-seed-1')).toHaveLength(0);
   });
 });

@@ -2134,12 +2134,14 @@
         },
         "repay": "Spłać",
         "repaid": "Spłacono umowę dla {{order}} (symulacja)",
+        "repayStarted": "Rozpoczęto spłatę umowy dla {{order}}",
+        "simulatePay": "Symuluj płatność",
         "overdueTitle_one": "{{count}} umowa po terminie",
         "overdueTitle_few": "{{count}} umowy po terminie",
         "overdueTitle_many": "{{count}} umów po terminie",
         "overdueTitle_other": "{{count}} umowy po terminie",
         "overdueText": "Spłać zaległą umowę, aby znów korzystać z płatności odroczonej.",
-        "simulationNote": "Partner finansujący jest symulacją, więc spłata też jest symulowana: przycisk „Spłać” tylko zmienia status umowy.",
+        "simulationNote": "Partner finansujący jest symulacją: „Spłać” rozpoczyna płatność, a na tym stanowisku „Symuluj płatność” zgłasza ją tak jak dostawca. Umowa jest spłacona dopiero po tym potwierdzeniu.",
         "empty": "Brak płatności odroczonych"
       }
     }

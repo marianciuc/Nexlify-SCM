@@ -30,6 +30,6 @@ public final class FinancingViews {
     public record AgreementView(String id, String orderId, String orderNumber, String buyer, String seller, String amount,
                                 int termDays, String feePct, String feeAmount, String sellerPayout, String status,
                                 String partner, String createdAt, String dueAt, String overdueAt, String repaidAt,
-                                boolean simulated) {
+                                boolean simulated, String repaymentUrl, boolean repaymentSimulation) {
     }
 }

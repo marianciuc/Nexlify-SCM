@@ -65,6 +65,10 @@ public class FinancingAgreement extends AssignedIdEntity<UUID> {
     private Instant overdueAt;
     @Column(name = "repaid_at")
     private Instant repaidAt;
+    @Column(name = "repay_session_id")
+    private String repaySessionId;
+    @Column(name = "repay_url")
+    private String repayUrl;
     @Version
     private long version;
 

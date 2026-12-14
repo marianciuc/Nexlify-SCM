@@ -22,6 +22,7 @@ import com.marianciuc.nexifly.billing.payment.OrderPaymentRepository;
 import com.marianciuc.nexifly.billing.payment.Payment;
 import com.marianciuc.nexifly.billing.payment.PaymentRepository;
 import com.marianciuc.nexifly.billing.payment.Settlement;
+import com.marianciuc.nexifly.billing.payment.gateway.PaymentGateway;
 import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.context.TenantContext;
 import com.marianciuc.nexifly.commons.error.ConflictException;
@@ -56,10 +57,12 @@ public class FinancingService {
     private final CreditProfileService credit;
     private final CompanyDirectory companies;
     private final FinancingProperties props;
+    private final PaymentGateway gateway;
     private final Clock clock;
 
     @Transactional(readOnly = true)
     public FinancingViews.Offer offer(String orderRef) {
+        requireEnabled();
         UUID buyer = TenantContext.requireCompanyId();
         Quote quote = quote(orderRef, buyer, false);
         Instant now = clock.instant();
@@ -73,6 +76,7 @@ public class FinancingService {
     /** Idempotent per {@code Idempotency-Key}; declines with 422 FINANCING_DECLINED. */
     @Transactional
     public FinancingViews.AgreementView create(String orderRef, int termDays, String idempotencyKey) {
+        requireEnabled();
         CurrentUser user = TenantContext.require();
         UUID buyer = TenantContext.requireCompanyId();
         if (!TERMS.contains(termDays)) {
@@ -144,24 +148,78 @@ public class FinancingService {
 
     @Transactional(readOnly = true)
     public List<FinancingViews.AgreementView> list(String role) {
+        requireEnabled();
         UUID company = TenantContext.requireCompanyId();
         return ("seller".equalsIgnoreCase(role) ? agreements.findBySellerCompanyIdOrderByCreatedAtDesc(company)
                 : agreements.findByBuyerCompanyIdOrderByCreatedAtDesc(company)).stream().map(this::view).toList();
     }
 
-    /** The buyer repays the partner (simulated: nobody real is paid). */
+    /**
+     * The buyer starts repaying: a provider payment is created (metadata.agreementId). The agreement stays ACTIVE / OVERDUE —
+     * it becomes REPAID only when the provider's verified event arrives ({@link #repaidByProvider}) or, with the fake
+     * gateway on the stand, through {@link #simulateRepayment}. Calling this alone never changes the status.
+     */
     @Transactional
     public FinancingViews.AgreementView repay(UUID id) {
+        requireEnabled();
+        FinancingAgreement a = ownOutstanding(id);
+        PaymentGateway.CheckoutSession session = gateway.createRepaymentCheckout(new PaymentGateway.RepaymentRequest(a.getId(),
+                a.getOrderNumber(), a.getAmount(), TenantContext.require().email(), clock.instant().plus(30, ChronoUnit.MINUTES),
+                returnUrl(a), returnUrl(a)));
+        a.setRepaySessionId(session.sessionId());
+        a.setRepayUrl(session.url());
+        return view(a);
+    }
+
+    /** Fake gateway only: the stand's "pay" button reports the repayment like the provider's webhook would. */
+    @Transactional
+    public FinancingViews.AgreementView simulateRepayment(UUID id) {
+        requireEnabled();
+        if (!gateway.supportsSimulation()) {
+            throw new DomainException(BillingErrors.SIMULATION_DISABLED, HttpStatus.NOT_FOUND,
+                    "Repayment simulation is only available with the fake gateway");
+        }
+        FinancingAgreement a = ownOutstanding(id);
+        markRepaid(a);
+        return view(a);
+    }
+
+    /** The provider confirmed the repayment payment (verified webhook). Idempotent; unknown / settled agreements are ignored. */
+    @Transactional
+    public void repaidByProvider(UUID agreementId, BigDecimal paid) {
+        agreements.findById(agreementId).filter(FinancingAgreement::outstanding).ifPresentOrElse(a -> {
+            if (paid != null && paid.compareTo(a.getAmount()) < 0) {
+                log.warn("repayment of agreement {} is short: {} < {}", agreementId, paid, a.getAmount());
+                return;
+            }
+            markRepaid(a);
+        }, () -> log.info("repayment event for settled/unknown agreement {} ignored", agreementId));
+    }
+
+    private void markRepaid(FinancingAgreement a) {
+        partner.collect(a.getId(), a.getAmount());
+        a.setStatus(FinancingAgreement.REPAID);
+        a.setRepaidAt(clock.instant());
+    }
+
+    private FinancingAgreement ownOutstanding(UUID id) {
         UUID buyer = TenantContext.requireCompanyId();
         FinancingAgreement a = agreements.findById(id).filter(x -> buyer.equals(x.getBuyerCompanyId()))
                 .orElseThrow(() -> new NotFoundException(BillingErrors.FINANCING_AGREEMENT_NOT_FOUND, "Agreement " + id));
         if (!a.outstanding()) {
             throw new ConflictException(BillingErrors.FINANCING_INVALID_STATE, "Agreement is " + a.getStatus());
         }
-        partner.collect(a.getId(), a.getAmount());
-        a.setStatus(FinancingAgreement.REPAID);
-        a.setRepaidAt(clock.instant());
-        return view(a);
+        return a;
+    }
+
+    private String returnUrl(FinancingAgreement a) {
+        return props.returnUrl() + (props.returnUrl().contains("?") ? "&" : "?") + "agreement=" + a.getId();
+    }
+
+    private void requireEnabled() {
+        if (!props.enabled()) {
+            throw new DomainException(BillingErrors.FINANCING_DISABLED, HttpStatus.NOT_FOUND, "Deferred payment is not enabled");
+        }
     }
 
     /** ACTIVE agreements past their due date become OVERDUE. @return how many */
@@ -235,6 +293,7 @@ public class FinancingService {
                 Amounts.str(a.getFeeAmount()), Amounts.str(a.getSellerPayout()), a.getStatus(), a.getPartner(),
                 a.getCreatedAt().toString(), a.getDueAt().toString(), a.getOverdueAt() == null ? null : a.getOverdueAt().toString(),
                 a.getRepaidAt() == null ? null : a.getRepaidAt().toString(),
-                "SIMULATED".equals(a.getPartner()));
+                "SIMULATED".equals(a.getPartner()), a.getRepayUrl(), a.getRepayUrl() == null && a.getRepaySessionId() != null
+                && gateway.supportsSimulation());
     }
 }

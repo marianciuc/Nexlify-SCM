@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useRepayAgreementMutation } from '@/api/billing/financing';
+import { useSimulateRepaymentMutation } from '@/api/billing/financing';
 import { resetAllFixtures } from '@/api/fixture-store';
 import { purchaseOrdersFixtures } from '@/api/orders/purchase-fixtures';
 import { initTestI18n } from '@/components/status/__tests__/test-i18n';
@@ -25,7 +25,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
 
 /** Settles the demo's overdue agreement so the offer is eligible. */
 function RepayOverdue() {
-  const repay = useRepayAgreementMutation();
+  const repay = useSimulateRepaymentMutation();
   React.useEffect(() => repay.mutate('agr-seed-1'), []); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }

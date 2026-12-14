@@ -226,12 +226,43 @@ public class StripePaymentGateway implements PaymentGateway {
     // ------------------------------------------------------------------------- WS-8 plan subscriptions
 
     @Override
+    public CheckoutSession createRepaymentCheckout(RepaymentRequest request) {
+        String id = request.agreementId().toString();
+        SessionCreateParams.Builder params = SessionCreateParams.builder()
+                .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setSuccessUrl(request.successUrl())
+                .setCancelUrl(request.cancelUrl())
+                .setClientReferenceId(request.orderNumber())
+                .putMetadata("agreementId", id)
+                .setPaymentIntentData(SessionCreateParams.PaymentIntentData.builder().putMetadata("agreementId", id).build())
+                .addAllowedPaymentMethodType(SessionCreateParams.AllowedPaymentMethodType.CARD)
+                .addAllowedPaymentMethodType(SessionCreateParams.AllowedPaymentMethodType.P24)
+                .setExpiresAt(request.expiresAt().getEpochSecond())
+                .addLineItem(SessionCreateParams.LineItem.builder().setQuantity(1L)
+                        .setPriceData(SessionCreateParams.LineItem.PriceData.builder().setCurrency("pln")
+                                .setUnitAmount(Amounts.toMinor(request.amount()))
+                                .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                                        .setName("Spłata odroczonej płatności — " + request.orderNumber()).build()).build()).build());
+        if (request.payerEmail() != null && !request.payerEmail().isBlank()) {
+            params.setCustomerEmail(request.payerEmail());
+        }
+        try {
+            Session s = client.v1().checkout().sessions().create(params.build(),
+                    RequestOptions.builder().setIdempotencyKey("repay-" + id + "-" + UUID.randomUUID()).build());
+            return new CheckoutSession(s.getId(), s.getUrl(), s.getPaymentIntent());
+        } catch (StripeException e) {
+            log.error("Stripe repayment Session.create failed for {}: {}", id, e.getMessage());
+            throw BillingErrors.gateway("Stripe: " + e.getMessage());
+        }
+    }
+
+    @Override
     public SubscriptionSession createSubscriptionCheckout(SubscriptionRequest request) {
         String id = request.checkoutId().toString();
         SessionCreateParams.Builder params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.SUBSCRIPTION)
-                .setSuccessUrl(props.subscriptionReturnUrl() + (props.subscriptionReturnUrl().contains("?") ? "&" : "?") + "checkout=" + id)
-                .setCancelUrl(props.subscriptionReturnUrl() + (props.subscriptionReturnUrl().contains("?") ? "&" : "?") + "checkout=" + id)
+                .setSuccessUrl(request.returnUrl() + (request.returnUrl().contains("?") ? "&" : "?") + "checkout=" + id)
+                .setCancelUrl(request.returnUrl() + (request.returnUrl().contains("?") ? "&" : "?") + "checkout=" + id)
                 .setClientReferenceId(request.companyId().toString())
                 // card only: BLIK / Przelewy24 do not support recurring charges
                 .addAllowedPaymentMethodType(SessionCreateParams.AllowedPaymentMethodType.CARD)

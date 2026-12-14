@@ -1,4 +1,4 @@
-package com.marianciuc.nexifly.billing.payment;
+package com.marianciuc.nexifly.billing.connect;
 
 import java.math.BigDecimal;
 import java.time.Instant;

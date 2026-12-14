@@ -68,7 +68,7 @@ public class SubscriptionCheckoutService {
         PaymentGateway.SubscriptionSession session;
         try {
             session = gateway.createSubscriptionCheckout(new PaymentGateway.SubscriptionRequest(c.getId(), c.getCompanyId(),
-                    request.planName(), amount, c.getPayerEmail(), c.getExpiresAt()));
+                    request.planName(), amount, c.getPayerEmail(), c.getExpiresAt(), props.payments().subscriptionReturnUrl()));
         } catch (DomainException e) {
             tx.executeWithoutResult(s -> checkouts.findById(c.getId()).ifPresent(fresh -> {
                 fresh.setStatus(SubscriptionCheckout.FAILED);

@@ -37,12 +37,12 @@ public class PaymentGatewayConfig {
             throw new IllegalStateException("No STRIPE_SECRET_KEY configured and the fake payment gateway is not allowed "
                     + "(set billing.payments.allow-fake=true only for local development)");
         }
-        return new FakePaymentGateway(p.fakeCheckoutUrl(), p.subscriptionReturnUrl());
+        return new FakePaymentGateway(p.fakeCheckoutUrl());
     }
 
     @Bean
     public StripeWebhookVerifier stripeWebhookVerifier(BillingProperties props, Clock clock) {
-        return new StripeWebhookVerifier(java.util.List.of(props.payments().webhookSecret(),
-                props.payments().connectWebhookSecret()), props.payments().webhookTolerance().toSeconds(), clock);
+        return new StripeWebhookVerifier(props.payments().webhookSecret(),
+                props.payments().webhookTolerance().toSeconds(), clock);
     }
 }

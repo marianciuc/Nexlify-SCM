@@ -279,7 +279,7 @@ class ControllerShapeTest {
         assertThat(keys(inv)).containsExactlyInAnyOrder("id", "number", "orderId", "orderNumber", "buyer", "kind", "gross",
                 "paid", "balance", "method", "commission", "status", "issuedAt");
         assertThat(inv.get("commission").isNull()).isTrue();
-        assertThat(keys(body(r).get("nextPayout"))).containsExactlyInAnyOrder("id", "date", "amount", "status", "invoices");
+        assertThat(keys(body(r).get("nextPayout"))).containsExactlyInAnyOrder("id", "date", "amount", "status", "invoices", "source");
     }
 
     // ------------------------------------------------------------------------------------ payments

@@ -2,7 +2,7 @@
 
 > Generated from `backend/users/src/main/java` by `python3 docs/contracts/scripts/users_endpoints.py`; do not edit by hand. `users` has no `springdoc-openapi` dependency (its SecurityConfig permits `/v3/api-docs/**`, but the endpoint answers 404), so this file replaces a frozen OpenAPI spec. See `README.md`.
 
-**61 operations** in 13 controllers. Base URL through the gateway: `http://localhost:8090` (direct: `:8081`). Errors: ProblemDetail, codes in `../error-codes.md` §1 and §3. `Idempotency-Key` is optional on POST/PUT/PATCH (commons `IdempotencyKeyFilter`).
+**64 operations** in 14 controllers. Base URL through the gateway: `http://localhost:8090` (direct: `:8081`). Errors: ProblemDetail, codes in `../error-codes.md` §1 and §3. `Idempotency-Key` is optional on POST/PUT/PATCH (commons `IdempotencyKeyFilter`).
 
 Auth column: Spring Security SpEL from `@PreAuthorize` (method, else class); without it the rule comes from `SecurityConfig` (`permitAll` list, otherwise `/api/**` authenticated). Roles are Keycloak realm roles; `principal.hasCapability('X')` checks the company capability claim.
 
@@ -34,6 +34,7 @@ Auth column: Spring Security SpEL from `@PreAuthorize` (method, else class); wit
 | PUT | `/api/v1/companies/me/profile` | `hasRole('COMPANY_ADMIN')` | body: `UpdateCompanyProfile` | `CompanyProfile` | `CompanyMeController.updateProfile` |
 | GET | `/api/v1/companies/me/subscription` | `isAuthenticated()` | — | `SubscriptionView` | `SubscriptionController.get` |
 | PUT | `/api/v1/companies/me/subscription` | `hasRole('COMPANY_ADMIN')` | body: `ChangeSubscription` | `SubscriptionView` | `SubscriptionController.change` |
+| POST | `/api/v1/companies/me/subscription/checkout` | `hasRole('COMPANY_ADMIN')` | body: `SubscriptionDtos.CheckoutRequest` | `SubscriptionDtos.CheckoutResponse` | `SubscriptionController.checkout` |
 | GET | `/api/v1/companies/me/users` | `hasRole('COMPANY_ADMIN')` | — | `List<Employee>` | `CompanyMeController.employees` |
 | GET | `/api/v1/companies/me/users/directory` | `isAuthenticated()` | — | `List<DirectoryEntry>` | `CompanyMeController.directory` |
 | POST | `/api/v1/companies/me/users/invitations` | `hasRole('COMPANY_ADMIN')` | body: `InviteEmployee` | `Employee` | `CompanyMeController.invite` |
@@ -54,6 +55,8 @@ Auth column: Spring Security SpEL from `@PreAuthorize` (method, else class); wit
 | GET | `/api/v1/companies/{companyId}/credit-limit/check` | `isAuthenticated()` | path: companyId: UUID; query: amount: BigDecimal | `CreditCheck` | `CreditLimitController.check` |
 | GET | `/api/v1/companies/{companyId}/locations` | `hasAnyRole('SYSTEM_INTERNAL','PLATFORM_ADMIN','FINANCE_OFFICER','VERIFICATION_OFFICER','PLATFORM_MODERATOR') or (isAuthenticated() and principal.companyId() == #companyId)` | path: companyId: UUID | `List<CompanyAddress>` | `InternalCompanyController.locations` |
 | POST | `/api/v1/companies/{companyId}/locations` | `hasRole('SYSTEM_INTERNAL')` | path: companyId: UUID; body: `SaveAddress` | `CompanyAddress` | `InternalCompanyController.upsertLocation` |
+| POST | `/api/v1/internal/users/subscriptions/{companyId}/activate` | `hasRole('SYSTEM_INTERNAL')` | path: companyId: UUID; body: `Paid` | `ResponseEntity<Void>` | `InternalSubscriptionController.activate` |
+| POST | `/api/v1/internal/users/subscriptions/{companyId}/cancel` | `hasRole('SYSTEM_INTERNAL')` | path: companyId: UUID; body: `Cancelled` | `SubscriptionDtos.CancelOutcome` | `InternalSubscriptionController.cancel` |
 | GET | `/api/v1/plans` | `public (permitAll)` | — | `Catalog` | `PlanCatalogController.plans` |
 | PUT | `/api/v1/platform/companies/{companyId}/subscription` | `hasRole('PLATFORM_ADMIN')` | path: companyId: UUID; body: `com.marianciuc.nexifly.users.subscription.SubscriptionDtos.ChangeSubscription` | `com.marianciuc.nexifly.users.subscription.SubscriptionDtos.SubscriptionView` | `PlatformAdminController.setSubscription` |
 | GET | `/api/v1/platform/settings` | `isAuthenticated() and principal.hasCapability('PLATFORM')` | — | `PlatformSettings` | `PlatformAdminController.settings` |
@@ -77,6 +80,7 @@ Record components as declared (Bean Validation annotations omitted; see source f
 | Type | Fields |
 |---|---|
 | `BlockCompanyRequest` | `reason: String`, `note: String` |
+| `Cancelled` | `paymentRef: String` |
 | `ChangeBankAccount` | `iban: String`, `bankName: String` |
 | `ChangeSubscription` | `plan: Plan`, `modules: Set<PlanModule>` |
 | `DecisionRequest` | `decision: String`, `capabilities: Set<String>`, `tier: String`, `reverifyAt: LocalDate`, `comment: String`, `reason: String` |
@@ -86,11 +90,13 @@ Record components as declared (Bean Validation annotations omitted; see source f
 | `InviteEmployee` | `email: String`, `name: String`, `roles: Set<String>`, `warehouseId: String` |
 | `InviteStaffRequest` | `email: String`, `name: String`, `roles: Set<String>` |
 | `LoginRequest` | `email: String`, `password: String` |
+| `Paid` | `plan: Plan`, `modules: List<PlanModule>`, `paymentRef: String` |
 | `RefreshRequest` | `refreshToken: String` |
 | `RegisterCompanyRequest` | `name: String`, `taxId: String`, `email: String`, `address: Address`, `admin: Admin`, `capabilities: Set<String>` |
 | `SaveAddress` | `id: String`, `name: String`, `street: String`, `postalCode: String`, `city: String`, `contact: String`, `window: String`, `liftRequired: boolean`, `geo: Geo` |
 | `SetPasswordRequest` | `password: String` |
 | `SubmitVerificationRequest` | `capabilities: List<String>` |
+| `SubscriptionDtos.CheckoutRequest` | `plan: Plan`, `modules: Set<PlanModule>` |
 | `UnblockCompanyRequest` | `note: String` |
 | `UpdateCompanyProfile` | `name: String`, `regon: String`, `krs: String`, `legalForm: String`, `address: String`, `invoiceEmail: String`, `paymentTermDays: Integer`, `ksef: boolean` |
 | `UpdateRoles` | `roles: Set<String>` |
@@ -115,6 +121,8 @@ Record components as declared (Bean Validation annotations omitted; see source f
 | `CompanyProfile` | `id: UUID`, `name: String`, `nip: String`, `regon: String`, `krs: String`, `legalForm: String`, `address: String`, `invoiceEmail: String`, `paymentTermDays: int`, `ksef: boolean`, `capabilities: List<String>`, `bank: BankAccount` |
 | `CompanyAddress` | `id: UUID`, `name: String`, `street: String`, `postalCode: String`, `city: String`, `contact: String`, `window: String`, `kind: String`, `liftRequired: boolean`, `geo: Geo`, `address: String`, `hasGeo: boolean` |
 | `SubscriptionView` | `plan: Plan`, `modules: List<PlanModule>`, `features: List<PlanFeature>`, `maxWarehouses: Integer`, `maxUsers: Integer`, `maxDocumentsPerMonth: Integer`, `usedUsers: long`, `changedAt: Instant`, `transport: TransportView` |
+| `SubscriptionDtos` | (class, see source) |
+| `CheckoutResponse` | `checkoutId: String`, `url: String`, `amountPln: String`, `simulation: boolean` |
 | `Employee` | `id: UUID`, `name: String`, `email: String`, `roles: List<String>`, `status: String`, `form: String`, `inviteExpiresInHours: Long`, `warehouseId: String`, `activeSessions: int`, `openCarts: int` |
 | `DirectoryEntry` | `id: UUID`, `name: String` |
 | `CompanyVerification` | `status: String`, `submittedAt: Instant`, `validUntil: LocalDate`, `reverificationDueAt: Instant`, `rejectionReason: String`, `infoRequest: CompanyInfoRequest`, `registries: List<CompanyRegistryResult>`, `documents: List<CompanyDocumentDto>`, `requestedCapabilities: List<String>` |
@@ -123,8 +131,8 @@ Record components as declared (Bean Validation annotations omitted; see source f
 | `BillingProfile` | `companyId: UUID`, `name: String`, `nip: String`, `address: Address`, `iban: String`, `bankName: String`, `email: String`, `kybRisk: String`, `verified: boolean`, `status: String`, `verifiedAt: Instant`, `blocked: boolean` |
 | `CreditLimitView` | `companyId: UUID`, `creditLimit: BigDecimal`, `creditUsed: BigDecimal`, `available: BigDecimal`, `currency: String`, `approvedAt: Instant` |
 | `CreditCheck` | `companyId: UUID`, `amount: BigDecimal`, `available: BigDecimal`, `currency: String`, `allowed: boolean` |
+| `CancelOutcome` | `applied: boolean`, `reason: String` |
 | `Catalog` | `plans: List<PlanItem>`, `modules: List<ModuleItem>` |
-| `SubscriptionDtos` | (class, see source) |
 | `PlatformSettings` | `tariff: Tariff`, `risk: Risk`, `commissions: Commissions`, `operations: Operations` |
 | `StaffMember` | `id: UUID`, `name: String`, `email: String`, `roles: List<String>`, `status: String`, `gender: String` |
 | `KybCase` | `id: UUID`, `companyId: UUID`, `companyName: String`, `shortName: String`, `nip: String`, `requestedCapabilities: Set<String>`, `type: String`, `status: String`, `submittedAt: Instant`, `slaDueAt: Instant`, `iban: String`, `ibanWhitelisted: boolean`, `representatives: List<String>`, `registries: List<KybRegistryCheck>`, `documents: List<KybDocument>`, `riskFactors: List<KybRiskFactor>`, `blockingFlag: BlockingFlag`, `decision: KybDecision`, `rejection: KybRejection`, `infoRequest: KybInfoRequest` |
@@ -137,6 +145,7 @@ Record components as declared (Bean Validation annotations omitted; see source f
 - `POST /api/v1/auth/logout` — The frontend calls logout with GET (fire-and-forget); POST is kept for API clients.
 - `GET /api/v1/companies/by-nip/{nip}` — 200 {companyId, name, nip, status, blocked}; 422 NIP_INVALID; 404 COMPANY_NOT_FOUND.
 - `PUT /api/v1/companies/me/subscription` — Downgrades are checked against current usage (409 PLAN_DOWNGRADE_BLOCKED); no `modules` = keep them.
+- `POST /api/v1/companies/me/subscription/checkout` — WS-8: pay for a more expensive plan.
 - `GET /api/v1/companies/me/users/directory` — Id and name of every member of the caller's company, for any authenticated member (who/when in the UI).
 - `POST /api/v1/companies/me/verification/documents` — Former JSON metadata-only upload: answers 415 DOCUMENT_MULTIPART_REQUIRED (the file goes as multipart).
 - `POST /api/v1/companies/me/verification/documents` — Multipart upload (parts type and file): PDF/JPEG/PNG by signature, at most 10 MB; replaces the same type.
@@ -146,6 +155,7 @@ Record components as declared (Bean Validation annotations omitted; see source f
 - `GET /api/v1/companies/{companyId}/credit-limit/check` — Whether a gross `amount` fits into the available limit (deferred payment, rule R7).
 - `GET /api/v1/companies/{companyId}/locations` — Delivery locations of a company by id, for service-to-service callers that act for a company other than their own token's tenant (orders ERP import, RFQ award outside the buyer request).
 - `POST /api/v1/companies/{companyId}/locations` — Upsert of a delivery location of a company by id (integration LOCATION import, system identity only).
+- `POST /api/v1/internal/users/subscriptions/{companyId}/activate` — Idempotent: the same plan and modules again changes nothing.
 - `PUT /api/v1/platform/companies/{companyId}/subscription` — Sets any plan of any company (support, sales deals): no downgrade check.
 - `POST /api/v1/users/me/export` — Records the GDPR export request (art. 15/20 RODO); the export itself is mailed by an async job (deferred).
 - `GET /api/v1/verification/cases/{caseId}/documents/{documentId}` — Officer download of a case document; every view is written to document_access_log.

@@ -269,6 +269,7 @@ public class SubscriptionService {
 
     /** Billing confirmed the payment: apply the plan (no downgrade guard — more is being bought). Idempotent. */
     public void activatePaid(UUID companyId, Plan plan, Set<PlanModule> modules) {
+        requireCompany(companyId);
         change(companyId, plan, modules, true);
     }
 
@@ -277,11 +278,18 @@ public class SubscriptionService {
      * company uses more than START allows) — then the plan is kept and the reason returned, like a platform operator would see.
      */
     public SubscriptionDtos.CancelOutcome cancelPaid(UUID companyId) {
+        requireCompany(companyId);
         try {
             change(companyId, Plan.START, null, false);
             return new SubscriptionDtos.CancelOutcome(true, null);
         } catch (ConflictException e) {
             return new SubscriptionDtos.CancelOutcome(false, e.getCode());
+        }
+    }
+
+    private void requireCompany(UUID companyId) {
+        if (em.find(Company.class, companyId) == null) {
+            throw new com.marianciuc.nexifly.commons.error.NotFoundException("COMPANY_NOT_FOUND", "Company not found");
         }
     }
 

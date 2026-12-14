@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 423 distinct codes, 976 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
+**Totals:** 433 distinct codes, 998 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -60,7 +60,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `FEATURE_NOT_IN_PLAN` | 402 | `ApiKeyAuthGlobalFilter.authorize` — ProblemDetail | “Feature API is not included in the current plan” |
 | `RATE_LIMITED` | 429 | `RateLimitGlobalFilter.reject` — ProblemDetail | “Too many requests, retry in {retryAfter} s” |
 
-## 4. users (56 codes)
+## 4. users (58 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -80,7 +80,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `COMPANY_NOT_BLOCKABLE` | 422 | `AdminCompanyService.block` — ValidationException | “The platform operator cannot be blocked” |
 | `COMPANY_NOT_BLOCKED` | 409 | `AdminCompanyService.unblock` — ConflictException | “The company is not blocked” |
 | `COMPANY_NOT_FOUND` | 404 | `AdminCompanyService.company`, `CompanyService.byNip`, `CompanyService.company`, `CreditLimitService.requireReadable`, `EmployeeService.company`, `InternalCompanyController.billingProfile` (+4) — NotFoundException | “Company not found” |
-| `DEPENDENCY_UNAVAILABLE` | 503 | `InventoryUsageClient.warehouses`, `SellerDeliveryClient.openSellerDeliveries`, `TransportUsageClient.usage` — DomainException | “inventory returned an empty plan usage”; “inventory is unavailable”; “orders is unavailable”; “orders returned an empty seller-deliveries answer” … |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `BillingCheckoutClient.create`, `InventoryUsageClient.warehouses`, `SellerDeliveryClient.openSellerDeliveries`, `TransportUsageClient.usage` — DomainException | “billing returned an empty checkout”; “billing is unavailable”; “inventory returned an empty plan usage”; “inventory is unavailable” … |
 | `DOCUMENT_ACCEPTED` | 409 | `KybDocumentService.delete` — ConflictException | “An accepted document cannot be withdrawn” |
 | `DOCUMENT_CONTENT_MISSING` | 404 | `KybDocumentService.file` — NotFoundException | “The file of this document was not stored (uploaded before file storage); upload it again” |
 | `DOCUMENT_FILE_REQUIRED` | 422 | `KybDocumentService.upload` — ValidationException | “A non-empty file (part 'file') is required” |
@@ -105,11 +105,13 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `KYB_TIER_INVALID` | 422 | `KybService.parseTier` — ValidationException | “tier must be LOW, MEDIUM or HIGH” |
 | `LAST_COMPANY_ADMIN` | 422 | `EmployeeService.requireAnotherActiveAdmin` — ValidationException | “The company must keep at least one active administrator” |
 | `LOCATION_NOT_FOUND` | 404 | `LocationService.owned`, `LocationService.upsert` — NotFoundException | “Address not found” |
-| `MODULE_NOT_AVAILABLE` | 409 | `SubscriptionService.change` — ConflictException | “Module {m} is not available yet” |
+| `MODULE_NOT_AVAILABLE` | 409 | `SubscriptionService.change`, `SubscriptionService.checkout` — ConflictException | “Module {m} is not available yet” |
 | `NIP_INVALID` | 422 | `CompanyService.requireValidNip` — ValidationException | “NIP checksum is invalid” |
 | `NOT_FOUND` | 404 | `AuthService.me` — NotFoundException | “User not found” |
 | `PLAN_DOWNGRADE_BLOCKED` | 409 | `SubscriptionService.requireDowngradeAllowed`, `SubscriptionService.requireTransportSwitchOffAllowed` — ConflictException | “Plan {target} allows {def.maxUsers()} users, the company has {used}”; “Plan {target} allows {def.maxWarehouses()} warehouses, the company has {count}”; “TRANSPORT cannot be switched off: {u.openTrips()} open trips, {u.openShipments()} planned shipments and {orders} accepted orders delivered by the company” |
-| `PLAN_NOT_AVAILABLE` | 409 | `SubscriptionService.change` — ConflictException | “Plan {plan} is not offered” |
+| `PLAN_NOT_AVAILABLE` | 409 | `SubscriptionService.change`, `SubscriptionService.checkout` — ConflictException | “Plan {plan} is not offered” |
+| `PLAN_PAYMENT_NOT_REQUIRED` | 409 | `SubscriptionService.checkout` — ConflictException | “Plan {plan} costs no more than the current plan” |
+| `PLAN_PAYMENT_REQUIRED` | 402 | `SubscriptionService.changeAndView` — DomainException | “Plan {plan} costs more than the current plan: pay for it through the plan checkout” |
 | `POSTAL_CODE_INVALID` | 422 | `LocationService.validate` — ValidationException | “Postal code must be NN-NNN” |
 | `REGISTRY_UNAVAILABLE` | 503 | `CompanyService.lookupTaxId` — DomainException | “Registries are temporarily unavailable, please try again” |
 | `ROLE_NOT_ALLOWED_FOR_COMPANY` | 422 | `EmployeeService.companyRoles`, `EmployeeService.platformRoles` — ValidationException | “Role {role.name()} requires a capability the company does not have”; “Only platform roles can be assigned to staff” |
@@ -372,7 +374,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `VEHICLE_TYPES_REQUIRED` | 422 | `PlanningRunService.partnerDefaults`, `PlanningRunService.saveParams` — ValidationException via LogisticsErrors.unprocessable | “Add a vehicle first”; “Select at least one vehicle class” |
 | `VEHICLE_TYPE_UNKNOWN` | 422 | `FleetService.save` — ValidationException via LogisticsErrors.unprocessable | “{input.typeCode()}” |
 
-## 8. billing (80 codes)
+## 8. billing (88 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
@@ -381,7 +383,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `ALLOCATION_EXCEEDS_PAYMENT` | 409 | `SettlementErrors.allocationExceedsPayment` — ConflictException | “Payment {number} has {Amounts.str(unallocated)} unallocated; {Amounts.str(amount)} cannot be allocated” |
 | `ALLOCATION_NOT_RELEASABLE` | 409 | `SettlementErrors.allocationNotReleasable` — ConflictException | “Allocation {id} belongs to a storno pair and cannot be released by hand” |
 | `ALLOCATION_TARGET_INVALID` | 422 | `SettlementErrors.allocationTargetInvalid` — ValidationException | “{why}” |
-| `BILLING_SIMULATION_DISABLED` | 404 | `PaymentService.simulate` — DomainException | “Payment simulation is only available with the fake gateway” |
+| `BILLING_SIMULATION_DISABLED` | 404 | `ConnectService.simulate`, `FinancingController.overdue`, `FinancingService.simulateRepayment`, `PaymentService.simulate`, `SubscriptionCheckoutService.simulate` — DomainException | “Onboarding simulation is only available with the fake gateway”; “Repayment simulation is only available with the fake gateway”; “Time shift is disabled”; “Payment simulation is only available with the fake gateway” |
 | `BILLING_WEBHOOK_SIGNATURE_INVALID` | 400 | `StripeWebhookService.handle`, `StripeWebhookVerifier.invalid` — DomainException | “Unreadable event”; “Not a Stripe event”; “{detail}” |
 | `CASH_CANCEL_NOT_ALLOWED` | 409 | `SettlementErrors.cashCancelNotAllowed`, `SettlementErrors.cashCancelReversed` — ConflictException | “Document {number} is in a closed cash report; use storno instead”; “Document {number} is reversed by {stornoNumber}; cancel the storno first” |
 | `CASH_DATE_INVALID` | 422 | `SettlementErrors.cashDateInvalid` — ValidationException | “Date {date} is outside {openingDate} .. {today}” |
@@ -399,8 +401,14 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `CASH_STORNO_NOT_ALLOWED` | 409 | `SettlementErrors.stornoNotAllowed` — ConflictException | “Document {number} cannot be reversed: {why}” |
 | `COMMISSION_RATE_DATE_IN_PAST` | 422 | `CommissionService.setRate` — ValidationException | “validFrom must be today or later” |
 | `COMMISSION_RATE_OUT_OF_RANGE` | 422 | `CommissionService.setRate` — ValidationException | “Rate must be between {c.minRatePct()} and {c.maxRatePct()} %” |
+| `CONNECT_ACCOUNT_GATEWAY_MISMATCH` | 409 | `ConnectService.onboarding` — DomainException | “The connected account was created with another payment provider” |
+| `CONNECT_ACCOUNT_NOT_FOUND` | 404 | `ConnectService.refresh` — DomainException | “No connected account yet” |
 | `CREDIT_NOTE_EXCEEDS_INVOICE` | 422 | `InvoiceService.issueCorrection` — ValidationException | “Credit note {amount} must be in (0, {Amounts.str(remaining)}]” |
 | `DEPENDENCY_UNAVAILABLE` | 503 | `DirectInvoiceErrors.unavailable`, `DunningService.creditor`, `InventoryClient.unavailable`, `InventoryRefsClient.unavailable`, `KsefErrors.dependencyUnavailable`, `SettlementPdfService.profile` — DomainException | “{what}”; “inventory is unavailable”; “The company's profile is unavailable right now, so its NIP cannot be used; try again shortly”; “The company's details are unavailable” |
+| `FINANCING_AGREEMENT_NOT_FOUND` | 404 | `FinancingService.ownOutstanding` — NotFoundException | “Agreement {id}” |
+| `FINANCING_DECLINED` | 422 | `FinancingService.create` — DomainException | “Term must be 14 or 30 days”; “{declined}”; “NOT_ELIGIBLE” |
+| `FINANCING_DISABLED` | 404 | `FinancingService.requireEnabled` — DomainException | “Deferred payment is not enabled” |
+| `FINANCING_INVALID_STATE` | 409 | `FinancingService.ownOutstanding` — ConflictException | “Agreement is {a.getStatus()}” |
 | `FORBIDDEN_ROLE` | 403 | `PaymentService.registerTransfer` — ForbiddenException | “Only the receiving side registers a bank transfer” |
 | `INVOICE_ADVANCE_AMOUNT_INVALID` | 422 | `DirectInvoiceErrors.advanceAmountInvalid` — ValidationException | “{why}” |
 | `INVOICE_ADVANCE_EXCEEDS_ORDER` | 422 | `DirectInvoiceErrors.advanceExceedsLeft`, `DirectInvoiceErrors.advanceExceedsOrder`, `DirectInvoiceErrors.correctionCancelExceedsLeft`, `DirectInvoiceErrors.orderWithoutValue` — ValidationException | “Advances {existing} + {amount} exceed the order's gross {orderGross}”; “Advance {amount} exceeds what is left to invoice on the order: {left} (order gross {orderGross}, invoiced outside advances {invoiced}, advances {advances})”; “Cancelling correction {number} would invoice {raise} again, but only {left} is left to invoice on the order (order gross {orderGross}, invoiced outside advances {invoiced}, advances {advances}); cancel or correct the advance first”; “The order has no value to take an advance on (its gross total is 0.00)” |
@@ -437,7 +445,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `KSEF_NOT_ENABLED` | 409 | `KsefErrors.notEnabled` — ConflictException | “KSeF is not enabled for this company; enable it before checking the connection” |
 | `KSEF_RETRY_NOT_ALLOWED` | 409 | `KsefErrors.retryNotAllowed` — ConflictException | “Invoice {number} is {ksefStatus} in KSeF; only a rejected invoice that is not cancelled can be sent again” |
 | `KSEF_SHARED_ENV_NOT_ACKNOWLEDGED` | 422 | `KsefErrors.sharedEnvNotAcknowledged` — ValidationException | “The KSeF TEST environment is shared and public: confirm with acknowledgeSharedEnvironment = true to enable it” |
-| `NOT_FOUND` | 404 | `AllocationService.allocateExisting`, `AllocationService.forInvoice`, `AllocationService.releaseById`, `CashRegisterService.require`, `CashReportService.requireRegister`, `CashReportService.requireReport` (+22) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
+| `NOT_FOUND` | 404 | `AllocationService.allocateExisting`, `AllocationService.forInvoice`, `AllocationService.releaseById`, `CashRegisterService.require`, `CashReportService.requireRegister`, `CashReportService.requireReport` (+23) — NotFoundException | “Commission category {categoryId}”; “Invoice {id}”; “Invoice {inv.getNumber()}”; “Transfer {transferId}” … |
 | `PAYMENT_AMOUNT_EXCEEDS_BALANCE` | 422 | `BillingErrors.exceedsBalance` — ValidationException | “{Amounts.str(balance)}” |
 | `PAYMENT_COUNTERPARTY_UNKNOWN` | 422 | `SettlementErrors.counterpartyUnknown` — ValidationException | “{why}” |
 | `PAYMENT_DUPLICATE_REFERENCE` | 409 | `PaymentService.registerTransfer`, `SettlementErrors.duplicateReference` — ConflictException | “{reference}”; “A posted payment with bank reference {reference} already exists” |
@@ -454,8 +462,10 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `SALES_ORDER_NOT_FOUND` | 404 | `InventoryClient.fetch` — NotFoundException | “Sales order not found” |
 | `SETTLEMENT_DEMAND_TOO_LARGE` | 409 | `SettlementErrors.demandTooLarge` — ConflictException | “The counterparty has more than {max} overdue invoices; a payment demand lists at most {max}” |
 | `SETTLEMENT_NOTHING_OVERDUE` | 409 | `SettlementErrors.nothingOverdue` — ConflictException | “The counterparty has no overdue sales invoice today” |
+| `SUBSCRIPTION_CHECKOUT_CLOSED` | 409 | `SubscriptionCheckoutService.create` — ConflictException | “A free plan needs no payment” |
+| `SUBSCRIPTION_CHECKOUT_NOT_FOUND` | 404 | `SubscriptionCheckoutService.own` — NotFoundException | “Subscription checkout {id}” |
 | `TRANSFER_ALREADY_ASSIGNED` | 409 | `PlatformFinanceService.assign` — ConflictException | “{t.getAssignedInvoice()}” |
-| `VALIDATION_FAILED` | 400 | `AllocationService.proposal`, `Amounts.parse`, `CashRegisterService.list`, `CashReportService.close`, `CashStorno.storno`, `DirectCorrectionService.price` (+26) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
+| `VALIDATION_FAILED` | 400 | `AllocationService.proposal`, `Amounts.parse`, `CashRegisterService.list`, `CashReportService.close`, `CashStorno.storno`, `DirectCorrectionService.price` (+27) — BadRequestException | “{field} must have at most 2 decimals”; “{field} must be a decimal string”; “unitPriceNet must be a plain non-negative amount with at most 11 digits and 4 decimals”; “salesOrderId is required” … |
 
 ## 9. rfq (34 codes)
 

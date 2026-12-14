@@ -28,6 +28,11 @@ public final class FinanceDtos {
     public record SellerPayout(String id, String date, String amount, String status, int invoices, String source,
                                @JsonInclude(JsonInclude.Include.NON_NULL) String orderNumber,
                                @JsonInclude(JsonInclude.Include.NON_NULL) String reference) {
+
+        /** The weekly forecast row (no real transfer behind it yet). */
+        public SellerPayout(String id, String date, String amount, String status, int invoices) {
+            this(id, date, amount, status, invoices, "FORECAST", null, null);
+        }
     }
 
     public record SellerFinance(List<SellerInvoice> invoices, List<PaymentDtos.SellerPayment> payments,

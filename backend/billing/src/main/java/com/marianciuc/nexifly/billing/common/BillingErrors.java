@@ -34,6 +34,8 @@ public final class BillingErrors {
     public static final String FINANCING_AGREEMENT_NOT_FOUND = "FINANCING_AGREEMENT_NOT_FOUND";
     /** WS-8 financing: 422, the partner declined (limit, overdue agreement, nothing to finance). */
     public static final String FINANCING_DECLINED = "FINANCING_DECLINED";
+    /** WS-8 financing: 404, deferred payment is switched off (no simulated/real partner enabled). */
+    public static final String FINANCING_DISABLED = "FINANCING_DISABLED";
     /** WS-8 financing: 409, the agreement is not in a state that allows the action. */
     public static final String FINANCING_INVALID_STATE = "FINANCING_INVALID_STATE";
 

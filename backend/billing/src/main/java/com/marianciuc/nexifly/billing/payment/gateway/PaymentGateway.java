@@ -42,6 +42,13 @@ public interface PaymentGateway {
     /** Reverses (part of) a transfer after a refund. Throws {@link TransferFailedException}. */
     String reverseTransfer(String providerTransferId, BigDecimal amount, String idempotencyKey);
 
+    /** Checkout for the buyer's repayment of a financing agreement (metadata.agreementId); the agreement is repaid only by its verified event. */
+    CheckoutSession createRepaymentCheckout(RepaymentRequest request);
+
+    record RepaymentRequest(UUID agreementId, String orderNumber, BigDecimal amount, String payerEmail, Instant expiresAt,
+                            String successUrl, String cancelUrl) {
+    }
+
     // ------------------------------------------------------------------------- WS-8 plan subscriptions
 
     /** Checkout Session in subscription mode (monthly, card) for a WS-0 plan. */
@@ -65,8 +72,9 @@ public interface PaymentGateway {
     record TransferResult(String providerTransferId) {
     }
 
+    /** @param returnUrl page after the plan Checkout ({@code checkout=<id>} is appended) */
     record SubscriptionRequest(UUID checkoutId, UUID companyId, String planName, BigDecimal amount, String payerEmail,
-                               Instant expiresAt) {
+                               Instant expiresAt, String returnUrl) {
     }
 
     record SubscriptionSession(String sessionId, String url) {

@@ -9,9 +9,14 @@ import java.util.UUID;
 import com.marianciuc.nexifly.billing.commission.CommissionCalculator;
 import com.marianciuc.nexifly.billing.common.Amounts;
 import com.marianciuc.nexifly.billing.config.BillingProperties;
+import com.marianciuc.nexifly.billing.event.PaymentSettled;
+import com.marianciuc.nexifly.billing.event.RefundCompleted;
+import com.marianciuc.nexifly.billing.invoice.Invoice;
+import com.marianciuc.nexifly.billing.invoice.InvoiceKind;
+import com.marianciuc.nexifly.billing.invoice.InvoiceRepository;
 import com.marianciuc.nexifly.billing.payment.Payment;
-import com.marianciuc.nexifly.billing.payment.PaymentRefunded;
-import com.marianciuc.nexifly.billing.payment.PaymentSettled;
+import com.marianciuc.nexifly.billing.payment.PaymentRepository;
+import com.marianciuc.nexifly.billing.payment.RefundRepository;
 import com.marianciuc.nexifly.billing.payment.gateway.PaymentGateway;
 import com.marianciuc.nexifly.billing.payment.gateway.StripePaymentGateway;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +32,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Seller transfers of "separate charges and transfers" (WS-8). A GOODS payment settled with the provider
  * ({@link PaymentSettled}) creates a PENDING {@link SellerTransfer} (payment minus the commission share) in the payment's
  * transaction; {@link #dispatch} sends it to the seller's connected account once it can receive transfers (after commit,
- * by the job, and when the account turns ready). A refund ({@link PaymentRefunded}) queues a proportional reversal.
+ * by the job, and when the account turns ready). A completed refund ({@link RefundCompleted}) queues a proportional reversal.
  * The provider call runs between two short transactions; its idempotency key makes a retry safe.
  */
 @Slf4j
@@ -38,17 +43,24 @@ public class TransferService {
 
     private final SellerTransferRepository transfers;
     private final SellerAccountRepository accounts;
+    private final PaymentRepository payments;
+    private final InvoiceRepository invoices;
+    private final RefundRepository refunds;
     private final PaymentGateway gateway;
     private final BillingProperties props;
     private final ConnectProperties connect;
     private final Clock clock;
     private final TransactionTemplate tx;
 
-    public TransferService(SellerTransferRepository transfers, SellerAccountRepository accounts, PaymentGateway gateway,
+    public TransferService(SellerTransferRepository transfers, SellerAccountRepository accounts, PaymentRepository payments,
+                           InvoiceRepository invoices, RefundRepository refunds, PaymentGateway gateway,
                            BillingProperties props, ConnectProperties connect, Clock clock,
                            PlatformTransactionManager txManager) {
         this.transfers = transfers;
         this.accounts = accounts;
+        this.payments = payments;
+        this.invoices = invoices;
+        this.refunds = refunds;
         this.gateway = gateway;
         this.props = props;
         this.connect = connect;
@@ -62,47 +74,57 @@ public class TransferService {
 
     @EventListener
     public void onSettled(PaymentSettled e) {
-        if (e.method() != Payment.Method.STRIPE || !e.goods() || e.issuerCompanyId() == null
-                || e.issuerCompanyId().equals(props.platform().companyId())
-                || transfers.existsByPaymentIdAndKind(e.paymentId(), SellerTransfer.TRANSFER)) {
+        Payment payment = payments.findById(e.paymentId()).orElse(null);
+        Invoice invoice = payment == null ? null : invoices.findById(payment.getInvoiceId()).orElse(null);
+        if (invoice == null || payment.getMethod() != Payment.Method.STRIPE || invoice.getKind() != InvoiceKind.GOODS
+                || invoice.getIssuerCompanyId() == null || invoice.getIssuerCompanyId().equals(props.platform().companyId())
+                || transfers.existsByPaymentIdAndKind(payment.getId(), SellerTransfer.TRANSFER)) {
             return;
         }
-        BigDecimal commission = CommissionCalculator.shareOfPayment(e.commissionNet(), e.invoiceGross(), e.amount());
-        BigDecimal net = Amounts.scale(e.amount().subtract(commission));
+        BigDecimal commission = CommissionCalculator.shareOfPayment(invoice.getCommissionNet(), invoice.getGross(), payment.getAmount());
+        BigDecimal net = Amounts.scale(payment.getAmount().subtract(commission));
         if (net.signum() <= 0) {
             return;
         }
         SellerTransfer t = new SellerTransfer();
         t.setId(UUID.randomUUID());
-        t.setSellerCompanyId(e.issuerCompanyId());
+        t.setSellerCompanyId(invoice.getIssuerCompanyId());
         t.setKind(SellerTransfer.TRANSFER);
-        t.setOrderId(e.orderId());
-        t.setOrderNumber(e.orderNumber());
-        t.setInvoiceId(e.invoiceId());
-        t.setPaymentId(e.paymentId());
-        t.setPaymentIntentId(e.paymentIntentId());
+        t.setOrderId(invoice.getOrderId());
+        t.setOrderNumber(invoice.getOrderNumber());
+        t.setInvoiceId(invoice.getId());
+        t.setPaymentId(payment.getId());
+        t.setPaymentIntentId(payment.getStripePaymentIntentId());
         t.setGateway(gateway.name());
         t.setAmount(net);
         t.setCommission(commission);
-        t.setTransferGroup(e.orderId() == null ? null : StripePaymentGateway.transferGroup(e.orderId()));
+        t.setTransferGroup(invoice.getOrderId() == null ? null : StripePaymentGateway.transferGroup(invoice.getOrderId()));
         t.setCreatedAt(clock.instant());
         transfers.save(t);
         afterCommit(() -> dispatchQuietly(t.getId()));
     }
 
+    /**
+     * A provider refund completed: the seller transfer of that payment is reversed in proportion to what was refunded of the
+     * payment so far (cumulative, so a repeated event queues nothing twice).
+     */
     @EventListener
-    public void onRefunded(PaymentRefunded e) {
-        transfers.findFirstByPaymentIdAndKind(e.paymentId(), SellerTransfer.TRANSFER).ifPresent(t -> {
-            BigDecimal share = e.refunded().compareTo(e.paymentAmount()) >= 0 ? t.reversible()
-                    : t.getAmount().multiply(e.refunded()).divide(e.paymentAmount(), 2, RoundingMode.HALF_UP);
-            share = share.min(t.reversible());
-            if (share.signum() <= 0) {
-                return;
-            }
-            t.setReversePending(Amounts.scale(t.getReversePending().add(share)));
-            transfers.save(t);
-            afterCommit(() -> dispatchQuietly(t.getId()));
-        });
+    public void onRefundCompleted(RefundCompleted e) {
+        if (e.stripeRefundId() == null) {
+            return;
+        }
+        refunds.findFirstByStripeRefundId(e.stripeRefundId()).map(r -> r.getPaymentId()).flatMap(payments::findById).ifPresent(p ->
+                transfers.findFirstByPaymentIdAndKind(p.getId(), SellerTransfer.TRANSFER).ifPresent(t -> {
+                    BigDecimal target = p.getRefundedAmount().compareTo(p.getAmount()) >= 0 ? t.getAmount()
+                            : t.getAmount().multiply(p.getRefundedAmount()).divide(p.getAmount(), 2, RoundingMode.HALF_UP);
+                    BigDecimal share = target.subtract(t.getReversedAmount()).subtract(t.getReversePending()).min(t.reversible());
+                    if (share.signum() <= 0) {
+                        return;
+                    }
+                    t.setReversePending(Amounts.scale(t.getReversePending().add(share)));
+                    transfers.save(t);
+                    afterCommit(() -> dispatchQuietly(t.getId()));
+                }));
     }
 
     // ------------------------------------------------------------------------- financing payouts

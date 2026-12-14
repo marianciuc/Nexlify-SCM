@@ -99,3 +99,15 @@ Account Link, PaymentIntent PLN с `transfer_group`, подтверждает `p
 SDK `stripe-java` (уже в проекте) вместо RestClient; Checkout вместо «голого» PaymentIntent; MOCK/LIVE = существующий `billing.payments.gateway`;
 подписка = Checkout subscription mode + активация вебхуком через internal-вызов users; PUT-upgrade остаётся (флаг); финансирование — симуляция,
 погашение симулировано; шлюз: точный путь вебхука.
+
+## 10. Итог реализации (уточнения к дизайну)
+- Финансирование выключено, пока `billing.financing.enabled=false` (по умолчанию; `true` в `application-local.yaml`): все входы дают 404 `FINANCING_DISABLED`.
+- `POST /agreements/{id}/repay` только запускает платёж через провайдера (`createRepaymentCheckout`, metadata `agreementId`), статус остаётся ACTIVE/OVERDUE.
+  REPAID ставит только проверенный вебхук провайдера (`FinancingWebhookHandler`, идемпотентно, недоплата игнорируется) либо
+  `POST /agreements/{id}/repay/simulate` (404 `BILLING_SIMULATION_DISABLED`, если шлюз не поддерживает симуляцию). Чужой договор — 404 `FINANCING_AGREEMENT_NOT_FOUND`.
+- PUT-upgrade остаётся бесплатным, пока `nexlify.subscription-payment.upgrade-requires-payment=false` (иначе 402 `PLAN_PAYMENT_REQUIRED`). План и модули применяются только после подтверждённого платежа (`activatePaid`).
+- Вебхуки: точный публичный путь шлюза; секреты (`STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`) объединяются через запятую.
+- Архитектура ограничена замороженным ArchUnit-хранилищем «no package cycles»: новый код лежит в пакетах-потребителях (`connect`, `financing`, `subscription`, `event`),
+  связь с `payment` идёт Spring-событиями `billing.event.PaymentSettled` / `RefundCompleted`; `connect.ConnectAwareSellerFinance` (@Primary) подменяет выплаты реальными переводами.
+- Возврат: пропорциональный откат перевода (кумулятивно, идемпотентно).
+- Сознательно не сделано: гейтинг модуля `DEFERRED_PAYMENT`; зачёт комиссионной фактуры против удержанной комиссии; метка FINANCING в `method` строки фактуры продавца; споры/chargeback, FAILED-переводы, возвраты банковских платежей.

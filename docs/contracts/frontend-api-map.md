@@ -1017,3 +1017,13 @@ seller projections of the same order to be consistent on refetch.
 12. **Logistics/driver** (~45 hooks, §11) have no frontend paths at all — contract is types only; paths must be agreed and the hooks wired.
 13. **STOMP**: user queue not subscribed, `X-User-Id` vs `Authorization` on CONNECT, `ws://` hard-coded, public `/ws/` route (§13).
 14. **Register body** is snake_case (`tax_id`) and includes `admin`, `capabilities` not in the backend `CreateCompanyRequest`.
+
+
+## WS-8 payments (billing / users)
+
+| Method + path | Owner | Notes |
+| :-- | :-- | :-- |
+| `GET/POST /api/v1/billing/seller/payments/account` (+ `/onboarding`, `/refresh`, `/simulate`) | billing | Stripe Connect Express account of the seller; `PaymentsAccountStatus` (`frontend/src/api/billing/seller-payments-account.ts`) |
+| `GET /api/v1/billing/seller/finance` | billing | `payouts[]` carry `source` (`STRIPE_TRANSFER`, `FINANCING`, `STRIPE_PAYOUT`, `FORECAST`) and `orderNumber` |
+| `POST /api/v1/companies/me/subscription/checkout`, `GET /api/v1/billing/subscription/status`, `GET /api/v1/billing/subscription/checkouts/{id}`, `POST .../checkouts/{id}/simulate` | users / billing | plan payment; plan active only after the confirmed payment (`subscription-payments.ts`) |
+| `GET /api/v1/billing/financing/offer`, `GET/POST /api/v1/billing/financing/agreements`, `POST .../agreements/{id}/repay`, `POST .../agreements/{id}/repay/simulate` | billing | simulated deferred payment (`financing.ts`); 404 `FINANCING_DISABLED` when off |

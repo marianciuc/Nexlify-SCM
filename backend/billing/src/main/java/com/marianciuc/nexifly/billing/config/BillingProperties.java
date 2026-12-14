@@ -54,6 +54,14 @@ public record BillingProperties(
             @DefaultValue("30m") Duration sessionTtl,
             @DefaultValue("") String connectWebhookSecret,
             @DefaultValue("http://localhost:3000/company/subscription") String subscriptionReturnUrl) {
+
+        /** {@code connectWebhookSecret} joins {@code webhookSecret} (comma-separated): one verifier accepts both endpoints. */
+        public Payments {
+            if (connectWebhookSecret != null && !connectWebhookSecret.isBlank()) {
+                webhookSecret = webhookSecret == null || webhookSecret.isBlank() ? connectWebhookSecret
+                        : webhookSecret + "," + connectWebhookSecret;
+            }
+        }
     }
 
     /**

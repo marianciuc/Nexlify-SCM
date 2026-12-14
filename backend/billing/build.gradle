@@ -99,7 +99,7 @@ jacoco {
 
 tasks.named('test') {
     useJUnitPlatform {
-        excludeTags 'integration', 'ksef-live'
+        excludeTags 'integration', 'ksef-live', 'live'
     }
 }
 
@@ -116,6 +116,24 @@ def integrationTest = tasks.register('integrationTest', Test) {
 
 tasks.named('check') {
     dependsOn integrationTest
+}
+
+// WS-8: LIVE Stripe TEST-mode probe (@Tag("live")): Connect account + link, PLN PaymentIntent, refused transfer, webhook
+// signature. Needs STRIPE_SECRET_KEY (sk_test_...) in the environment, otherwise the tests are skipped. Never in `check`.
+//   STRIPE_SECRET_KEY=sk_test_... ./gradlew liveTest
+tasks.register('liveTest', Test) {
+    description = 'LIVE Stripe test-mode probe (@Tag("live"), needs STRIPE_SECRET_KEY).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'live'
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
 }
 
 // WS-3 Task 1: LIVE probe against KSeF 2.0 TEST (@Tag("ksef-live"), network, shared test data). Never part of `check`.
@@ -148,11 +166,13 @@ tasks.register('ksefLiveTest', Test) {
 def coverageIncludes = ['com.marianciuc.nexifly.*.domain*', 'com.marianciuc.nexifly.*.service*',
                         'com.marianciuc.nexifly.*.saga*', 'com.marianciuc.nexifly.*.optimization*',
                         'com.marianciuc.nexifly.billing.ksef*', 'com.marianciuc.nexifly.billing.direct*',
-                        'com.marianciuc.nexifly.billing.settlement*']
+                        'com.marianciuc.nexifly.billing.settlement*',
+                        'com.marianciuc.nexifly.billing.connect*', 'com.marianciuc.nexifly.billing.financing*',
+                        'com.marianciuc.nexifly.billing.subscription*']
 def coverageExcludes = ['*.config*', '*.web*', '*.controller*', '*.dto*', '*.autoconfigure*']
 
 def allExecData = fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
-        .exclude('ksefLiveTest.exec') // the LIVE probe is evidence, never coverage
+        .exclude('ksefLiveTest.exec', 'liveTest.exec') // the LIVE probes are evidence, never coverage
 
 tasks.named('jacocoTestReport') {
     dependsOn tasks.named('test'), integrationTest
