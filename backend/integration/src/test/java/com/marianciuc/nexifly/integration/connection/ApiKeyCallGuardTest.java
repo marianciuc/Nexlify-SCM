@@ -10,6 +10,7 @@ import com.marianciuc.nexifly.commons.context.CurrentUser;
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.plan.Entitlements;
 import com.marianciuc.nexifly.commons.plan.EntitlementsPayload;
+import com.marianciuc.nexifly.commons.security.GatewayAuthenticationToken;
 import com.marianciuc.nexifly.integration.plan.EntitlementsProjection;
 import java.time.Clock;
 import java.time.Instant;
@@ -43,10 +44,10 @@ class ApiKeyCallGuardTest {
     }
 
     void caller(UUID userId, UUID company, String... roles) {
-        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
-                new CurrentUser(userId, company, Set.of(roles), Set.of("SELL")),
-                Jwt.withTokenValue("t").header("alg", "ES256").claim(ApiKeyCallGuard.KEY_HASH_CLAIM, usedHash).build(),
-                List.of()));
+        // the real principal type built by JwtCurrentUserConverter: credentials are the token string, the claims sit in jwt()
+        SecurityContextHolder.getContext().setAuthentication(new GatewayAuthenticationToken(
+                new CurrentUser(userId, company, Set.of(roles), Set.of("SELL")), List.of(),
+                Jwt.withTokenValue("t").header("alg", "ES256").claim(ApiKeyCallGuard.KEY_HASH_CLAIM, usedHash).build()));
     }
 
     ConnectionEn connection(UUID company, String status) {

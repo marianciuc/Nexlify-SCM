@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.integration.connection;
 
 import com.marianciuc.nexifly.commons.error.DomainException;
 import com.marianciuc.nexifly.commons.plan.PlanFeature;
+import com.marianciuc.nexifly.commons.security.GatewayAuthenticationToken;
 import com.marianciuc.nexifly.integration.plan.EntitlementsProjection;
 import com.marianciuc.nexifly.integration.support.Actor;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,7 +12,6 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
@@ -62,7 +62,9 @@ public class ApiKeyCallGuard implements HandlerInterceptor {
 
     private boolean keyMatches(ConnectionEn c) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String used = auth != null && auth.getCredentials() instanceof Jwt jwt ? jwt.getClaimAsString(KEY_HASH_CLAIM) : null;
+        String used = auth instanceof GatewayAuthenticationToken token
+                ? token.jwt().map(jwt -> jwt.getClaimAsString(KEY_HASH_CLAIM)).orElse(null)
+                : null;
         if (used == null) {
             return false;
         }
