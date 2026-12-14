@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.marianciuc.nexifly.commons.context.TenantContext;
+import com.marianciuc.nexifly.commons.security.NexlifyClaims;
 import com.marianciuc.nexifly.logistic.carrier.CarrierScopeResolver;
 import com.marianciuc.nexifly.logistic.domain.ShipmentEn;
 import com.marianciuc.nexifly.logistic.ops.QuoteService;
@@ -53,18 +54,23 @@ public class ShipmentController {
     }
 
     /**
-     * Synchronous checkout quote for the orders and rfq services (vault 21 §7), which call it with the user's token. The
-     * platform's cost split and tariff parameters are for its own logistics staff; {@code soloCostNet} stays (orders
-     * ranks warehouses by it).
+     * Synchronous checkout quote (vault 21 §7). rfq calls it with the user's token; orders calls it as
+     * {@code SYSTEM_INTERNAL} because it ranks warehouses by {@code soloCostNet}. The platform's stand-alone cost
+     * ({@code soloCostNet}), its split and the tariff parameters reveal the margin, so only the platform's logistics
+     * staff and internal calls see them.
      */
     @PostMapping("/quotes")
     @PreAuthorize("isAuthenticated()")
     public Map<String, Object> quote(@RequestBody JsonNode body) {
         Map<String, Object> quote = quotes.quote(body);
-        if (scopes.isPlatformStaff() || !(quote.get("breakdown") instanceof Map<?, ?> breakdown)) {
+        if (TenantContext.require().hasRole(NexlifyClaims.SYSTEM_ROLE) || scopes.isPlatformStaff()) {
             return quote;
         }
         Map<String, Object> open = new LinkedHashMap<>(quote);
+        open.remove("soloCostNet");
+        if (!(quote.get("breakdown") instanceof Map<?, ?> breakdown)) {
+            return open;
+        }
         Map<Object, Object> visible = new LinkedHashMap<>(breakdown);
         visible.keySet().removeAll(INTERNAL_COST);
         open.put("breakdown", visible);

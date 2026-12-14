@@ -71,7 +71,7 @@ public class DeliveryQuoteService {
                                 Clock clock, JsonMapper json) {
         this.quotes = quotes;
         this.props = props;
-        this.http = clients.forService(props.logisticsUrl());
+        this.http = clients.forServiceAsSystem(props.logisticsUrl()); // soloCostNet: SYSTEM_INTERNAL only
         this.clock = clock;
         this.json = json;
     }

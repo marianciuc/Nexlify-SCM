@@ -674,18 +674,27 @@ class CarrierIsolationIT extends LogisticIntegrationTestBase {
             assertThat(a.status()).as(a.body()).isEqualTo(200);
             JsonNode r = json.tree(a.body());
             assertThat(r.path("breakdown").path("totalMin").asInt()).isPositive();
-            // read by orders (checkout price and warehouse ranking) and rfq
-            for (String field : List.of("quoteId", "priceNet", "soloCostNet", "vehicleType", "quoteSource",
+            // read by orders (checkout price) and rfq
+            for (String field : List.of("quoteId", "priceNet", "vehicleType", "quoteSource",
                     "earliestDeliveryDate", "km")) {
                 assertThat(r.has(field)).as(field).isTrue();
             }
-            for (String field : List.of("costSolo", "tariff", "margin", "consolidationDiscount", "dShare", "sHat")) {
+            // the stand-alone cost next to the price would reveal the platform's margin
+            for (String field : List.of("soloCostNet", "costSolo", "tariff", "margin", "consolidationDiscount", "dShare",
+                    "sHat")) {
                 assertThat(a.body()).as("internal cost").doesNotContain("\"" + field + "\"");
             }
         }
         JsonNode full = json.tree(call(platform, HttpMethod.POST, quote.path(), quote.body()).body());
         assertThat(full.path("breakdown").path("tariff").has("dShare")).isTrue();
         assertThat(full.path("breakdown").has("costSolo")).isTrue();
+        assertThat(full.has("soloCostNet")).as("platform staff").isTrue();
+        // orders ranks warehouses by C_solo and calls as SYSTEM_INTERNAL
+        Side system = new Side(platform.company(), platform.tag(), TestJwts.system(), platform.keys(),
+                platform.driverUser(), platform.buyer(), platform.vehicleIds());
+        JsonNode internal = json.tree(call(system, HttpMethod.POST, quote.path(), quote.body()).body());
+        assertThat(internal.has("soloCostNet")).as("SYSTEM_INTERNAL").isTrue();
+        assertThat(internal.path("breakdown").has("costSolo")).as("SYSTEM_INTERNAL").isTrue();
         // The stored quote keeps the whole breakdown.
         assertThat(jdbc.queryForObject("SELECT breakdown FROM delivery_quotes ORDER BY created_at DESC LIMIT 1", String.class))
                 .contains("costSolo");

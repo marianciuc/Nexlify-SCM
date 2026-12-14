@@ -322,8 +322,10 @@ class SelfDeliveryIT extends LogisticIntegrationTestBase {
         assertThat(other.path("km").asDouble()).isEqualTo(Math.rint(other.path("km").asDouble()));
         assertThat(other.path("breakdown").path("distanceKm").asDouble())
                 .isEqualTo(Math.rint(other.path("breakdown").path("distanceKm").asDouble()));
-        assertThat(other.has("quoteId") && other.has("priceNet") && other.has("soloCostNet")
-                && other.has("earliestDeliveryDate") && other.has("validUntil")).isTrue();
+        assertThat(other.has("quoteId") && other.has("priceNet") && other.has("earliestDeliveryDate")
+                && other.has("validUntil")).isTrue();
+        assertThat(other.has("soloCostNet")).as("cost hidden from other companies").isFalse();
+        assertThat(staff.has("soloCostNet")).as("staff sees the cost").isTrue();
         assertThat(other.path("carrier").path("companyId").asString()).isEqualTo(p.company().toString());
         assertThat(own.path("breakdown").has("totalMin")).isTrue();
     }
