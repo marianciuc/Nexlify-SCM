@@ -14,6 +14,7 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceStateMachine;
 import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
 import com.marianciuc.nexifly.billing.messaging.BillingEventPublisher;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ public class Settlement {
     private final InvoiceRepository invoices;
     private final BillingEventPublisher events;
     private final Clock clock;
+    private final ApplicationEventPublisher publisher;
 
     /** @return true when the invoice turned PAID */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -39,6 +41,9 @@ public class Settlement {
         payment.setStatus(Payment.Status.SUCCEEDED);
         payment.setBookedAt(bookedAt != null ? bookedAt : clock.instant());
         events.paymentReceived(inv, payment);
+        publisher.publishEvent(new PaymentSettled(payment.getId(), payment.getMethod(), inv.getId(), inv.getOrderId(),
+                inv.getOrderNumber(), inv.getIssuerCompanyId(), inv.getKind() == InvoiceKind.GOODS, payment.getAmount(),
+                inv.getGross(), inv.getCommissionNet(), payment.getStripePaymentIntentId()));
         return before != InvoiceStatus.PAID && inv.getStatus() == InvoiceStatus.PAID;
     }
 

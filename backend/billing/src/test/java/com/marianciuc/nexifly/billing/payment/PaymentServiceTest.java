@@ -64,7 +64,7 @@ class PaymentServiceTest {
     private final RefundService refunds = mock(RefundService.class);
     private final BillingEventPublisher events = mock(BillingEventPublisher.class);
     private final PaymentSessions sessions = new PaymentSessions(orderPayments, payments, gateway, CLOCK);
-    private final Settlement settlement = new Settlement(invoices, events, CLOCK);
+    private final Settlement settlement = new Settlement(invoices, events, CLOCK, mock(org.springframework.context.ApplicationEventPublisher.class));
     private final PaymentService service = new PaymentService(invoices, lookup, orderPayments, payments, gateway, sessions,
             settlement, refunds, events, props(), CLOCK, mock(PlatformTransactionManager.class));
 

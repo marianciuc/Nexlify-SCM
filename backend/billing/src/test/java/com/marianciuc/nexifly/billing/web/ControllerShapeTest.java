@@ -266,7 +266,7 @@ class ControllerShapeTest {
 
     @Test
     void sellerFinanceShape() throws Exception {
-        FinanceDtos.SellerPayout next = new FinanceDtos.SellerPayout("po-1", "2026-11-27T11:00:00Z", "100.00", "PLANNED", 1);
+        FinanceDtos.SellerPayout next = new FinanceDtos.SellerPayout("po-1", "2026-11-27T11:00:00Z", "100.00", "PLANNED", 1, "FORECAST", null, null);
         when(sellerFinance.finance()).thenReturn(new FinanceDtos.SellerFinance(
                 List.of(new FinanceDtos.SellerInvoice("FV/1", "FV/1", null, null, "B", "GOODS", "1.00", "0.00", "1.00",
                         "TRANSFER", null, "ISSUED", "2026-11-24T10:00:00Z")),

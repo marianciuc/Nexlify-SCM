@@ -10,6 +10,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.marianciuc.nexifly.commons.error.ConflictException;
+import com.marianciuc.nexifly.commons.error.DomainException;
+import org.springframework.http.HttpStatus;
 import com.marianciuc.nexifly.commons.plan.Entitlements;
 import com.marianciuc.nexifly.commons.plan.Plan;
 import com.marianciuc.nexifly.commons.plan.PlanErrors;
@@ -45,6 +47,10 @@ public class SubscriptionService {
 
     /** A plan code the catalogue ({@code nexlify.plans.plans}) does not offer. */
     public static final String PLAN_NOT_AVAILABLE = "PLAN_NOT_AVAILABLE";
+    /** 402: the target plan costs more than the current one; buy it through the plan checkout (WS-8). */
+    public static final String PLAN_PAYMENT_REQUIRED = "PLAN_PAYMENT_REQUIRED";
+    /** 409: the plan change is free (downgrade, same price, modules only): use PUT instead of the checkout. */
+    public static final String PLAN_PAYMENT_NOT_REQUIRED = "PLAN_PAYMENT_NOT_REQUIRED";
 
     private final CompanySubscriptionRepository subscriptions;
     private final CompanySubscriptionHistoryRepository history;
@@ -53,6 +59,8 @@ public class SubscriptionService {
     private final AuditLog audit;
     private final Clock clock;
     private AppUserRepository users;
+    private SubscriptionPaymentProperties paymentProps = new SubscriptionPaymentProperties(false, "");
+    private BillingCheckoutClient billing;
     private InventoryUsageClient inventory;
     private TransportUsageClient transport;
     private SellerDeliveryClient sellerDeliveries;
@@ -69,6 +77,16 @@ public class SubscriptionService {
         this.events = events;
         this.audit = audit;
         this.clock = clock;
+    }
+
+    @Autowired
+    void setPaymentProps(SubscriptionPaymentProperties paymentProps) {
+        this.paymentProps = paymentProps;
+    }
+
+    @Autowired
+    void setBilling(BillingCheckoutClient billing) {
+        this.billing = billing;
     }
 
     @Autowired
@@ -202,10 +220,69 @@ public class SubscriptionService {
         return publish(subscriptions.save(s));
     }
 
-    /** {@link #change} and the resulting subscription view. */
+    /** {@link #change} and the resulting subscription view; an upgrade needs payment when {@code upgrade-requires-payment}. */
     public SubscriptionView changeAndView(UUID companyId, Plan plan, Set<PlanModule> modules, boolean platformOverride) {
+        if (!platformOverride && paymentProps.upgradeRequiresPayment() && isUpgrade(companyId, plan)) {
+            throw new DomainException(PLAN_PAYMENT_REQUIRED, HttpStatus.PAYMENT_REQUIRED,
+                    "Plan " + plan + " costs more than the current plan: pay for it through the plan checkout");
+        }
         change(companyId, plan, modules, platformOverride);
         return view(companyId);
+    }
+
+    private boolean isUpgrade(UUID companyId, Plan target) {
+        PlanDef def = plans.plans().get(target);
+        int current = subscriptions.findById(companyId).map(s -> plans.plans().get(s.getPlan()))
+                .map(PlanDef::pricePln).orElse(0);
+        return def != null && def.pricePln() > current;
+    }
+
+    /**
+     * Starts paying for an upgrade (WS-8): validates the target (catalogue, module availability), takes the plan price from the
+     * catalogue and asks billing for a checkout. Nothing changes here — the plan is activated by {@link #activatePaid} when
+     * billing reports a confirmed payment. A change that costs nothing → 409 PLAN_PAYMENT_NOT_REQUIRED.
+     */
+    public SubscriptionDtos.CheckoutResponse checkout(UUID companyId, Plan plan, Set<PlanModule> modules, String email,
+                                                       UUID userId) {
+        PlanDef target = plans.plans().get(plan);
+        if (target == null) {
+            throw new ConflictException(PLAN_NOT_AVAILABLE, "Plan " + plan + " is not offered");
+        }
+        Set<PlanModule> wanted = modules == null ? modulesOfCurrent(companyId) : modules;
+        for (PlanModule m : wanted) {
+            ModuleDef def = plans.modules().get(m);
+            if (def == null || !def.available()) {
+                throw new ConflictException(PlanErrors.MODULE_NOT_AVAILABLE, "Module " + m + " is not available yet");
+            }
+        }
+        if (!isUpgrade(companyId, plan)) {
+            throw new ConflictException(PLAN_PAYMENT_NOT_REQUIRED, "Plan " + plan + " costs no more than the current plan");
+        }
+        BillingCheckoutClient.Created created = billing.create(new BillingCheckoutClient.Request(companyId, plan.name(),
+                wanted.stream().sorted().map(Enum::name).toList(), target.pricePln() + ".00", plan.name(), email, userId));
+        return new SubscriptionDtos.CheckoutResponse(created.id(), created.url(), created.amount(), created.simulation());
+    }
+
+    private Set<PlanModule> modulesOfCurrent(UUID companyId) {
+        return subscriptions.findById(companyId).map(SubscriptionService::modulesOf).orElseGet(() -> EnumSet.noneOf(PlanModule.class));
+    }
+
+    /** Billing confirmed the payment: apply the plan (no downgrade guard — more is being bought). Idempotent. */
+    public void activatePaid(UUID companyId, Plan plan, Set<PlanModule> modules) {
+        change(companyId, plan, modules, true);
+    }
+
+    /**
+     * The paid subscription ended at the provider: a normal downgrade to START. The downgrade guard may refuse it (the
+     * company uses more than START allows) — then the plan is kept and the reason returned, like a platform operator would see.
+     */
+    public SubscriptionDtos.CancelOutcome cancelPaid(UUID companyId) {
+        try {
+            change(companyId, Plan.START, null, false);
+            return new SubscriptionDtos.CancelOutcome(true, null);
+        } catch (ConflictException e) {
+            return new SubscriptionDtos.CancelOutcome(false, e.getCode());
+        }
     }
 
     /** No surrounding transaction: the transport usage is an HTTP call to logistic; unreachable -> usage unknown (nulls). */

@@ -62,6 +62,10 @@ nexlify:
       reverification-grace: 14d
       monitoring-cron: "0 0 3 1 * *"     # 1st of every month (note 37 §6)
       reverification-cron: "0 30 2 * * *"
+  # WS-8: paying for plans. upgrade-requires-payment=true turns the free PUT upgrade into 402 PLAN_PAYMENT_REQUIRED.
+  subscription-payment:
+    upgrade-requires-payment: ${PLANS_UPGRADE_REQUIRES_PAYMENT:false}
+    billing-url: ${BILLING_SERVICE_URL:http://localhost:8085}
   # WS-0 plan catalogue (zł/month; an absent limit = unlimited) and modules (pricing: COMMISSION | PER_VEHICLE |
   # PER_LABEL | PARTNER_FEE; only available modules can be switched on).
   plans:

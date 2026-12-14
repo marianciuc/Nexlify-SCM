@@ -38,7 +38,7 @@ class SellerFinanceServiceTest {
 
     private final InvoiceRepository invoices = mock(InvoiceRepository.class);
     private final PaymentRepository payments = mock(PaymentRepository.class);
-    private final SellerFinanceService service = new SellerFinanceService(invoices, payments, CLOCK);
+    private final SellerFinanceService service = new SellerFinanceService(invoices, payments, CLOCK, List.of());
     private final UUID seller = UUID.randomUUID();
 
     @AfterEach
@@ -105,9 +105,8 @@ class SellerFinanceServiceTest {
         assertThat(f.commissionMonth()).isEqualTo("-27.00"); // −30 + 3
 
         assertThat(f.payouts()).containsExactly(
-                new FinanceDtos.SellerPayout("po-2026-03-20", "2026-03-20T11:00:00Z", "97.56", "PLANNED", 1),
-                new FinanceDtos.SellerPayout("po-2026-03-13", "2026-03-13T11:00:00Z", "600.00", "PAID", 1),
-                new FinanceDtos.SellerPayout("po-2026-02-27", "2026-02-27T11:00:00Z", "2300.00", "PAID", 1));
+                new FinanceDtos.SellerPayout("po-2026-03-20", "2026-03-20T11:00:00Z", "97.56", "PLANNED", 1, "FORECAST", null, null),
+                new FinanceDtos.SellerPayout("po-2026-03-13", "2026-03-13T11:00:00Z", "600.00", "PAID", 1, "FORECAST", null, null));
         assertThat(f.nextPayout()).isEqualTo(f.payouts().getFirst());
     }
 

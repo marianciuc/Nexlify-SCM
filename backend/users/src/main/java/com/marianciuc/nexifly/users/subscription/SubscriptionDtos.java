@@ -34,6 +34,16 @@ public final class SubscriptionDtos {
     public record TransportView(Long activeVehicles, Long monthlyPln) {
     }
 
+    /** Plan change that has to be paid; the plan is activated only after the provider confirms the payment. */
+    public record CheckoutRequest(@NotNull Plan plan, Set<PlanModule> modules) {
+    }
+
+    public record CancelOutcome(boolean applied, String reason) {
+    }
+
+    public record CheckoutResponse(String checkoutId, String url, String amountPln, boolean simulation) {
+    }
+
     /** {@code modules} absent / {@code null} = keep the company's current modules; {@code []} = no modules. */
     public record ChangeSubscription(@NotNull Plan plan, Set<PlanModule> modules) {
     }

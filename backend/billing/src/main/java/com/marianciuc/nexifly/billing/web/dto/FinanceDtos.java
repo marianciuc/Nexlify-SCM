@@ -21,8 +21,13 @@ public final class FinanceDtos {
                                 String status, String issuedAt) {
     }
 
-    /** {@code SellerPayout}: status PLANNED|PAID. */
-    public record SellerPayout(String id, String date, String amount, String status, int invoices) {
+    /**
+     * {@code SellerPayout}: status PLANNED|PAID|FAILED; {@code source} STRIPE_TRANSFER|FINANCING|STRIPE_PAYOUT|FORECAST (WS-8),
+     * {@code orderNumber} / {@code reference} (transfer or payout id, or the failure code) when known.
+     */
+    public record SellerPayout(String id, String date, String amount, String status, int invoices, String source,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) String orderNumber,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) String reference) {
     }
 
     public record SellerFinance(List<SellerInvoice> invoices, List<PaymentDtos.SellerPayment> payments,

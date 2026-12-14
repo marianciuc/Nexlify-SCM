@@ -25,7 +25,7 @@ public final class PaymentDtos {
     /** {@code CreatePaymentInput}. */
     public record CreatePaymentInput(String orderId,
                                      @NotBlank @Pattern(regexp = "-?\\d+(\\.\\d{1,2})?") String amount,
-                                     @NotBlank @Pattern(regexp = "card|p24|transfer") String method) {
+                                     @NotBlank @Pattern(regexp = "card|p24|blik|transfer") String method) {
     }
 
     /** Fake gateway only: outcome chosen on the simulated checkout page ({@code StripeOutcome}). */

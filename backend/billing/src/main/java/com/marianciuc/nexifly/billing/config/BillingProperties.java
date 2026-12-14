@@ -38,6 +38,9 @@ public record BillingProperties(
      * @param allowFake      the fake gateway may only run where this is true (profile {@code local}, tests)
      * @param webhookTolerance max age of a Stripe-Signature timestamp (300 s, vault 11 §4.2)
      * @param fakeCheckoutUrl  page the fake gateway sends the buyer to ({@code ?payment=<id>} is appended)
+     * @param connectWebhookSecret signing secret of the Connect webhook endpoint (events of connected accounts); optional, the
+     *                         endpoint is verified against it as well as against {@code webhookSecret}
+     * @param subscriptionReturnUrl page after a plan Checkout ({@code ?checkout=<id>} is appended); the fake gateway sends the buyer there
      */
     public record Payments(
             @DefaultValue("auto") String gateway,
@@ -48,7 +51,9 @@ public record BillingProperties(
             @DefaultValue("http://localhost:5173/buyer/payments/return") String successUrl,
             @DefaultValue("http://localhost:5173/buyer/payments/return") String cancelUrl,
             @DefaultValue("http://localhost:5173/buyer/payments/stripe") String fakeCheckoutUrl,
-            @DefaultValue("30m") Duration sessionTtl) {
+            @DefaultValue("30m") Duration sessionTtl,
+            @DefaultValue("") String connectWebhookSecret,
+            @DefaultValue("http://localhost:3000/company/subscription") String subscriptionReturnUrl) {
     }
 
     /**

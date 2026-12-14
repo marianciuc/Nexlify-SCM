@@ -44,6 +44,14 @@ public final class CommissionCalculator {
         return Amounts.percentOf(correctionNet, effectiveRatePct);
     }
 
+    /** Commission share of one payment on an invoice: {@code commissionNet × payment / gross}, rounded to grosze. */
+    public static BigDecimal shareOfPayment(BigDecimal commissionNet, BigDecimal invoiceGross, BigDecimal payment) {
+        if (commissionNet == null || invoiceGross == null || invoiceGross.signum() <= 0) {
+            return Amounts.ZERO;
+        }
+        return commissionNet.multiply(payment).divide(invoiceGross, 2, RoundingMode.HALF_UP);
+    }
+
     public static BigDecimal effectiveRate(BigDecimal commission, BigDecimal goodsNet) {
         if (goodsNet.signum() == 0) {
             return Amounts.ZERO;

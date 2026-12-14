@@ -12,6 +12,8 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -28,6 +30,7 @@ import com.marianciuc.nexifly.billing.invoice.InvoiceStatus;
 import com.marianciuc.nexifly.billing.invoice.InvoiceViews;
 import com.marianciuc.nexifly.billing.payment.Payment;
 import com.marianciuc.nexifly.billing.payment.PaymentRepository;
+import com.marianciuc.nexifly.billing.payment.SellerPayoutSource;
 import com.marianciuc.nexifly.billing.web.dto.FinanceDtos;
 import com.marianciuc.nexifly.billing.web.dto.PaymentDtos;
 import com.marianciuc.nexifly.commons.context.TenantContext;
@@ -38,8 +41,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * SCR-226 Finanse sprzedawcy: GOODS invoices the caller issued (+ its corrections), buyer payments, commission and
- * payouts. Payouts are a projection (weekly settlement on Fridays of the money received, net of commission) —
- * real payouts via Stripe Connect are out of scope (vault 11 §1, 🗓️).
+ * payouts. Payouts are the real provider transfers / financing payouts / bank payouts of WS-8; only STRIPE payments
+ * without a transfer row (older data) keep the weekly forecast (Fridays, net of commission).
  */
 @Service
 @RequiredArgsConstructor
@@ -48,6 +51,7 @@ public class SellerFinanceService {
     private final InvoiceRepository invoices;
     private final PaymentRepository payments;
     private final Clock clock;
+    private final List<SellerPayoutSource> payoutSources;
 
     @Transactional(readOnly = true)
     public FinanceDtos.SellerFinance finance() {
@@ -83,8 +87,9 @@ public class SellerFinanceService {
                 .map(r -> new BigDecimal(r.commission()))
                 .reduce(Amounts.ZERO, BigDecimal::add);
 
-        List<FinanceDtos.SellerPayout> payouts = payouts(received, byId, now);
-        FinanceDtos.SellerPayout next = payouts.stream().filter(p -> "PLANNED".equals(p.status())).findFirst().orElse(null);
+        List<FinanceDtos.SellerPayout> payouts = payouts(seller, received, byId, now);
+        FinanceDtos.SellerPayout next = payouts.stream().filter(p -> "PLANNED".equals(p.status()))
+                .min(Comparator.comparing(FinanceDtos.SellerPayout::date)).orElse(null);
         return new FinanceDtos.SellerFinance(invoiceRows, paymentRows, payouts, Amounts.str(receivables), open.size(),
                 Amounts.str(inflow), deltaPct(inflow, inflowPrev), Amounts.str(commissionMonth), next);
     }
@@ -99,6 +104,7 @@ public class SellerFinanceService {
             default -> "ISSUED";
         };
         String method = correction ? "CORRECTION"
+                : paid.stream().anyMatch(p -> p.getMethod() == Payment.Method.FINANCING) ? "FINANCING"
                 : paid.stream().anyMatch(p -> p.getMethod() == Payment.Method.STRIPE) ? "STRIPE" : "TRANSFER";
         String commission = null;
         if (correction) {
@@ -117,15 +123,40 @@ public class SellerFinanceService {
 
     public static PaymentDtos.SellerPayment sellerPaymentOf(Payment p, Invoice inv) {
         boolean stripe = p.getMethod() == Payment.Method.STRIPE;
+        boolean financing = p.getMethod() == Payment.Method.FINANCING;
         String reference = p.getBankReference() != null ? p.getBankReference()
-                : stripe ? "Stripe · " + ("p24".equals(p.getChannel()) ? "Przelewy24" : "karta") : "";
+                : financing ? "Odroczona płatność"
+                : stripe ? "Stripe · " + ("p24".equals(p.getChannel()) ? "Przelewy24" : "blik".equals(p.getChannel()) ? "BLIK" : "karta") : "";
         return new PaymentDtos.SellerPayment(p.getId().toString(), inv == null ? "" : inv.getNumber(),
-                inv == null ? "" : inv.getBuyerName(), Amounts.str(p.getAmount()), stripe ? "STRIPE" : "TRANSFER",
+                inv == null ? "" : inv.getBuyerName(), Amounts.str(p.getAmount()),
+                financing ? "FINANCING" : stripe ? "STRIPE" : "TRANSFER",
                 bookedAt(p).toString(), reference);
     }
 
-    /** Weekly settlement: money booked in a Mon–Sun week is paid out on the following Friday, minus commission. */
-    private List<FinanceDtos.SellerPayout> payouts(List<Payment> received, Map<UUID, Invoice> byId, ZonedDateTime now) {
+    /**
+     * Real flows first (WS-8: provider transfers, financing payouts, Stripe bank payouts); the weekly forecast (money
+     * booked in a Mon–Sun week is paid out on the following Friday, minus commission) stays only for provider (STRIPE)
+     * payments that have no transfer row — data from before WS-8. Bank-transfer payments reach the seller directly,
+     * so they are no payout and not forecast.
+     */
+    private List<FinanceDtos.SellerPayout> payouts(UUID seller, List<Payment> received, Map<UUID, Invoice> byId, ZonedDateTime now) {
+        List<FinanceDtos.SellerPayout> out = new ArrayList<>();
+        Set<UUID> covered = new HashSet<>();
+        for (SellerPayoutSource source : payoutSources) {
+            covered.addAll(source.coveredPayments(seller));
+            for (SellerPayoutSource.PayoutRow r : source.payoutsOf(seller)) {
+                out.add(new FinanceDtos.SellerPayout(r.id(), r.date().toString(), Amounts.str(r.amount()), r.status(),
+                        r.source().equals("FINANCING") || r.source().equals("STRIPE_TRANSFER") ? 1 : 0, r.source(),
+                        r.orderNumber(), r.reference()));
+            }
+        }
+        out.addAll(forecast(received.stream().filter(p -> p.getMethod() == Payment.Method.STRIPE)
+                .filter(p -> !covered.contains(p.getId())).toList(), byId, now));
+        out.sort(Comparator.comparing(FinanceDtos.SellerPayout::date).reversed());
+        return out;
+    }
+
+    private List<FinanceDtos.SellerPayout> forecast(List<Payment> received, Map<UUID, Invoice> byId, ZonedDateTime now) {
         Map<LocalDate, List<Payment>> byFriday = new TreeMap<>(Comparator.reverseOrder());
         for (Payment p : received) {
             LocalDate booked = bookedAt(p).atZone(NexlifyTime.ZONE).toLocalDate();
@@ -146,7 +177,7 @@ public class SellerFinanceService {
             int count = (int) e.getValue().stream().map(Payment::getInvoiceId).distinct().count();
             String date = e.getKey().atTime(12, 0).atZone(NexlifyTime.ZONE).toInstant().toString();
             out.add(new FinanceDtos.SellerPayout("po-" + e.getKey(), date, Amounts.str(amount),
-                    e.getKey().isAfter(today) ? "PLANNED" : "PAID", count));
+                    e.getKey().isAfter(today) ? "PLANNED" : "PAID", count, "FORECAST", null, null));
         }
         return out;
     }

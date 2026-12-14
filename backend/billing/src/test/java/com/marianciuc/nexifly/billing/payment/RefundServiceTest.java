@@ -49,8 +49,9 @@ class RefundServiceTest {
     private final PaymentGateway gateway = mock(PaymentGateway.class);
     private final DocumentNumbers numbers = mock(DocumentNumbers.class);
     private final BillingEventPublisher events = mock(BillingEventPublisher.class);
+    private final org.springframework.context.ApplicationEventPublisher publisher = mock(org.springframework.context.ApplicationEventPublisher.class);
     private final RefundService service = new RefundService(refunds, payments, orderPayments, invoices, gateway, numbers,
-            events, props(), CLOCK);
+            events, props(), CLOCK, publisher);
 
     private final UUID order = UUID.randomUUID();
     private final UUID buyer = UUID.randomUUID();
