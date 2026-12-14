@@ -65,6 +65,12 @@ public record IntegrationProperties(
      * @param regonKey      GUS BIR1 user key (env {@code NEXLIFY_REGISTRIES_REGON_KEY}; the `local` profile uses GUS's
      *                      published test key against the test environment)
      */
+    /**
+     * White list of VAT taxpayers: production API of the Ministry of Finance since 15 Oct 2026 (the old
+     * {@code wl-api.mf.gov.pl} host was announced to stop on 1 Dec 2026). Test: {@code wykazpodatnikowvat-test.mf.gov.pl}.
+     */
+    public static final String DEFAULT_VAT_WHITELIST_URL = "https://wykazpodatnikowvat.mf.gov.pl";
+
     public record Registries(String mode, List<String> liveRegistries, Duration timeout, Duration cacheTtl,
                              Duration staleAfter, String mockFixturesDir, java.util.Map<String, String> liveUrls,
                              String regonKey) {
@@ -77,13 +83,15 @@ public record IntegrationProperties(
             staleAfter = staleAfter == null ? Duration.ofMinutes(2) : staleAfter;
             mockFixturesDir = mockFixturesDir == null || mockFixturesDir.isBlank() ? null : mockFixturesDir;
             java.util.Map<String, String> urls = new java.util.LinkedHashMap<>(java.util.Map.of(
-                    "VAT_WHITELIST", "https://wl-api.mf.gov.pl",
+                    "VAT_WHITELIST", DEFAULT_VAT_WHITELIST_URL,
                     "KRS", "https://api-krs.ms.gov.pl",
                     "VIES", "https://ec.europa.eu"));
             if (liveUrls != null) {
                 urls.putAll(liveUrls);
             }
             urls.values().removeIf(v -> v == null || v.isBlank());
+            // the white list docs publish the base as ".../api/"; the adapter appends "/api/search/..." itself
+            urls.computeIfPresent("VAT_WHITELIST", (k, v) -> v.trim().replaceAll("/+$", "").replaceAll("/api$", ""));
             liveUrls = java.util.Map.copyOf(urls);
             regonKey = regonKey == null || regonKey.isBlank() ? null : regonKey.trim();
             if (regonKey == null || !liveUrls.containsKey("REGON")) {

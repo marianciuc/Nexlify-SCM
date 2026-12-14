@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * BL-54: the LIVE adapters against the real public, key-less registries (read-only GETs). Excluded from {@code test}
+ * BL-54 / WS-9: the LIVE adapters against the real public, key-less registries (read-only GETs). Excluded from {@code test}
  * and {@code check}; run on demand with {@code ./gradlew liveTest}. Subject: ORLEN S.A. (NIP 7740001454,
  * KRS 0000028860), a listed company whose registry entries are public. URLs are the ones of application.yaml;
  * REGON goes to the GUS BIR1 test environment with the public test key (as the `local` profile does).
@@ -36,7 +36,7 @@ class LiveRegistriesSmokeTest {
                     Duration.ofSeconds(10), null, null, null, Map.of("REGON", BIR1_TEST_URL), BIR1_TEST_KEY),
             null,
             new LiveRegistryTransport(Map.of(
-                    "VAT_WHITELIST", "https://wl-api.mf.gov.pl",
+                    "VAT_WHITELIST", IntegrationProperties.DEFAULT_VAT_WHITELIST_URL,
                     "KRS", "https://api-krs.ms.gov.pl",
                     "VIES", "https://ec.europa.eu"), Duration.ofSeconds(10),
                     new Bir1RegonTransport(BIR1_TEST_URL, BIR1_TEST_KEY, Duration.ofSeconds(10), Duration.ofMinutes(50),

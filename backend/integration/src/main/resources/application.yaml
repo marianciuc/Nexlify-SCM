@@ -101,7 +101,17 @@ nexlify:
       # Optional directory with stub files overriding classpath:registry-mocks (monitoring demo: flip a fixture).
       mock-fixtures-dir: ${NEXLIFY_REGISTRY_MOCKS_DIR:}
       live-urls:
-        VAT_WHITELIST: https://wl-api.mf.gov.pl
+        # Ministry of Finance moved the white list on 15 Oct 2026 (old wl-api.mf.gov.pl is retired); test host:
+        # https://wykazpodatnikowvat-test.mf.gov.pl. A trailing /api is accepted and stripped.
+        VAT_WHITELIST: ${NEXLIFY_REGISTRIES_VAT_WHITELIST_URL:https://wykazpodatnikowvat.mf.gov.pl}
         KRS: https://api-krs.ms.gov.pl
         VIES: https://ec.europa.eu
         REGON: ${NEXLIFY_REGISTRIES_REGON_URL:https://wyszukiwarkaregon.stat.gov.pl/wsBIR/UslugaBIRzewnPubl.svc}
+    # NBP exchange rates, table A (api.nbp.pl, key-less, HTTPS only). MOCK = deterministic stand rates; LIVE follows
+    # the registries mode unless NEXLIFY_FX_MODE says otherwise.
+    fx:
+      mode: ${NEXLIFY_FX_MODE:${NEXLIFY_REGISTRIES_MODE:MOCK}}
+      base-url: ${NEXLIFY_FX_NBP_URL:https://api.nbp.pl}
+      timeout: 10s
+      # weekends + holidays between two NBP tables never exceed 5 days; 10 leaves room
+      max-lookback-days: 10
