@@ -59,11 +59,13 @@ public class FxRateController {
         }
     }
 
+    /** Plain non-negative decimal: up to 15 integer digits and 6 decimals; no exponent, sign or spaces (DoS guard). */
+    private static final java.util.regex.Pattern AMOUNT = java.util.regex.Pattern.compile("\\d{1,15}(\\.\\d{1,6})?");
+
     private static BigDecimal decimal(String value, String name) {
-        try {
-            return new BigDecimal(value);
-        } catch (NumberFormatException e) {
-            throw new BadRequestException(name + " must be a decimal number");
+        if (value == null || !AMOUNT.matcher(value).matches()) {
+            throw new BadRequestException(name + " must be a non-negative decimal number (up to 15 integer digits and 6 decimals)");
         }
+        return new BigDecimal(value);
     }
 }

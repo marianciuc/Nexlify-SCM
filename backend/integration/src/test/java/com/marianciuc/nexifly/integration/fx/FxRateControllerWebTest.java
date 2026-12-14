@@ -100,6 +100,18 @@ class FxRateControllerWebTest {
     }
 
     @Test
+    void amountsAreStrictlyValidatedBeforeParsing() throws Exception {
+        for (String bad : new String[] {"1e999999999", "1E5", "1234567890123456", "1.1234567", "-5", "+5", " 5", "5.", ".5"}) {
+            mvc.perform(user(get("/api/v1/integration/fx-rates/EUR/vat-conversion").param("taxPoint", "2026-12-14")
+                            .param("net", bad)))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+            mvc.perform(user(get("/api/v1/integration/fx-rates/EUR/vat-conversion").param("taxPoint", "2026-12-14")
+                            .param("net", "1").param("vat", bad)))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void domainErrorsKeepTheirStatus() throws Exception {
         when(service.asOf(eq("XXX"), any())).thenThrow(new ValidationException("FX_CURRENCY_UNSUPPORTED", "no"));
         when(service.asOf(eq("EUR"), eq(LocalDate.of(2026, 1, 1)))).thenThrow(new NotFoundException("FX_RATE_NOT_FOUND", "none"));

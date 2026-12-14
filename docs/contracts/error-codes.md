@@ -508,7 +508,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `MAPPING_INVALID` | 422 | `ConnectionService.saveMapping`, `ConnectionService.validateColumns` — ValidationException | “connectionId w treści nie zgadza się ze ścieżką.”; “Pole {row.field()} jest zmapowane dwa razy.”; “Kolumna {row.column()} jest użyta dwa razy.”; “Mapowanie musi zawierać kolumnę SKU (externalSku).” |
 | `NOT_FOUND` | 404 | `ConnectionService.owned`, `ExportService.file`, `ImportService.get`, `ImportService.parseUuid`, `WebhookService.parse`, `WebhookService.resend` — NotFoundException | “Resource not found”; “Import job not found”; “Not found” |
 | `REGISTRY_CHECK_NOT_FOUND` | 404 | `RegistryCheckService.get` — NotFoundException | “Registry check not found” |
-| `VALIDATION_FAILED` | 400 | `FxRateController.date`, `FxRateController.decimal`, `OpeningStockController.template`, `OpeningStockService.apply` — BadRequestException | “{name} must be an ISO date (yyyy-MM-dd)”; “{name} must be a decimal number”; “format must be csv or xlsx”; “idempotencyKey is required: 1 to 128 characters of A-Z a-z 0-9 . _ : -” |
+| `VALIDATION_FAILED` | 400 | `FxRateController.date`, `FxRateController.decimal`, `OpeningStockController.template`, `OpeningStockService.apply` — BadRequestException | “{name} must be an ISO date (yyyy-MM-dd)”; “{name} must be a non-negative decimal number (up to 15 integer digits and 6 decimals)”; “format must be csv or xlsx”; “idempotencyKey is required: 1 to 128 characters of A-Z a-z 0-9 . _ : -” |
 | `WEBHOOK_URL_FORBIDDEN` | 422 | `SsrfGuard.forbidden` — ValidationException | “{detail}” |
 
 ## 11. notification (2 codes)
