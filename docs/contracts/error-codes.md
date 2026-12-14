@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 411 distinct codes, 948 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
+**Totals:** 414 distinct codes, 956 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -487,15 +487,18 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `SPLIT_NOT_ALLOWED` | 422 | `BuyerRfqService.patchEvaluation`, `BuyerRfqService.validatePlan` — ValidationException via Errors.unprocessable | “The tender does not allow a per-line award”; “The tender is awarded as a whole to one seller” |
 | `VALIDATION_ERROR` | 422 | `BuyerRfqService.answerQuestion`, `BuyerRfqService.patchEvaluation`, `SellerRfqService.answerCounter`, `SellerRfqService.askQuestion` — ValidationException via Errors.unprocessable | “Answer must not be empty”; “Unknown award mode {mode}”; “Question must not be empty”; “Unknown line {lineId}” … |
 
-## 10. integration (16 codes)
+## 10. integration (19 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
 | `API_KEY_CONNECTION_MISMATCH` | 403 | `ImportService.requireOwnConnection` — ForbiddenException | “Klucz API działa tylko dla własnego połączenia.” |
 | `API_KEY_INVALID` | 401 | `ApiKeyCallGuard.check` — DomainException | “Klucz API jest nieważny lub unieważniony.” |
 | `CONNECTION_REVOKED` | 409 | `ConnectionService.rotate`, `ImportService.start` — ConflictException | “Połączenie jest unieważnione.” |
-| `DEPENDENCY_UNAVAILABLE` | 503 | `ExportService.create`, `OpeningStockService.forward` — DomainException | “Źródło danych eksportu jest niedostępne. Spróbuj ponownie później.”; “{dryRun                     ?}inventory is unavailable{:}inventory did not answer: the outcome of the import is unknown. Repeat the request with the same idempotencyKey: it is safe, an import that was applied is returned instead of applied twice.” |
+| `DEPENDENCY_UNAVAILABLE` | 503 | `ExportService.create`, `FxRateService.rateOn`, `OpeningStockService.forward` — DomainException | “Źródło danych eksportu jest niedostępne. Spróbuj ponownie później.”; “Exchange rates are temporarily unavailable, please try again”; “{dryRun                     ?}inventory is unavailable{:}inventory did not answer: the outcome of the import is unknown. Repeat the request with the same idempotencyKey: it is safe, an import that was applied is returned instead of applied twice.” |
 | `FORBIDDEN_ROLE` | 403 | `ImportService.get` — ForbiddenException | “Role not allowed to read this import job” |
+| `FX_CURRENCY_UNSUPPORTED` | 422 | `FxRateService.normalize` — ValidationException | “Currency {code} is not in NBP table A” |
+| `FX_DATE_INVALID` | 422 | `FxRateService.checkDate`, `FxRateService.forVatTaxPoint` — ValidationException | “taxPoint is required”; “The date {date} is in the future”; “NBP rates start at {ARCHIVE_START}” |
+| `FX_RATE_NOT_FOUND` | 404 | `FxRateService.asOf` — NotFoundException | “No NBP table A rate for {code} within {maxLookbackDays} days up to {day}” |
 | `IDEMPOTENCY_CONFLICT` | 409 | `ImportService.start`, `OpeningStockService.stored` — ConflictException | “Idempotency key already used by another import; use a new key.”; “Idempotency key already used by another import or another file; use a new key.” |
 | `IMPORT_CONTENT_INVALID` | 422 | `ImportService.resolveContent`, `OpeningStockService.bytes` — ValidationException | “contentBase64 nie jest poprawnym Base64.” |
 | `IMPORT_ENCODING_UNSUPPORTED` | 422 | `ImportService.resolveContent`, `OpeningStockService.charset` — ValidationException | “Nieobsługiwane kodowanie {input.encoding()}”; “Nieobsługiwane kodowanie {encoding}” |
@@ -505,7 +508,7 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `MAPPING_INVALID` | 422 | `ConnectionService.saveMapping`, `ConnectionService.validateColumns` — ValidationException | “connectionId w treści nie zgadza się ze ścieżką.”; “Pole {row.field()} jest zmapowane dwa razy.”; “Kolumna {row.column()} jest użyta dwa razy.”; “Mapowanie musi zawierać kolumnę SKU (externalSku).” |
 | `NOT_FOUND` | 404 | `ConnectionService.owned`, `ExportService.file`, `ImportService.get`, `ImportService.parseUuid`, `WebhookService.parse`, `WebhookService.resend` — NotFoundException | “Resource not found”; “Import job not found”; “Not found” |
 | `REGISTRY_CHECK_NOT_FOUND` | 404 | `RegistryCheckService.get` — NotFoundException | “Registry check not found” |
-| `VALIDATION_FAILED` | 400 | `OpeningStockController.template`, `OpeningStockService.apply` — BadRequestException | “format must be csv or xlsx”; “idempotencyKey is required: 1 to 128 characters of A-Z a-z 0-9 . _ : -” |
+| `VALIDATION_FAILED` | 400 | `FxRateController.date`, `FxRateController.decimal`, `OpeningStockController.template`, `OpeningStockService.apply` — BadRequestException | “{name} must be an ISO date (yyyy-MM-dd)”; “{name} must be a non-negative decimal number (up to 15 integer digits and 6 decimals)”; “format must be csv or xlsx”; “idempotencyKey is required: 1 to 128 characters of A-Z a-z 0-9 . _ : -” |
 | `WEBHOOK_URL_FORBIDDEN` | 422 | `SsrfGuard.forbidden` — ValidationException | “{detail}” |
 
 ## 11. notification (2 codes)
