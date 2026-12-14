@@ -536,6 +536,31 @@
         },
         "type": "object"
       },
+      "RateView": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "mid": {
+            "type": "number"
+          },
+          "rateDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "requestedDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RegistryRecord": {
         "properties": {
           "active": {
@@ -795,6 +820,49 @@
         "required": [
           "event"
         ],
+        "type": "object"
+      },
+      "VatConversionView": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "number"
+          },
+          "grossPln": {
+            "type": "number"
+          },
+          "mid": {
+            "type": "number"
+          },
+          "net": {
+            "type": "number"
+          },
+          "netPln": {
+            "type": "number"
+          },
+          "rateDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          },
+          "taxPoint": {
+            "format": "date",
+            "type": "string"
+          },
+          "vat": {
+            "type": "number"
+          },
+          "vatPln": {
+            "type": "number"
+          }
+        },
         "type": "object"
       },
       "Webhook": {
@@ -1192,6 +1260,98 @@
         },
         "tags": [
           "import-controller"
+        ]
+      }
+    },
+    "/api/v1/integration/fx-rates/{currency}": {
+      "get": {
+        "operationId": "rate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "currency",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "fx-rate-controller"
+        ]
+      }
+    },
+    "/api/v1/integration/fx-rates/{currency}/vat-conversion": {
+      "get": {
+        "operationId": "vatConversion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "currency",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "taxPoint",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "net",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "vat",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VatConversionView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "fx-rate-controller"
         ]
       }
     },
