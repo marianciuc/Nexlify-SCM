@@ -2,6 +2,7 @@ package com.marianciuc.nexifly.orders.delivery;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -25,10 +26,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.marianciuc.nexifly.commons.context.CurrentUser;
+import com.marianciuc.nexifly.commons.http.InternalTokenProvider;
 import com.marianciuc.nexifly.commons.test.TestJwts;
 import com.marianciuc.nexifly.orders.pricing.PricedLine;
 import com.marianciuc.nexifly.orders.pricing.PricingService;
@@ -57,6 +60,8 @@ class SellerCarrierQuoteIT extends IntegrationTest {
 
     /** Request bodies of {@code POST /api/v1/logistics/quotes}, in order. */
     static final List<String> REQUESTS = new CopyOnWriteArrayList<>();
+    /** {@code Authorization} headers of those requests, in order. */
+    static final List<String> AUTH = new CopyOnWriteArrayList<>();
     /** Quote ids logistic answered, in order. */
     static final List<UUID> ANSWERED = new CopyOnWriteArrayList<>();
     static final HttpServer LOGISTIC;
@@ -88,6 +93,7 @@ class SellerCarrierQuoteIT extends IntegrationTest {
             body = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         REQUESTS.add(body);
+        AUTH.add(String.valueOf(ex.getRequestHeaders().getFirst("Authorization")));
         UUID quoteId = UUID.randomUUID();
         ANSWERED.add(quoteId);
         boolean own = body.contains("\"allowSellerCarrier\":true")
@@ -109,6 +115,12 @@ class SellerCarrierQuoteIT extends IntegrationTest {
         }
     }
 
+    /** The {@code nexlify-internal} client-credentials token (no Keycloak in tests). */
+    static final String SYSTEM = TestJwts.system();
+
+    @MockitoBean
+    InternalTokenProvider internalTokens;
+
     @Autowired
     MockMvc mvc;
     @Autowired
@@ -125,7 +137,9 @@ class SellerCarrierQuoteIT extends IntegrationTest {
     @BeforeEach
     void reset() {
         REQUESTS.clear();
+        AUTH.clear();
         ANSWERED.clear();
+        when(internalTokens.accessToken()).thenReturn(SYSTEM.substring("Bearer ".length()));
         buyer = UUID.randomUUID();
     }
 
@@ -171,6 +185,8 @@ class SellerCarrierQuoteIT extends IntegrationTest {
         JsonNode sq = q.path("quotes").get(0);
 
         assertThat(request(0).path("allowSellerCarrier").asBoolean()).isTrue();
+        // logistic shows the stand-alone cost (warehouse ranking) only to SYSTEM_INTERNAL, not to the buyer's token
+        assertThat(AUTH).isNotEmpty().allMatch(SYSTEM::equals);
         assertThat(sq.path("price").asString()).isEqualTo("78.48");
         assertThat(sq.path("delivery").path("mode").asString()).isEqualTo("SELLER");
         assertThat(sq.path("delivery").path("carrierName").asString()).isEqualTo("Mega-Trade");
