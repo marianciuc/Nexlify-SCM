@@ -22,6 +22,12 @@ spring:
     default-schema: integration
     create-schemas: true
     baseline-on-migrate: true
+  data:
+    redis:
+      # WS-0b: the API-key registry the gateway reads (same Redis as the session store)
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:

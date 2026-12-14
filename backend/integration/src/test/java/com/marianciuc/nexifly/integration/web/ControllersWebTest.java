@@ -88,7 +88,7 @@ class ControllersWebTest {
 
     private static IntegrationConnection connection() {
         return new IntegrationConnection("c1", "ERP Comarch Optima", "CSV_API", List.of("OFFERS", "RECEIPTS"),
-                "nx_live_…7f3a", AT, "ACTIVE", AT, "Anna Kowalska", 600);
+                "nx_live_…7f3a", AT, "ACTIVE", AT, "Anna Kowalska", 600, null);
     }
 
     @Test

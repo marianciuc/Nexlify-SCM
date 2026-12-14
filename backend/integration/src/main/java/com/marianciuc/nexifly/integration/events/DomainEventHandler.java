@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.integration.events;
 
+import com.marianciuc.nexifly.integration.apikey.ApiKeysStale;
 import com.marianciuc.nexifly.integration.connection.ConnectionRepository;
 import com.marianciuc.nexifly.integration.webhook.WebhookEn;
 import com.marianciuc.nexifly.integration.webhook.WebhookRepository;
@@ -11,6 +12,8 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
@@ -129,12 +132,23 @@ public class DomainEventHandler {
         parties.save(p);
     }
 
+    private ApplicationEventPublisher publisher;
+
+    /** WS-0b: setter injection keeps the constructor signature (ArchUnit freeze store). */
+    @Autowired
+    void setPublisher(ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
+    }
+
     /** {@code CompanyBlocked}: machine access stops at once (spec 24 §9). */
     private void blockCompany(UUID companyId) {
         if (companyId == null) {
             return;
         }
         connections.revokeAllOfCompany(companyId, clock.instant());
+        if (publisher != null) {
+            publisher.publishEvent(new ApiKeysStale(companyId)); // the keys leave Redis now, not at the next reconcile
+        }
         for (WebhookEn w : webhookRepository.findByCompanyIdOrderByCreatedAtAsc(companyId)) {
             w.setStatus(WebhookEn.DISABLED);
             w.setUpdatedAt(clock.instant());

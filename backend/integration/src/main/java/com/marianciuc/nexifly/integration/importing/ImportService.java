@@ -68,6 +68,7 @@ public class ImportService {
     @Transactional
     public StartResult start(StartImportInput input) {
         UUID companyId = Actor.companyId();
+        requireOwnConnection(input.connectionId());
         Optional<ImportJobEn> same = jobs.findByCompanyIdAndIdempotencyKey(companyId, input.idempotencyKey());
         if (same.isPresent()) {
             if ("OPENING_STOCK".equals(same.get().getKind())) {
@@ -146,6 +147,9 @@ public class ImportService {
         List<ImportJobEn> found;
         if (!user.hasRole("COMPANY_ADMIN") && !user.hasRole("INTEGRATION_CLIENT")) { // a warehouse supervisor
             found = jobs.findByCompanyIdAndKindOrderByCreatedAtDesc(companyId, "OPENING_STOCK", page);
+        } else if (Actor.apiKeyConnectionId().isPresent()) { // an API key sees only the jobs of its own connection
+            found = jobs.findByCompanyIdAndConnectionIdOrderByCreatedAtDesc(companyId,
+                    Actor.apiKeyConnectionId().get(), page);
         } else if (connectionId == null || connectionId.isBlank()) {
             found = jobs.findByCompanyIdOrderByCreatedAtDesc(companyId, page);
         } else {
@@ -165,6 +169,11 @@ public class ImportService {
             throw new NotFoundException("Import job not found");
         }
         ImportJobEn job = tenantGuard.requireOwned(jobs.findById(id), ImportJobEn::getCompanyId);
+        Actor.apiKeyConnectionId().ifPresent(own -> {
+            if (!own.equals(job.getConnectionId())) {
+                throw new NotFoundException("Import job not found");
+            }
+        });
         if (!"OPENING_STOCK".equals(job.getKind())) {
             var user = Actor.user();
             if (!user.hasRole("COMPANY_ADMIN") && !user.hasRole("INTEGRATION_CLIENT")) {
@@ -172,6 +181,16 @@ public class ImportService {
             }
         }
         return toDto(job);
+    }
+
+    /** WS-0b: an API key may start imports only on its own connection (a key of another connection is a 403). */
+    private static void requireOwnConnection(String connectionId) {
+        Actor.apiKeyConnectionId().ifPresent(own -> {
+            if (!own.toString().equalsIgnoreCase(connectionId == null ? "" : connectionId.trim())) {
+                throw new ForbiddenException("API_KEY_CONNECTION_MISMATCH",
+                        "Klucz API działa tylko dla własnego połączenia.");
+            }
+        });
     }
 
     ImportJob toDto(ImportJobEn job) {

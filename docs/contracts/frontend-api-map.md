@@ -814,6 +814,7 @@ singular `/api/v1/integration/**`).
 | GET | /api/v1/integrations/connections | – | – | `company/types.ts:IntegrationConnection[]` | `company/queries.ts#useConnectionsQuery` | – API keys / ERP connections |
 | GET | /api/v1/integrations/connections/{connectionId} | – | – | `IntegrationConnection` | `#useConnectionQuery` | – |
 | POST | /api/v1/integrations/connections | – | `company/types.ts:CreateConnectionInput` | `company/types.ts:CreatedConnection` (secret shown once) | `#useCreateConnectionMutation` | – |
+| POST | /api/v1/integrations/connections/{connectionId}/rotate | – | `company/types.ts:RotateKeyInput` (`graceMinutes` 0..1440) | `CreatedConnection` (new secret shown once; the old key works for `graceMinutes`) | `#useRotateConnectionKeyMutation` | WS-0b; 402 `FEATURE_NOT_IN_PLAN` outside Magazyn Pro, 409 `CONNECTION_REVOKED` |
 | POST | /api/v1/integrations/connections/{connectionId}/revoke | – | – | `IntegrationConnection` | `#useRevokeConnectionKeyMutation` | – |
 | GET | /api/v1/integrations/connections/{connectionId}/mapping | – | – | `company/types.ts:FieldMapping` | `#useFieldMappingQuery` | – |
 | PUT | /api/v1/integrations/connections/{connectionId}/mapping | – | `FieldMapping` | `FieldMapping` | `#useSaveFieldMappingMutation` | – |
