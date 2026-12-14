@@ -180,6 +180,10 @@ spring:
 # bucket refilled at 1/s). Profile `local` (dev-up.sh, E2E, k6) raises them; override any value via env.
 nexlify:
   gateway:
+    # WS-0b: API-key login. Base64 PKCS#8 EC (P-256) private key; blank = API keys answer 503 API_KEY_AUTH_DISABLED.
+    api-key:
+      signing-key: ${NEXLIFY_GATEWAY_API_KEY_SIGNING_KEY:}
+      token-ttl: 60s
     rate-limit:
       enabled: ${GATEWAY_RATE_LIMIT_ENABLED:true}
       user:
@@ -190,6 +194,10 @@ nexlify:
         replenish-rate: ${GATEWAY_RATE_LIMIT_IMPORT_REPLENISH_RATE:1}
         burst-capacity: ${GATEWAY_RATE_LIMIT_IMPORT_BURST_CAPACITY:60}
         requested-tokens: ${GATEWAY_RATE_LIMIT_IMPORT_REQUESTED_TOKENS:12}
+      api-key:
+        replenish-rate: ${GATEWAY_RATE_LIMIT_API_KEY_REPLENISH_RATE:10}
+        burst-capacity: ${GATEWAY_RATE_LIMIT_API_KEY_BURST_CAPACITY:600}
+        requested-tokens: ${GATEWAY_RATE_LIMIT_API_KEY_REQUESTED_TOKENS:1}
 
 # SpringDoc OpenAPI configuration
 springdoc:

@@ -1,9 +1,21 @@
 package com.marianciuc.nexifly.commons.autoconfigure;
 
+import java.security.GeneralSecurityException;
+import java.security.KeyFactory;
+import java.security.interfaces.ECPublicKey;
+import java.security.spec.X509EncodedKeySpec;
 import java.time.Duration;
+import java.util.Base64;
+import java.util.Map;
 
+import com.marianciuc.nexifly.commons.security.IssuerRoutingJwtDecoder;
 import com.marianciuc.nexifly.commons.security.JwtCurrentUserConverter;
 import com.marianciuc.nexifly.commons.security.JwtSecurityProperties;
+import com.marianciuc.nexifly.commons.security.NexlifyClaims;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jose.proc.SingleKeyJWSKeySelector;
+import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -44,7 +56,28 @@ public class NexlifyJwtAutoConfiguration {
                 .build();
         decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.issuer()));
         log.info("Nexlify resource server: JWKS {}, issuer {}", properties.jwkSetUri(), properties.issuer());
-        return decoder;
+        if (properties.apiKeyPublicKey() == null) {
+            return decoder;
+        }
+        // WS-0b: this service also accepts the gateway's short-lived API-key JWTs (second trusted issuer, own key)
+        log.info("Nexlify resource server: API-key tokens accepted (issuer {})", NexlifyClaims.API_KEY_ISSUER);
+        return new IssuerRoutingJwtDecoder(decoder, Map.of(NexlifyClaims.API_KEY_ISSUER, apiKeyDecoder(properties)));
+    }
+
+    static JwtDecoder apiKeyDecoder(JwtSecurityProperties properties) {
+        try {
+            ECPublicKey key = (ECPublicKey) KeyFactory.getInstance("EC").generatePublic(
+                    new X509EncodedKeySpec(Base64.getDecoder().decode(properties.apiKeyPublicKey())));
+            // Spring's withPublicKey() is RSA-only; the processor is the one NimbusJwtDecoder builds itself
+            DefaultJWTProcessor<SecurityContext> processor = new DefaultJWTProcessor<>();
+            processor.setJWSKeySelector(new SingleKeyJWSKeySelector<>(JWSAlgorithm.ES256, key));
+            processor.setJWTClaimsSetVerifier((claims, context) -> { });
+            NimbusJwtDecoder apiKey = new NimbusJwtDecoder(processor);
+            apiKey.setJwtValidator(JwtValidators.createDefaultWithIssuer(NexlifyClaims.API_KEY_ISSUER));
+            return apiKey;
+        } catch (GeneralSecurityException | IllegalArgumentException | ClassCastException e) {
+            throw new IllegalStateException("nexlify.security.jwt.api-key-public-key is not a base64 X.509 EC key", e);
+        }
     }
 
     @Bean

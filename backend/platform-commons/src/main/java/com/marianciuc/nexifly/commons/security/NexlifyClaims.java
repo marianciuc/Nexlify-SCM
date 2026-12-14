@@ -21,6 +21,13 @@ public final class NexlifyClaims {
     /** {@code company_id} claim of the {@code nexlify-internal} service account (Nexlify Platform). */
     public static final String SYSTEM_COMPANY_ID = "00000000-0000-0000-0000-000000000001";
 
+    /** Role of an API-key caller (a company's connection key, WS-0b); the role canon of note 27 §6. */
+    public static final String INTEGRATION_CLIENT_ROLE = "INTEGRATION_CLIENT";
+    /** {@code iss} of the short-lived JWT the gateway signs for an API-key request (ADR-005 addendum, WS-0b). */
+    public static final String API_KEY_ISSUER = "nexlify-gateway-api-key";
+    /** Claim carrying the id of the connection whose key authenticated the call (also the {@code user_id}). */
+    public static final String API_KEY_ID = "api_key_id";
+
     private NexlifyClaims() {
     }
 }

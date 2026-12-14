@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.gateway.filters;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.marianciuc.nexifly.gateway.apikey.ApiKeyAuthGlobalFilter;
 import com.marianciuc.nexifly.gateway.domain.SessionData;
 import com.marianciuc.nexifly.gateway.web.GatewayProblems;
 import lombok.extern.slf4j.Slf4j;
@@ -75,6 +76,9 @@ public class OpaqueTokenGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        if (exchange.getAttributes().containsKey(ApiKeyAuthGlobalFilter.EXCHANGE_ATTRIBUTE)) {
+            return chain.filter(exchange); // WS-0b: already authenticated by API key (identity set, headers stripped)
+        }
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getPath().value();
         boolean api = path.startsWith("/api/");
@@ -127,7 +131,7 @@ public class OpaqueTokenGlobalFilter implements GlobalFilter, Ordered {
     }
 
     /** Removes every client identity header and the client's Authorization (the opaque token stays at the edge). */
-    static void strip(HttpHeaders headers) {
+    public static void strip(HttpHeaders headers) {
         STRIPPED_HEADERS.forEach(headers::remove);
         headers.remove(HttpHeaders.AUTHORIZATION);
         List<String> userHeaders = headers.headerNames().stream()

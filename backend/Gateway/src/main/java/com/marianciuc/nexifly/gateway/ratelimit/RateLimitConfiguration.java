@@ -30,6 +30,7 @@ public class RateLimitConfiguration {
                                                        RateLimitProperties properties,
                                                        ObjectProvider<MeterRegistry> meters) {
         redisRateLimiter.getConfig().put(RateLimitGlobalFilter.USER_POLICY, config(properties.user()));
+        redisRateLimiter.getConfig().put(RateLimitGlobalFilter.API_KEY_POLICY, config(properties.apiKey()));
         redisRateLimiter.getConfig().put(RateLimitGlobalFilter.IMPORT_POLICY, config(properties.imports()));
         return new RateLimitGlobalFilter(redisRateLimiter, rateLimitKeyResolver, properties, meters.getIfAvailable());
     }
