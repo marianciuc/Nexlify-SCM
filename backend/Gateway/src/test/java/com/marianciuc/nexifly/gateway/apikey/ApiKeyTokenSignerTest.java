@@ -32,13 +32,14 @@ class ApiKeyTokenSignerTest {
                 Clock.fixed(now, ZoneOffset.UTC));
 
         SignedJWT jwt = SignedJWT.parse(signer.sign(new ApiKeyEntry("c1", "co1", "ERP", List.of("OFFERS"),
-                List.of("SELL", "BUY"), 600, true)));
+                List.of("SELL", "BUY"), 600, true), "h1"));
 
         assertThat(jwt.getHeader().getAlgorithm().getName()).isEqualTo("ES256");
         assertThat(jwt.verify(new ECDSAVerifier((ECPublicKey) kp.getPublic()))).isTrue();
         assertThat(jwt.getJWTClaimsSet().getExpirationTime().toInstant()).isEqualTo(now.plusSeconds(30));
         assertThat(jwt.getJWTClaimsSet().getStringListClaim("capabilities")).containsExactly("SELL", "BUY");
         assertThat(jwt.getJWTClaimsSet().getJWTID()).isNotBlank();
+        assertThat(jwt.getJWTClaimsSet().getStringClaim(ApiKeyTokenSigner.KEY_HASH_CLAIM)).isEqualTo("h1");
     }
 
     @Test
