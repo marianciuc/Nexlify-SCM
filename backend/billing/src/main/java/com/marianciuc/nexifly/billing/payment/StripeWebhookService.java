@@ -1,5 +1,6 @@
 package com.marianciuc.nexifly.billing.payment;
 
+import java.util.List;
 import java.util.Optional;
 
 import com.marianciuc.nexifly.billing.common.BillingErrors;
@@ -30,6 +31,7 @@ public class StripeWebhookService {
     private final JdbcTemplate jdbc;
     private final PaymentService paymentService;
     private final RefundService refunds;
+    private final List<WebhookEventHandler> handlers;
 
     public enum Result { PROCESSED, DUPLICATE, IGNORED }
 
@@ -48,8 +50,9 @@ public class StripeWebhookService {
         if (eventId == null || type == null) {
             throw new DomainException(BillingErrors.WEBHOOK_SIGNATURE_INVALID, HttpStatus.BAD_REQUEST, "Not a Stripe event");
         }
+        WebhookEventHandler handler = handlers.stream().filter(h -> h.handles(type, event)).findFirst().orElse(null);
         String paymentId = text(obj.path("metadata"), "paymentId");
-        Optional<OrderPayment> op = switch (type) {
+        Optional<OrderPayment> op = handler != null ? Optional.empty() : switch (type) {
             case "checkout.session.completed", "checkout.session.async_payment_succeeded",
                  "checkout.session.async_payment_failed", "checkout.session.expired" ->
                     paymentService.findForGateway(paymentId, text(obj, "id"), text(obj, "payment_intent"));
@@ -62,6 +65,10 @@ public class StripeWebhookService {
                 """, eventId, type, op.map(OrderPayment::getId).orElse(null), payload);
         if (inserted == 0) {
             return Result.DUPLICATE;
+        }
+        if (handler != null) {
+            handler.handle(type, event);
+            return Result.PROCESSED;
         }
         switch (type) {
             case "checkout.session.completed" -> op.ifPresent(p -> {

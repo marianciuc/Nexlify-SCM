@@ -51,4 +51,36 @@ class FakePaymentGatewayTest {
         return new PaymentGateway.CheckoutRequest(PAYMENT, UUID.randomUUID(), "ZAM-1", "card", null,
                 List.of(new PaymentGateway.CheckoutLine("Towary — FV/1", BigDecimal.TEN)), Instant.EPOCH);
     }
+
+    @Test
+    void connectTransfersRepaymentAndSubscriptionAreOfflineAndDeterministic() {
+        FakePaymentGateway gateway = new FakePaymentGateway("http://localhost/pay");
+        UUID company = UUID.randomUUID();
+        PaymentGateway.ConnectedAccount a = gateway.createConnectedAccount(company, "a@b.pl", "k");
+        assertThat(a.accountId()).startsWith("acct_fake_");
+        assertThat(a.transfersEnabled()).isFalse();
+        assertThat(gateway.createAccountLink(a.accountId(), "http://r", "http://ret")).isEqualTo("http://ret?fake=1");
+        assertThat(gateway.createAccountLink(a.accountId(), "http://r", "http://ret?x=1")).isEqualTo("http://ret?x=1&fake=1");
+        assertThat(gateway.retrieveAccount(a.accountId()).transfersEnabled()).isTrue();
+
+        UUID transfer = UUID.randomUUID();
+        assertThat(gateway.createTransfer(new PaymentGateway.TransferRequest(transfer, a.accountId(), new BigDecimal("1.00"), "g", null, null))
+                .providerTransferId()).isEqualTo("tr_fake_" + transfer.toString().replace("-", ""));
+        assertThat(gateway.reverseTransfer("tr_1", BigDecimal.ONE, "k")).isEqualTo(gateway.reverseTransfer("tr_1", BigDecimal.ONE, "k"))
+                .startsWith("trr_fake_");
+
+        UUID agreement = UUID.randomUUID();
+        PaymentGateway.CheckoutSession repay = gateway.createRepaymentCheckout(new PaymentGateway.RepaymentRequest(agreement, "Z-1",
+                BigDecimal.TEN, null, Instant.now(), "http://s", "http://c"));
+        assertThat(repay.sessionId()).startsWith("cs_fake_repay_");
+        assertThat(repay.url()).isNull();
+
+        UUID checkout = UUID.randomUUID();
+        PaymentGateway.SubscriptionSession sub = gateway.createSubscriptionCheckout(new PaymentGateway.SubscriptionRequest(checkout, company,
+                "MAGAZYN", BigDecimal.TEN, null, Instant.now(), "http://localhost/plan"));
+        assertThat(sub.url()).isEqualTo("http://localhost/plan?checkout=" + checkout);
+        assertThat(gateway.createSubscriptionCheckout(new PaymentGateway.SubscriptionRequest(checkout, company, "MAGAZYN",
+                BigDecimal.TEN, null, Instant.now(), "http://localhost/plan?x=1")).url()).isEqualTo("http://localhost/plan?x=1&checkout=" + checkout);
+        assertThatCode(() -> gateway.cancelSubscription("sub_1")).doesNotThrowAnyException();
+    }
 }

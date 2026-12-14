@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.billing.payment.gateway;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import lombok.extern.slf4j.Slf4j;
@@ -47,5 +48,50 @@ public class FakePaymentGateway implements PaymentGateway {
     @Override
     public boolean supportsSimulation() {
         return true;
+    }
+
+    @Override
+    public ConnectedAccount createConnectedAccount(UUID companyId, String email, String idempotencyKey) {
+        return new ConnectedAccount("acct_fake_" + companyId.toString().replace("-", "").substring(0, 16),
+                false, false, false, false, List.of("external_account", "individual.verification.document"), null);
+    }
+
+    @Override
+    public String createAccountLink(String accountId, String refreshUrl, String returnUrl) {
+        return returnUrl + (returnUrl.contains("?") ? "&" : "?") + "fake=1";
+    }
+
+    /** Stateless: the simulated onboarding result lives in billing's own table, so a refresh keeps what is stored. */
+    @Override
+    public ConnectedAccount retrieveAccount(String accountId) {
+        return new ConnectedAccount(accountId, true, true, true, true, List.of(), null);
+    }
+
+    @Override
+    public TransferResult createTransfer(TransferRequest request) {
+        return new TransferResult("tr_fake_" + request.transferId().toString().replace("-", ""));
+    }
+
+    @Override
+    public String reverseTransfer(String providerTransferId, BigDecimal amount, String idempotencyKey) {
+        return "trr_fake_" + UUID.nameUUIDFromBytes(idempotencyKey.getBytes()).toString().replace("-", "");
+    }
+
+    @Override
+    public CheckoutSession createRepaymentCheckout(RepaymentRequest request) {
+        String id = request.agreementId().toString().replace("-", "");
+        return new CheckoutSession("cs_fake_repay_" + id, null, "pi_fake_repay_" + id);
+    }
+
+    @Override
+    public SubscriptionSession createSubscriptionCheckout(SubscriptionRequest request) {
+        String sep = request.returnUrl().contains("?") ? "&" : "?";
+        return new SubscriptionSession("cs_fake_sub_" + request.checkoutId().toString().replace("-", ""),
+                request.returnUrl() + sep + "checkout=" + request.checkoutId());
+    }
+
+    @Override
+    public void cancelSubscription(String providerSubscriptionId) {
+        // nothing to do offline
     }
 }

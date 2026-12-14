@@ -1,5 +1,5 @@
 /** Stripe-backed payment of an order's invoices (GOODS + TRANSPORT), notes 11 / PF-07. */
-export type PaymentMethod = 'card' | 'p24' | 'transfer';
+export type PaymentMethod = 'card' | 'p24' | 'blik' | 'transfer';
 export type PaymentStatus = 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
 /** Outcome chosen on the (test) Stripe Checkout page. */
 export type StripeOutcome = 'success' | 'failed' | 'cancelled';

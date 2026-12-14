@@ -24,7 +24,7 @@ import lombok.Setter;
 @NoArgsConstructor
 public class Payment extends AssignedIdEntity<UUID> {
 
-    public enum Method { STRIPE, BANK_TRANSFER }
+    public enum Method { STRIPE, BANK_TRANSFER, FINANCING }
 
     public enum Status {
         PENDING, PROCESSING, SUCCEEDED, FAILED, CANCELLED, PARTIALLY_REFUNDED, REFUNDED;

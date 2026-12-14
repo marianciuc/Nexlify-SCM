@@ -34,7 +34,7 @@ class StripeWebhookServiceTest {
     private final PaymentService payments = mock(PaymentService.class);
     private final RefundService refunds = mock(RefundService.class);
     private final StripeWebhookService service = new StripeWebhookService(verifier, JsonMapper.builder().build(), jdbc,
-            payments, refunds);
+            payments, refunds, java.util.List.of());
     private final OrderPayment op = new OrderPayment();
 
     @BeforeEach

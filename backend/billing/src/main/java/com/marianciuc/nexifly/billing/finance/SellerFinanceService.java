@@ -117,15 +117,24 @@ public class SellerFinanceService {
 
     public static PaymentDtos.SellerPayment sellerPaymentOf(Payment p, Invoice inv) {
         boolean stripe = p.getMethod() == Payment.Method.STRIPE;
+        // deferred payments (WS-8) are booked with channel "deferred"; one getChannel() call keeps the number of cross-package
+        // dependencies of this cycle unchanged (T-ARCH-01 freeze store)
+        String channel = p.getChannel();
+        boolean financing = "deferred".equals(channel);
         String reference = p.getBankReference() != null ? p.getBankReference()
-                : stripe ? "Stripe · " + ("p24".equals(p.getChannel()) ? "Przelewy24" : "karta") : "";
+                : financing ? "Odroczona płatność"
+                : stripe ? "Stripe · " + ("p24".equals(channel) ? "Przelewy24" : "blik".equals(channel) ? "BLIK" : "karta") : "";
         return new PaymentDtos.SellerPayment(p.getId().toString(), inv == null ? "" : inv.getNumber(),
-                inv == null ? "" : inv.getBuyerName(), Amounts.str(p.getAmount()), stripe ? "STRIPE" : "TRANSFER",
-                bookedAt(p).toString(), reference);
+                inv == null ? "" : inv.getBuyerName(), Amounts.str(p.getAmount()),
+                financing ? "FINANCING" : stripe ? "STRIPE" : "TRANSFER", bookedAt(p).toString(), reference);
     }
 
-    /** Weekly settlement: money booked in a Mon–Sun week is paid out on the following Friday, minus commission. */
-    private List<FinanceDtos.SellerPayout> payouts(List<Payment> received, Map<UUID, Invoice> byId, ZonedDateTime now) {
+    /**
+     * Weekly settlement forecast: money booked in a Mon–Sun week is paid out on the following Friday, minus commission.
+     * Overridable: {@code connect.ConnectAwareSellerFinance} (WS-8) shows real transfers and keeps this forecast only for
+     * provider payments that have none.
+     */
+    protected List<FinanceDtos.SellerPayout> payouts(List<Payment> received, Map<UUID, Invoice> byId, ZonedDateTime now) {
         Map<LocalDate, List<Payment>> byFriday = new TreeMap<>(Comparator.reverseOrder());
         for (Payment p : received) {
             LocalDate booked = bookedAt(p).atZone(NexlifyTime.ZONE).toLocalDate();

@@ -73,6 +73,18 @@
       "CATALOG_SKU_INACTIVE": {
         "title": "Product unavailable",
         "description": "The offer was paused or removed. Choose another seller."
+      },
+      "FINANCING_DECLINED": {
+        "title": "Deferred payment unavailable",
+        "description": "Reason: {{reason}}. Choose another payment method."
+      },
+      "FINANCING_AGREEMENT_NOT_FOUND": {
+        "title": "Agreement not found",
+        "description": "Refresh the list and try again."
+      },
+      "FINANCING_INVALID_STATE": {
+        "title": "The agreement is already repaid",
+        "description": "Refresh the list to see the current status."
       }
     },
     "catalogPage": {
@@ -344,17 +356,42 @@
       "partMin": "Enter at least {{min}}.",
       "method": "Method",
       "methods": {
-        "card": "Card or BLIK",
+        "card": "Card",
         "cardHint": "Stripe · instant",
         "p24": "Przelewy24",
         "p24Hint": "Your bank",
         "transfer": "Bank transfer",
-        "transferHint": "1–2 business days"
+        "transferHint": "1–2 business days",
+        "blik": "BLIK",
+        "blikHint": "Stripe · code from your bank app",
+        "deferred": "Deferred payment (14 / 30 days)",
+        "deferredHint": "Buy now, pay later"
       },
       "stripeHint": "Payments are processed by Stripe (test mode). We do not store card data.",
       "byTransfer": "Pay by transfer",
       "submit": "Go to payment",
-      "transferData": "Show transfer details"
+      "transferData": "Show transfer details",
+      "deferred": {
+        "checking": "Checking the offer…",
+        "reasons": {
+          "OVERDUE_AGREEMENT": "You have an overdue deferred payment",
+          "LIMIT_EXCEEDED": "The amount exceeds the available limit",
+          "NOT_ELIGIBLE": "Not available for your company",
+          "NOTHING_TO_FINANCE": "Nothing to finance",
+          "PAYMENT_IN_PROGRESS": "A payment is in progress",
+          "ALREADY_FINANCED": "The order is already financed"
+        },
+        "term": "Payment term",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days",
+        "termHint": "Fee {{fee}} ({{pct}}%) · pay by {{date}}",
+        "summary": "The seller gets {{amount}} right away. You repay it by {{date}} and pay a fee of {{fee}}.",
+        "simulationTitle": "The financing partner is a simulation",
+        "simulationText": "We do not connect to a real financial partner. The agreement, fee and repayment only demonstrate how the platform works.",
+        "submit": "Create the deferral agreement",
+        "toast": "Order {{order}} financed",
+        "toastDue": "Pay by {{date}}"
+      }
     },
     "stripe": {
       "title": "Stripe payment (test mode)",
@@ -410,7 +447,9 @@
       "methods": {
         "card": "Card •••• {{last4}}",
         "p24": "Przelewy24",
-        "transfer": "Bank transfer"
+        "transfer": "Bank transfer",
+        "blik": "BLIK",
+        "deferred": "Deferred payment"
       }
     },
     "order": {
@@ -1803,7 +1842,8 @@
         "methods": {
           "card": "Card (Stripe)",
           "p24": "Przelewy24",
-          "transfer": "Bank transfer"
+          "transfer": "Bank transfer",
+          "blik": "BLIK"
         }
       },
       "corrections": {
@@ -2055,6 +2095,30 @@
           "C": "C — 24 h payment window, orders above the limit are verified.",
           "D": "D — 24 h payment window, every order is verified."
         }
+      },
+      "deferred": {
+        "title": "Deferred payments",
+        "description": "\"Buy now, pay later\" agreements and repayment dates",
+        "order": "Order",
+        "seller": "Seller",
+        "amount": "Amount",
+        "fee": "Fee",
+        "due": "Due",
+        "status": {
+          "label": "Status",
+          "ACTIVE": "On time",
+          "REPAID": "Repaid",
+          "OVERDUE": "Overdue"
+        },
+        "repay": "Repay",
+        "repaid": "Agreement for {{order}} repaid (simulation)",
+        "repayStarted": "Repayment started for {{order}}",
+        "simulatePay": "Simulate payment",
+        "overdueTitle_one": "{{count}} agreement overdue",
+        "overdueTitle_other": "{{count}} agreements overdue",
+        "overdueText": "Repay the overdue agreement to use deferred payment again.",
+        "simulationNote": "The financing partner is a simulation: \"Repay\" starts a payment; on this stand \"Simulate payment\" reports it as the provider would. The agreement is repaid only after that confirmation.",
+        "empty": "No deferred payments"
       }
     }
   }

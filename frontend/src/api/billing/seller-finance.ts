@@ -17,7 +17,7 @@ import { useTenantId } from '@/api/tenant';
 import type { OrderStatus } from '@/types/scm-domain';
 
 export type SellerInvoiceStatus = 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'CORRECTED';
-export type SellerPaymentMethod = 'STRIPE' | 'TRANSFER' | 'CORRECTION';
+export type SellerPaymentMethod = 'STRIPE' | 'TRANSFER' | 'FINANCING' | 'CORRECTION';
 
 export interface SellerInvoice {
   id: string;
@@ -47,12 +47,17 @@ export interface SellerPayment {
   reference: string;
 }
 
+export type SellerPayoutSource = 'STRIPE_TRANSFER' | 'FINANCING' | 'STRIPE_PAYOUT' | 'FORECAST';
+
 export interface SellerPayout {
   id: string;
   date: string;
   amount: string;
-  status: 'PLANNED' | 'PAID';
+  status: 'PLANNED' | 'PAID' | 'FAILED';
   invoices: number;
+  source: SellerPayoutSource;
+  orderNumber?: string;
+  reference?: string;
 }
 
 export interface SellerFinance {
@@ -157,11 +162,14 @@ export function sellerFinanceFixture(): SellerFinance {
   monthStart.setHours(0, 0, 0, 0);
   const inflow = payments.filter((p) => Date.parse(p.bookedAt) >= monthStart.getTime()).reduce((s, p) => s + toGrosze(p.amount), 0);
   const commission = invoices.reduce((s, i) => s + (i.commission ? toGrosze(i.commission) : 0), 0);
-  const nextPayout: SellerPayout = { id: 'po-next', date: nextFriday().toISOString(), amount: fromGrosze(Math.round(inflow * 0.6) + commission), status: 'PLANNED', invoices: 4 };
+  const nextPayout: SellerPayout = { id: 'po-next', date: nextFriday().toISOString(), amount: fromGrosze(Math.round(inflow * 0.6) + commission), status: 'PLANNED', invoices: 4, source: 'FORECAST' };
   const payouts: SellerPayout[] = [
     nextPayout,
-    { id: 'po-1', date: new Date(nextFriday().getTime() - 7 * DAY).toISOString(), amount: '18240.50', status: 'PAID', invoices: 5 },
-    { id: 'po-2', date: new Date(nextFriday().getTime() - 14 * DAY).toISOString(), amount: '22615.90', status: 'PAID', invoices: 7 },
+    { id: 'po-1', date: new Date(nextFriday().getTime() - 7 * DAY).toISOString(), amount: '18240.50', status: 'PAID', invoices: 5, source: 'STRIPE_PAYOUT', reference: 'po_1QfX' },
+    { id: 'po-2', date: new Date(nextFriday().getTime() - 14 * DAY).toISOString(), amount: '22615.90', status: 'PAID', invoices: 7, source: 'STRIPE_PAYOUT', reference: 'po_1QeA' },
+    { id: 'po-3', date: new Date(Date.now() - 3 * DAY).toISOString(), amount: '2150.00', status: 'PAID', invoices: 1, source: 'STRIPE_TRANSFER', orderNumber: 'ZAM/2026/11/0127', reference: 'tr_1Qd9' },
+    { id: 'po-4', date: new Date(Date.now() - 2 * DAY).toISOString(), amount: '4200.00', status: 'PAID', invoices: 1, source: 'FINANCING', orderNumber: 'ZAM/2026/11/0098', reference: 'agr-seed-1' },
+    { id: 'po-5', date: new Date(Date.now() - DAY).toISOString(), amount: '980.00', status: 'FAILED', invoices: 1, source: 'STRIPE_TRANSFER', orderNumber: 'ZAM/2026/11/0131', reference: 'tr_1Qdz' },
   ];
   return {
     invoices,

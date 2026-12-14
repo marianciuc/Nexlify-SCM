@@ -34,7 +34,7 @@ public final class BillingFixtures {
     public static BillingProperties props() {
         return props(new BillingProperties.Payments("auto", false, "", "", Duration.ofSeconds(300),
                 "http://localhost:5173/buyer/payments/return", "http://localhost:5173/buyer/payments/return",
-                "http://localhost:5173/buyer/payments/stripe", Duration.ofMinutes(30)));
+                "http://localhost:5173/buyer/payments/stripe", Duration.ofMinutes(30), "", "http://localhost:5173/company/subscription"));
     }
 
     public static BillingProperties props(BillingProperties.Payments payments) {

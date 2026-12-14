@@ -2985,6 +2985,21 @@ export interface TranslationKeys_Buyer_Errors_CATALOG_SKU_INACTIVE {
   description: string;
 }
 
+export interface TranslationKeys_Buyer_Errors_FINANCING_DECLINED {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Errors_FINANCING_AGREEMENT_NOT_FOUND {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Buyer_Errors_FINANCING_INVALID_STATE {
+  title: string;
+  description: string;
+}
+
 export interface TranslationKeys_Buyer_Errors {
   generic: TranslationKeys_Buyer_Errors_Generic;
   COMPANY_NOT_VERIFIED: TranslationKeys_Buyer_Errors_COMPANY_NOT_VERIFIED;
@@ -2999,6 +3014,9 @@ export interface TranslationKeys_Buyer_Errors {
   DISPUTE_WINDOW_CLOSED: TranslationKeys_Buyer_Errors_DISPUTE_WINDOW_CLOSED;
   IDEMPOTENCY_IN_PROGRESS: TranslationKeys_Buyer_Errors_IDEMPOTENCY_IN_PROGRESS;
   CATALOG_SKU_INACTIVE: TranslationKeys_Buyer_Errors_CATALOG_SKU_INACTIVE;
+  FINANCING_DECLINED: TranslationKeys_Buyer_Errors_FINANCING_DECLINED;
+  FINANCING_AGREEMENT_NOT_FOUND: TranslationKeys_Buyer_Errors_FINANCING_AGREEMENT_NOT_FOUND;
+  FINANCING_INVALID_STATE: TranslationKeys_Buyer_Errors_FINANCING_INVALID_STATE;
 }
 
 export interface TranslationKeys_Buyer_CatalogPage_Facet {
@@ -3342,6 +3360,36 @@ export interface TranslationKeys_Buyer_Pay_Methods {
   p24Hint: string;
   transfer: string;
   transferHint: string;
+  blik: string;
+  blikHint: string;
+  deferred: string;
+  deferredHint: string;
+}
+
+export interface TranslationKeys_Buyer_Pay_Deferred_Reasons {
+  OVERDUE_AGREEMENT: string;
+  LIMIT_EXCEEDED: string;
+  NOT_ELIGIBLE: string;
+  NOTHING_TO_FINANCE: string;
+  PAYMENT_IN_PROGRESS: string;
+  ALREADY_FINANCED: string;
+}
+
+export interface TranslationKeys_Buyer_Pay_Deferred {
+  checking: string;
+  reasons: TranslationKeys_Buyer_Pay_Deferred_Reasons;
+  term: string;
+  days_one: string;
+  days_few: string;
+  days_many: string;
+  days_other: string;
+  termHint: string;
+  summary: string;
+  simulationTitle: string;
+  simulationText: string;
+  submit: string;
+  toast: string;
+  toastDue: string;
 }
 
 export interface TranslationKeys_Buyer_Pay {
@@ -3363,6 +3411,7 @@ export interface TranslationKeys_Buyer_Pay {
   byTransfer: string;
   submit: string;
   transferData: string;
+  deferred: TranslationKeys_Buyer_Pay_Deferred;
 }
 
 export interface TranslationKeys_Buyer_Stripe {
@@ -3414,6 +3463,8 @@ export interface TranslationKeys_Buyer_PaymentResult_Methods {
   card: string;
   p24: string;
   transfer: string;
+  blik: string;
+  deferred: string;
 }
 
 export interface TranslationKeys_Buyer_PaymentResult {
@@ -5138,6 +5189,7 @@ export interface TranslationKeys_Buyer_Invoice_Payments_Methods {
   card: string;
   p24: string;
   transfer: string;
+  blik: string;
 }
 
 export interface TranslationKeys_Buyer_Invoice_Payments {
@@ -5470,6 +5522,33 @@ export interface TranslationKeys_Buyer_Finance_Tier {
   levels: TranslationKeys_Buyer_Finance_Tier_Levels;
 }
 
+export interface TranslationKeys_Buyer_Finance_Deferred_Status {
+  label: string;
+  ACTIVE: string;
+  REPAID: string;
+  OVERDUE: string;
+}
+
+export interface TranslationKeys_Buyer_Finance_Deferred {
+  title: string;
+  description: string;
+  order: string;
+  seller: string;
+  amount: string;
+  fee: string;
+  due: string;
+  status: TranslationKeys_Buyer_Finance_Deferred_Status;
+  repay: string;
+  repaid: string;
+  overdueTitle_one: string;
+  overdueTitle_few: string;
+  overdueTitle_many: string;
+  overdueTitle_other: string;
+  overdueText: string;
+  simulationNote: string;
+  empty: string;
+}
+
 export interface TranslationKeys_Buyer_Finance {
   title: string;
   subtitle: string;
@@ -5478,6 +5557,7 @@ export interface TranslationKeys_Buyer_Finance {
   table: TranslationKeys_Buyer_Finance_Table;
   actions: TranslationKeys_Buyer_Finance_Actions;
   tier: TranslationKeys_Buyer_Finance_Tier;
+  deferred: TranslationKeys_Buyer_Finance_Deferred;
 }
 
 export interface TranslationKeys_Buyer {
@@ -7622,6 +7702,33 @@ export interface TranslationKeys_Company_Subscription_PlanNames {
   MAGAZYN_PRO: string;
 }
 
+export interface TranslationKeys_Company_Subscription_Pay_Status {
+  PENDING: string;
+  ACTIVE: string;
+  PAST_DUE: string;
+  CANCELED: string;
+  FAILED: string;
+  EXPIRED: string;
+}
+
+export interface TranslationKeys_Company_Subscription_Pay {
+  payAndChange: string;
+  title: string;
+  description: string;
+  loading: string;
+  loadError: string;
+  status: TranslationKeys_Company_Subscription_Pay_Status;
+  pendingText: string;
+  activeText: string;
+  notActivated: string;
+  simulationNote: string;
+  simulateSuccess: string;
+  simulateFail: string;
+  close: string;
+  pastDueTitle: string;
+  pastDueText: string;
+}
+
 export interface TranslationKeys_Company_Subscription {
   title: string;
   subtitle: string;
@@ -7647,6 +7754,7 @@ export interface TranslationKeys_Company_Subscription {
   applying: string;
   applyingSlow: string;
   planNames: TranslationKeys_Company_Subscription_PlanNames;
+  pay: TranslationKeys_Company_Subscription_Pay;
 }
 
 export interface TranslationKeys_Company_Invoicing_Invoice_ExemptionKinds {
@@ -11917,6 +12025,7 @@ export interface TranslationKeys_Supplier_Sales_Menu {
   bids: string;
   pricing: string;
   reports: string;
+  payments: string;
 }
 
 export interface TranslationKeys_Supplier_Sales_Crumbs {
@@ -13737,6 +13846,7 @@ export interface TranslationKeys_Supplier_Sales_Finance_Tabs {
   invoices: string;
   payments: string;
   payouts: string;
+  financing: string;
 }
 
 export interface TranslationKeys_Supplier_Sales_Finance_Invoices {
@@ -13757,17 +13867,49 @@ export interface TranslationKeys_Supplier_Sales_Finance_Payments {
   amount: string;
 }
 
+export interface TranslationKeys_Supplier_Sales_Finance_Payouts_Sources {
+  STRIPE_TRANSFER: string;
+  FINANCING: string;
+  STRIPE_PAYOUT: string;
+  FORECAST: string;
+}
+
 export interface TranslationKeys_Supplier_Sales_Finance_Payouts {
   date: string;
   invoices: string;
   paid: string;
   planned: string;
+  source: string;
+  order: string;
+  failed: string;
+  sources: TranslationKeys_Supplier_Sales_Finance_Payouts_Sources;
 }
 
 export interface TranslationKeys_Supplier_Sales_Finance_Methods {
   STRIPE: string;
   TRANSFER: string;
   CORRECTION: string;
+  FINANCING: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Finance_Deferred_Status {
+  ACTIVE: string;
+  REPAID: string;
+  OVERDUE: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Finance_Deferred {
+  order: string;
+  term: string;
+  due: string;
+  payout: string;
+  days_one: string;
+  days_few: string;
+  days_many: string;
+  days_other: string;
+  status: TranslationKeys_Supplier_Sales_Finance_Deferred_Status;
+  note: string;
+  empty: string;
 }
 
 export interface TranslationKeys_Supplier_Sales_Finance {
@@ -13783,6 +13925,8 @@ export interface TranslationKeys_Supplier_Sales_Finance {
   correctionType: string;
   empty: string;
   emptyText: string;
+  paymentsLink: string;
+  deferred: TranslationKeys_Supplier_Sales_Finance_Deferred;
 }
 
 export interface TranslationKeys_Supplier_Sales_Transfer {
@@ -13798,6 +13942,59 @@ export interface TranslationKeys_Supplier_Sales_Transfer {
   statusAfter: string;
   submit: string;
   toast: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Payments_Simulation {
+  title: string;
+  description: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Payments_Status {
+  NOT_CREATED: string;
+  PENDING: string;
+  RESTRICTED: string;
+  ACTIVE: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Payments_StatusHint {
+  NOT_CREATED: string;
+  PENDING: string;
+  RESTRICTED: string;
+  ACTIVE: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Payments_Checklist {
+  detailsSubmitted: string;
+  chargesEnabled: string;
+  transfersEnabled: string;
+  payoutsEnabled: string;
+}
+
+export interface TranslationKeys_Supplier_Sales_Payments {
+  title: string;
+  subtitle: string;
+  loadError: string;
+  refresh: string;
+  simulation: TranslationKeys_Supplier_Sales_Payments_Simulation;
+  readOnly: string;
+  accountTitle: string;
+  accountId: string;
+  noAccount: string;
+  status: TranslationKeys_Supplier_Sales_Payments_Status;
+  statusHint: TranslationKeys_Supplier_Sales_Payments_StatusHint;
+  checklist: TranslationKeys_Supplier_Sales_Payments_Checklist;
+  done: string;
+  todo: string;
+  requirementsTitle: string;
+  disabledReason: string;
+  connect: string;
+  continue: string;
+  simulate: string;
+  pendingTitle: string;
+  pending_one: string;
+  pending_few: string;
+  pending_many: string;
+  pending_other: string;
 }
 
 export interface TranslationKeys_Supplier_Sales {
@@ -13849,6 +14046,7 @@ export interface TranslationKeys_Supplier_Sales {
   score: TranslationKeys_Supplier_Sales_Score;
   finance: TranslationKeys_Supplier_Sales_Finance;
   transfer: TranslationKeys_Supplier_Sales_Transfer;
+  payments: TranslationKeys_Supplier_Sales_Payments;
 }
 
 export interface TranslationKeys_Supplier_Nav {
@@ -20180,6 +20378,12 @@ export type TranslationPath =
   | 'buyer.errors.IDEMPOTENCY_IN_PROGRESS.description'
   | 'buyer.errors.CATALOG_SKU_INACTIVE.title'
   | 'buyer.errors.CATALOG_SKU_INACTIVE.description'
+  | 'buyer.errors.FINANCING_DECLINED.title'
+  | 'buyer.errors.FINANCING_DECLINED.description'
+  | 'buyer.errors.FINANCING_AGREEMENT_NOT_FOUND.title'
+  | 'buyer.errors.FINANCING_AGREEMENT_NOT_FOUND.description'
+  | 'buyer.errors.FINANCING_INVALID_STATE.title'
+  | 'buyer.errors.FINANCING_INVALID_STATE.description'
   | 'buyer.catalogPage.title'
   | 'buyer.catalogPage.subtitle_one'
   | 'buyer.catalogPage.subtitle'
@@ -20415,10 +20619,34 @@ export type TranslationPath =
   | 'buyer.pay.methods.p24Hint'
   | 'buyer.pay.methods.transfer'
   | 'buyer.pay.methods.transferHint'
+  | 'buyer.pay.methods.blik'
+  | 'buyer.pay.methods.blikHint'
+  | 'buyer.pay.methods.deferred'
+  | 'buyer.pay.methods.deferredHint'
   | 'buyer.pay.stripeHint'
   | 'buyer.pay.byTransfer'
   | 'buyer.pay.submit'
   | 'buyer.pay.transferData'
+  | 'buyer.pay.deferred.checking'
+  | 'buyer.pay.deferred.reasons.OVERDUE_AGREEMENT'
+  | 'buyer.pay.deferred.reasons.LIMIT_EXCEEDED'
+  | 'buyer.pay.deferred.reasons.NOT_ELIGIBLE'
+  | 'buyer.pay.deferred.reasons.NOTHING_TO_FINANCE'
+  | 'buyer.pay.deferred.reasons.PAYMENT_IN_PROGRESS'
+  | 'buyer.pay.deferred.reasons.ALREADY_FINANCED'
+  | 'buyer.pay.deferred.term'
+  | 'buyer.pay.deferred.days_one'
+  | 'buyer.pay.deferred.days'
+  | 'buyer.pay.deferred.days_few'
+  | 'buyer.pay.deferred.days_many'
+  | 'buyer.pay.deferred.days_other'
+  | 'buyer.pay.deferred.termHint'
+  | 'buyer.pay.deferred.summary'
+  | 'buyer.pay.deferred.simulationTitle'
+  | 'buyer.pay.deferred.simulationText'
+  | 'buyer.pay.deferred.submit'
+  | 'buyer.pay.deferred.toast'
+  | 'buyer.pay.deferred.toastDue'
   | 'buyer.stripe.title'
   | 'buyer.stripe.testMode'
   | 'buyer.stripe.amount'
@@ -20460,6 +20688,8 @@ export type TranslationPath =
   | 'buyer.paymentResult.methods.card'
   | 'buyer.paymentResult.methods.p24'
   | 'buyer.paymentResult.methods.transfer'
+  | 'buyer.paymentResult.methods.blik'
+  | 'buyer.paymentResult.methods.deferred'
   | 'buyer.order.back'
   | 'buyer.order.notFound'
   | 'buyer.order.meta'
@@ -21537,6 +21767,7 @@ export type TranslationPath =
   | 'buyer.invoice.payments.methods.card'
   | 'buyer.invoice.payments.methods.p24'
   | 'buyer.invoice.payments.methods.transfer'
+  | 'buyer.invoice.payments.methods.blik'
   | 'buyer.invoice.corrections.title'
   | 'buyer.invoice.corrections.number'
   | 'buyer.invoice.corrections.date'
@@ -21724,6 +21955,27 @@ export type TranslationPath =
   | 'buyer.finance.tier.levels.B'
   | 'buyer.finance.tier.levels.C'
   | 'buyer.finance.tier.levels.D'
+  | 'buyer.finance.deferred.title'
+  | 'buyer.finance.deferred.description'
+  | 'buyer.finance.deferred.order'
+  | 'buyer.finance.deferred.seller'
+  | 'buyer.finance.deferred.amount'
+  | 'buyer.finance.deferred.fee'
+  | 'buyer.finance.deferred.due'
+  | 'buyer.finance.deferred.status.label'
+  | 'buyer.finance.deferred.status.ACTIVE'
+  | 'buyer.finance.deferred.status.REPAID'
+  | 'buyer.finance.deferred.status.OVERDUE'
+  | 'buyer.finance.deferred.repay'
+  | 'buyer.finance.deferred.repaid'
+  | 'buyer.finance.deferred.overdueTitle_one'
+  | 'buyer.finance.deferred.overdueTitle'
+  | 'buyer.finance.deferred.overdueTitle_few'
+  | 'buyer.finance.deferred.overdueTitle_many'
+  | 'buyer.finance.deferred.overdueTitle_other'
+  | 'buyer.finance.deferred.overdueText'
+  | 'buyer.finance.deferred.simulationNote'
+  | 'buyer.finance.deferred.empty'
   | 'common.success'
   | 'common.deliveryCarrier.label'
   | 'common.deliveryCarrier.platform'
@@ -22894,6 +23146,26 @@ export type TranslationPath =
   | 'company.subscription.planNames.START'
   | 'company.subscription.planNames.MAGAZYN'
   | 'company.subscription.planNames.MAGAZYN_PRO'
+  | 'company.subscription.pay.payAndChange'
+  | 'company.subscription.pay.title'
+  | 'company.subscription.pay.description'
+  | 'company.subscription.pay.loading'
+  | 'company.subscription.pay.loadError'
+  | 'company.subscription.pay.status.PENDING'
+  | 'company.subscription.pay.status.ACTIVE'
+  | 'company.subscription.pay.status.PAST_DUE'
+  | 'company.subscription.pay.status.CANCELED'
+  | 'company.subscription.pay.status.FAILED'
+  | 'company.subscription.pay.status.EXPIRED'
+  | 'company.subscription.pay.pendingText'
+  | 'company.subscription.pay.activeText'
+  | 'company.subscription.pay.notActivated'
+  | 'company.subscription.pay.simulationNote'
+  | 'company.subscription.pay.simulateSuccess'
+  | 'company.subscription.pay.simulateFail'
+  | 'company.subscription.pay.close'
+  | 'company.subscription.pay.pastDueTitle'
+  | 'company.subscription.pay.pastDueText'
   | 'company.invoicing.title'
   | 'company.invoicing.subtitle'
   | 'company.invoicing.loadError'
@@ -25490,6 +25762,7 @@ export type TranslationPath =
   | 'supplier.sales.menu.bids'
   | 'supplier.sales.menu.pricing'
   | 'supplier.sales.menu.reports'
+  | 'supplier.sales.menu.payments'
   | 'supplier.sales.crumbs.board'
   | 'supplier.sales.crumbs.myBids'
   | 'supplier.sales.crumbs.counter'
@@ -26624,6 +26897,7 @@ export type TranslationPath =
   | 'supplier.sales.finance.tabs.invoices'
   | 'supplier.sales.finance.tabs.payments'
   | 'supplier.sales.finance.tabs.payouts'
+  | 'supplier.sales.finance.tabs.financing'
   | 'supplier.sales.finance.invoices.number'
   | 'supplier.sales.finance.invoices.buyer'
   | 'supplier.sales.finance.invoices.gross'
@@ -26640,12 +26914,35 @@ export type TranslationPath =
   | 'supplier.sales.finance.payouts.invoices'
   | 'supplier.sales.finance.payouts.paid'
   | 'supplier.sales.finance.payouts.planned'
+  | 'supplier.sales.finance.payouts.source'
+  | 'supplier.sales.finance.payouts.order'
+  | 'supplier.sales.finance.payouts.failed'
+  | 'supplier.sales.finance.payouts.sources.STRIPE_TRANSFER'
+  | 'supplier.sales.finance.payouts.sources.FINANCING'
+  | 'supplier.sales.finance.payouts.sources.STRIPE_PAYOUT'
+  | 'supplier.sales.finance.payouts.sources.FORECAST'
   | 'supplier.sales.finance.methods.STRIPE'
   | 'supplier.sales.finance.methods.TRANSFER'
   | 'supplier.sales.finance.methods.CORRECTION'
+  | 'supplier.sales.finance.methods.FINANCING'
   | 'supplier.sales.finance.correctionType'
   | 'supplier.sales.finance.empty'
   | 'supplier.sales.finance.emptyText'
+  | 'supplier.sales.finance.paymentsLink'
+  | 'supplier.sales.finance.deferred.order'
+  | 'supplier.sales.finance.deferred.term'
+  | 'supplier.sales.finance.deferred.due'
+  | 'supplier.sales.finance.deferred.payout'
+  | 'supplier.sales.finance.deferred.days_one'
+  | 'supplier.sales.finance.deferred.days'
+  | 'supplier.sales.finance.deferred.days_few'
+  | 'supplier.sales.finance.deferred.days_many'
+  | 'supplier.sales.finance.deferred.days_other'
+  | 'supplier.sales.finance.deferred.status.ACTIVE'
+  | 'supplier.sales.finance.deferred.status.REPAID'
+  | 'supplier.sales.finance.deferred.status.OVERDUE'
+  | 'supplier.sales.finance.deferred.note'
+  | 'supplier.sales.finance.deferred.empty'
   | 'supplier.sales.transfer.title'
   | 'supplier.sales.transfer.subtitle'
   | 'supplier.sales.transfer.invoice'
@@ -26658,6 +26955,41 @@ export type TranslationPath =
   | 'supplier.sales.transfer.statusAfter'
   | 'supplier.sales.transfer.submit'
   | 'supplier.sales.transfer.toast'
+  | 'supplier.sales.payments.title'
+  | 'supplier.sales.payments.subtitle'
+  | 'supplier.sales.payments.loadError'
+  | 'supplier.sales.payments.refresh'
+  | 'supplier.sales.payments.simulation.title'
+  | 'supplier.sales.payments.simulation.description'
+  | 'supplier.sales.payments.readOnly'
+  | 'supplier.sales.payments.accountTitle'
+  | 'supplier.sales.payments.accountId'
+  | 'supplier.sales.payments.noAccount'
+  | 'supplier.sales.payments.status.NOT_CREATED'
+  | 'supplier.sales.payments.status.PENDING'
+  | 'supplier.sales.payments.status.RESTRICTED'
+  | 'supplier.sales.payments.status.ACTIVE'
+  | 'supplier.sales.payments.statusHint.NOT_CREATED'
+  | 'supplier.sales.payments.statusHint.PENDING'
+  | 'supplier.sales.payments.statusHint.RESTRICTED'
+  | 'supplier.sales.payments.statusHint.ACTIVE'
+  | 'supplier.sales.payments.checklist.detailsSubmitted'
+  | 'supplier.sales.payments.checklist.chargesEnabled'
+  | 'supplier.sales.payments.checklist.transfersEnabled'
+  | 'supplier.sales.payments.checklist.payoutsEnabled'
+  | 'supplier.sales.payments.done'
+  | 'supplier.sales.payments.todo'
+  | 'supplier.sales.payments.requirementsTitle'
+  | 'supplier.sales.payments.disabledReason'
+  | 'supplier.sales.payments.connect'
+  | 'supplier.sales.payments.continue'
+  | 'supplier.sales.payments.simulate'
+  | 'supplier.sales.payments.pendingTitle'
+  | 'supplier.sales.payments.pending_one'
+  | 'supplier.sales.payments.pending'
+  | 'supplier.sales.payments.pending_few'
+  | 'supplier.sales.payments.pending_many'
+  | 'supplier.sales.payments.pending_other'
   | 'supplier.nav.trade'
   | 'supplier.nav.tradeCounterparties'
   | 'supplier.nav.tradeSalesOrders'

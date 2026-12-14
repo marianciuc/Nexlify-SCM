@@ -7,7 +7,8 @@
         "orders": "Zamówienia",
         "bids": "Przetargi",
         "pricing": "Cenniki i umowy",
-        "reports": "Raporty"
+        "reports": "Raporty",
+        "payments": "Płatności online"
       },
       "crumbs": {
         "board": "Zapytania dla mnie",
@@ -1506,7 +1507,8 @@
           "label": "Dokumenty finansowe",
           "invoices": "Faktury",
           "payments": "Płatności",
-          "payouts": "Wypłaty"
+          "payouts": "Wypłaty",
+          "financing": "Odroczone płatności"
         },
         "invoices": {
           "number": "Faktura / zamówienie",
@@ -1528,16 +1530,44 @@
           "date": "Data wypłaty",
           "invoices": "Faktury",
           "paid": "Wypłacona",
-          "planned": "Zaplanowana"
+          "planned": "Zaplanowana",
+          "source": "Źródło",
+          "order": "Zamówienie",
+          "failed": "Nieudana",
+          "sources": {
+            "STRIPE_TRANSFER": "Przelew Stripe",
+            "FINANCING": "Odroczona płatność (partner)",
+            "STRIPE_PAYOUT": "Wypłata na konto bankowe",
+            "FORECAST": "Prognoza"
+          }
         },
         "methods": {
           "STRIPE": "Karta (Stripe)",
           "TRANSFER": "Przelew",
-          "CORRECTION": "Korekta"
+          "CORRECTION": "Korekta",
+          "FINANCING": "Odroczona płatność"
         },
         "correctionType": "Faktura korygująca",
         "empty": "Brak faktur",
-        "emptyText": "Faktury za towar pojawią się po pierwszym opłaconym zamówieniu."
+        "emptyText": "Faktury za towar pojawią się po pierwszym opłaconym zamówieniu.",
+        "paymentsLink": "Konto płatności",
+        "deferred": {
+          "order": "Zamówienie",
+          "term": "Termin",
+          "due": "Płatność do",
+          "payout": "Wypłata dla Ciebie",
+          "days_one": "{{count}} dzień",
+          "days_few": "{{count}} dni",
+          "days_many": "{{count}} dni",
+          "days_other": "{{count}} dni",
+          "status": {
+            "ACTIVE": "W terminie",
+            "REPAID": "Spłacona",
+            "OVERDUE": "Po terminie"
+          },
+          "note": "Partner finansujący jest symulacją. Otrzymujesz pełną kwotę zamówienia, a kupujący spłaca ją w terminie.",
+          "empty": "Brak odroczonych płatności"
+        }
       },
       "transfer": {
         "title": "Zarejestruj przelew",
@@ -1552,6 +1582,50 @@
         "statusAfter": "Status po zapisie",
         "submit": "Zarejestruj",
         "toast": "Zarejestrowano płatność {{amount}}"
+      },
+      "payments": {
+        "title": "Płatności",
+        "subtitle": "Konto Stripe, na które trafiają wypłaty za sprzedane zamówienia",
+        "loadError": "Nie udało się wczytać konta płatności",
+        "refresh": "Odśwież status",
+        "simulation": {
+          "title": "Tryb symulacji",
+          "description": "To środowisko nie łączy się ze Stripe. Onboarding kończysz przyciskiem poniżej, a przelewy są księgowane na próbę."
+        },
+        "readOnly": "Konto płatności konfiguruje administrator firmy lub finanse.",
+        "accountTitle": "Konto płatności",
+        "accountId": "Identyfikator konta: {{id}}",
+        "noAccount": "Konto nie zostało jeszcze utworzone",
+        "status": {
+          "NOT_CREATED": "Nie połączono",
+          "PENDING": "Onboarding w toku",
+          "RESTRICTED": "Wymaga uzupełnienia",
+          "ACTIVE": "Aktywne"
+        },
+        "statusHint": {
+          "NOT_CREATED": "Połącz konto Stripe, aby otrzymywać wypłaty za zamówienia opłacone online.",
+          "PENDING": "Dokończ onboarding w Stripe. Przelewy czekają, aż konto zostanie aktywowane.",
+          "RESTRICTED": "Stripe wymaga dodatkowych danych. Uzupełnij je, aby odblokować wypłaty.",
+          "ACTIVE": "Konto jest aktywne. Wypłaty za opłacone zamówienia trafiają na Twoje konto Stripe."
+        },
+        "checklist": {
+          "detailsSubmitted": "Dane firmy przesłane",
+          "chargesEnabled": "Przyjmowanie płatności włączone",
+          "transfersEnabled": "Przelewy z platformy włączone",
+          "payoutsEnabled": "Wypłaty na konto bankowe włączone"
+        },
+        "done": "gotowe",
+        "todo": "do zrobienia",
+        "requirementsTitle": "Do uzupełnienia w Stripe",
+        "disabledReason": "Powód ograniczenia konta",
+        "connect": "Połącz konto Stripe",
+        "continue": "Kontynuuj onboarding",
+        "simulate": "Zakończ onboarding (symulacja)",
+        "pendingTitle": "Oczekujące przelewy",
+        "pending_one": "{{count}} przelew czeka na aktywację konta, razem {{amount}}.",
+        "pending_few": "{{count}} przelewy czekają na aktywację konta, razem {{amount}}.",
+        "pending_many": "{{count}} przelewów czeka na aktywację konta, razem {{amount}}.",
+        "pending_other": "{{count}} przelewów czeka na aktywację konta, razem {{amount}}."
       }
     },
     "nav": {

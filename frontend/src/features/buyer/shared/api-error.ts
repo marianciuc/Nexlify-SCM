@@ -16,6 +16,9 @@ const KNOWN = new Set([
   'DISPUTE_WINDOW_CLOSED',
   'IDEMPOTENCY_IN_PROGRESS',
   'CATALOG_SKU_INACTIVE',
+  'FINANCING_DECLINED',
+  'FINANCING_AGREEMENT_NOT_FOUND',
+  'FINANCING_INVALID_STATE',
 ]);
 
 export type { ApiErrorCopy } from '@/lib/api-error-copy';

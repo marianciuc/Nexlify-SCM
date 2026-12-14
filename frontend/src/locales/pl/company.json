@@ -1057,7 +1057,7 @@
         "of": "{{used}} z {{max}}",
         "unavailable": "Zużycie magazynów i dokumentów jest niedostępne dla Twojej roli"
       },
-      "billingLater": "Płatności za plan zostaną włączone później",
+      "billingLater": "Podwyższenie planu wymaga płatności. Przejście na tańszy plan i przełączanie modułów jest bezpłatne.",
       "changed": "Plan i moduły zostały zapisane",
       "marketPermissionsNote": "Nowe uprawnienia pojawią się w ciągu kilku minut lub po ponownym zalogowaniu.",
       "applying": "Zmiany planu są wprowadzane…",
@@ -1066,6 +1066,30 @@
         "START": "Start",
         "MAGAZYN": "Magazyn",
         "MAGAZYN_PRO": "Magazyn Pro"
+      },
+      "pay": {
+        "payAndChange": "Zapłać i zmień plan ({{price}} / mies.)",
+        "title": "Płatność za plan",
+        "description": "Plan {{plan}} · {{amount}} miesięcznie",
+        "loading": "Wczytujemy status płatności…",
+        "loadError": "Nie udało się wczytać płatności",
+        "status": {
+          "PENDING": "Czekamy na potwierdzenie płatności",
+          "ACTIVE": "Płatność potwierdzona, plan aktywny",
+          "PAST_DUE": "Płatność zaległa",
+          "CANCELED": "Płatność anulowana",
+          "FAILED": "Płatność nie powiodła się",
+          "EXPIRED": "Płatność wygasła"
+        },
+        "pendingText": "Plan zostanie aktywowany dopiero po potwierdzeniu płatności. Do tego czasu obowiązuje dotychczasowy plan.",
+        "activeText": "Nowy plan i jego limity są już aktywne.",
+        "notActivated": "Plan nie został zmieniony. Możesz spróbować ponownie z wyboru planu.",
+        "simulationNote": "Tryb symulacji: nie łączymy się ze Stripe. Wybierz wynik płatności, aby przejść dalej.",
+        "simulateSuccess": "Zapłać (symulacja)",
+        "simulateFail": "Odrzuć płatność",
+        "close": "Zamknij",
+        "pastDueTitle": "Nie udało się odnowić płatności",
+        "pastDueText": "Zaktualizuj metodę płatności, aby zachować obecny plan."
       }
     },
     "invoicing": {

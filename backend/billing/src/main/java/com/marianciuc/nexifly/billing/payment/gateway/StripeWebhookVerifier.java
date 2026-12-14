@@ -1,6 +1,7 @@
 package com.marianciuc.nexifly.billing.payment.gateway;
 
 import java.time.Clock;
+import java.util.List;
 
 import com.marianciuc.nexifly.billing.common.BillingErrors;
 import com.marianciuc.nexifly.commons.error.DomainException;
@@ -14,28 +15,39 @@ import org.springframework.http.HttpStatus;
  */
 public class StripeWebhookVerifier {
 
-    private final String secret;
+    private final List<String> secrets;
     private final long toleranceSeconds;
     private final Clock clock;
 
+    /** {@code secret} may list several signing secrets separated by commas (account endpoint and Connect endpoint). */
     public StripeWebhookVerifier(String secret, long toleranceSeconds, Clock clock) {
-        this.secret = secret;
+        this(List.of((secret == null ? "" : secret).split(",")), toleranceSeconds, clock);
+    }
+
+    /** Several signing secrets: Stripe signs account events and Connect (connected-account) events with different ones. */
+    public StripeWebhookVerifier(List<String> secrets, long toleranceSeconds, Clock clock) {
+        this.secrets = secrets.stream().filter(s -> s != null && !s.isBlank()).map(String::trim).toList();
         this.toleranceSeconds = toleranceSeconds;
         this.clock = clock;
     }
 
     public void verify(String payload, String signatureHeader) {
-        if (secret == null || secret.isBlank()) {
+        if (secrets.isEmpty()) {
             throw invalid("Webhook secret is not configured");
         }
         if (signatureHeader == null || signatureHeader.isBlank()) {
             throw invalid("Missing Stripe-Signature header");
         }
-        try {
-            Webhook.Signature.verifyHeader(payload, signatureHeader, secret, toleranceSeconds, clock);
-        } catch (SignatureVerificationException e) {
-            throw invalid(e.getMessage());
+        SignatureVerificationException last = null;
+        for (String secret : secrets) {
+            try {
+                Webhook.Signature.verifyHeader(payload, signatureHeader, secret, toleranceSeconds, clock);
+                return;
+            } catch (SignatureVerificationException e) {
+                last = e;
+            }
         }
+        throw invalid(last == null ? "Signature verification failed" : last.getMessage());
     }
 
     private static DomainException invalid(String detail) {

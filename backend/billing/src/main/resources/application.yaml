@@ -46,12 +46,25 @@ billing:
     gateway: ${BILLING_PAYMENT_GATEWAY:auto}
     stripe-secret-key: ${STRIPE_SECRET_KEY:}
     webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    # signing secret of the Connect endpoint (events of connected accounts: account.updated, payout.*); env only
+    connect-webhook-secret: ${STRIPE_CONNECT_WEBHOOK_SECRET:}
+    subscription-return-url: ${BILLING_SUBSCRIPTION_RETURN_URL:http://localhost:3000/company/subscription}
     webhook-tolerance: 300s
     success-url: ${BILLING_PAYMENT_SUCCESS_URL:http://localhost:3000/buyer/payments/return}
     cancel-url: ${BILLING_PAYMENT_CANCEL_URL:http://localhost:3000/buyer/payments/return}
     session-ttl: 30m
   users:
     base-url: ${USERS_SERVICE_URL:http://localhost:8081}
+  connect:
+    # Stripe Connect Express onboarding: where Stripe returns the seller (frontend /supplier/payments)
+    return-url: ${BILLING_CONNECT_RETURN_URL:http://localhost:3000/supplier/payments}
+    refresh-url: ${BILLING_CONNECT_REFRESH_URL:http://localhost:3000/supplier/payments?refresh=1}
+  financing:
+    # SIMULATED deferred-payment partner (no real partner exists): fee in % of the financed amount, paid by the seller
+    fee-pct14: 1.50
+    fee-pct30: 2.50
+    enabled: false          # deferred payment is off unless the (simulated) partner is switched on
+    test-hooks: false
   inventory:
     # sales-order snapshot for direct invoices (WS-3)
     base-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}

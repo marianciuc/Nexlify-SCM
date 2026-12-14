@@ -1,6 +1,51 @@
 {
   "components": {
     "schemas": {
+      "AccountStatus": {
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "chargesEnabled": {
+            "type": "boolean"
+          },
+          "detailsSubmitted": {
+            "type": "boolean"
+          },
+          "disabledReason": {
+            "type": "string"
+          },
+          "gateway": {
+            "type": "string"
+          },
+          "payoutsEnabled": {
+            "type": "boolean"
+          },
+          "pendingAmount": {
+            "type": "string"
+          },
+          "pendingTransfers": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "requirementsDue": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "simulation": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "transfersEnabled": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "Actions": {
         "properties": {
           "canCancel": {
@@ -50,6 +95,69 @@
           },
           "number": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgreementView": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "buyer": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": "string"
+          },
+          "feeAmount": {
+            "type": "string"
+          },
+          "feePct": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "overdueAt": {
+            "type": "string"
+          },
+          "partner": {
+            "type": "string"
+          },
+          "repaidAt": {
+            "type": "string"
+          },
+          "repaymentSimulation": {
+            "type": "boolean"
+          },
+          "repaymentUrl": {
+            "type": "string"
+          },
+          "seller": {
+            "type": "string"
+          },
+          "sellerPayout": {
+            "type": "string"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "termDays": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -558,6 +666,44 @@
         },
         "type": "object"
       },
+      "CheckoutView": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "failureCode": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "modules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "periodEnd": {
+            "type": "string"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "simulation": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CloseReportInput": {
         "properties": {
           "periodTo": {
@@ -819,6 +965,64 @@
         },
         "type": "object"
       },
+      "CreateAgreement": {
+        "properties": {
+          "orderId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "termDays": {
+            "pattern": "14|30",
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "termDays"
+        ],
+        "type": "object"
+      },
+      "CreateCheckout": {
+        "properties": {
+          "amountPln": {
+            "minLength": 1,
+            "pattern": "\\d+(\\.\\d{1,2})?",
+            "type": "string"
+          },
+          "companyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdBy": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "modules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "payerEmail": {
+            "type": "string"
+          },
+          "plan": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "planName": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountPln",
+          "companyId",
+          "plan",
+          "planName"
+        ],
+        "type": "object"
+      },
       "CreatePaymentInput": {
         "properties": {
           "amount": {
@@ -828,7 +1032,7 @@
           },
           "method": {
             "minLength": 1,
-            "pattern": "card|p24|transfer",
+            "pattern": "card|p24|blik|transfer",
             "type": "string"
           },
           "orderId": {
@@ -1360,6 +1564,46 @@
             "type": "string"
           },
           "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Offer": {
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "available": {
+            "type": "string"
+          },
+          "creditLimit": {
+            "type": "string"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "type": "array"
+          },
+          "tier": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OnboardingLink": {
+        "properties": {
+          "url": {
             "type": "string"
           }
         },
@@ -2581,6 +2825,15 @@
             "format": "int32",
             "type": "integer"
           },
+          "orderNumber": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
           "status": {
             "type": "string"
           }
@@ -2636,6 +2889,19 @@
         },
         "type": "object"
       },
+      "SimulateInput": {
+        "properties": {
+          "outcome": {
+            "minLength": 1,
+            "pattern": "success|failed|cancelled",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "type": "object"
+      },
       "SimulatePaymentInput": {
         "properties": {
           "cardLast4": {
@@ -2661,6 +2927,24 @@
           },
           "reason": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Term": {
+        "properties": {
+          "dueAt": {
+            "type": "string"
+          },
+          "feeAmount": {
+            "type": "string"
+          },
+          "feePct": {
+            "type": "string"
+          },
+          "termDays": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -3313,7 +3597,7 @@
     },
     "/api/v1/billing/finance-audit": {
       "get": {
-        "operationId": "list_1",
+        "operationId": "list_2",
         "parameters": [
           {
             "in": "query",
@@ -3388,6 +3672,200 @@
         ]
       }
     },
+    "/api/v1/billing/financing/agreements": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgreementView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "financing-controller"
+        ]
+      },
+      "post": {
+        "operationId": "create_2",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgreement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "financing-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/financing/agreements/{id}/repay": {
+      "post": {
+        "operationId": "repay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "financing-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/financing/agreements/{id}/repay/simulate": {
+      "post": {
+        "operationId": "simulateRepayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "financing-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/financing/jobs/overdue": {
+      "post": {
+        "operationId": "overdue",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "asOf",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "financing-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/financing/offer": {
+      "get": {
+        "operationId": "offer",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Offer"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "financing-controller"
+        ]
+      }
+    },
     "/api/v1/billing/invoice-settings": {
       "get": {
         "operationId": "getInvoiceSettings",
@@ -3438,7 +3916,7 @@
     },
     "/api/v1/billing/invoices": {
       "get": {
-        "operationId": "list",
+        "operationId": "list_1",
         "parameters": [
           {
             "in": "query",
@@ -3577,7 +4055,7 @@
     },
     "/api/v1/billing/invoices/{invoiceId}": {
       "get": {
-        "operationId": "get_1",
+        "operationId": "get_2",
         "parameters": [
           {
             "in": "path",
@@ -4446,6 +4924,86 @@
         ]
       }
     },
+    "/api/v1/billing/seller/payments/account": {
+      "get": {
+        "operationId": "status_1",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "connect-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/seller/payments/account/onboarding": {
+      "post": {
+        "operationId": "onboarding",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingLink"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "connect-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/seller/payments/account/refresh": {
+      "post": {
+        "operationId": "refresh",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "connect-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/seller/payments/account/simulate": {
+      "post": {
+        "operationId": "simulate_2",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "connect-controller"
+        ]
+      }
+    },
     "/api/v1/billing/settlements/aging": {
       "get": {
         "operationId": "aging",
@@ -4814,6 +5372,98 @@
         ]
       }
     },
+    "/api/v1/billing/subscription/checkouts/{id}": {
+      "get": {
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "subscription-payment-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/subscription/checkouts/{id}/simulate": {
+      "post": {
+        "operationId": "simulate_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "subscription-payment-controller"
+        ]
+      }
+    },
+    "/api/v1/billing/subscription/status": {
+      "get": {
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "subscription-payment-controller"
+        ]
+      }
+    },
     "/api/v1/billing/webhooks/stripe": {
       "post": {
         "operationId": "handle",
@@ -4872,6 +5522,36 @@
         },
         "tags": [
           "credit-profile-controller"
+        ]
+      }
+    },
+    "/api/v1/internal/billing/subscription-checkouts": {
+      "post": {
+        "operationId": "create_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCheckout"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "subscription-payment-controller"
         ]
       }
     },

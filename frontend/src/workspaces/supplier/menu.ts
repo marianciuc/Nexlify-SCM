@@ -1,4 +1,4 @@
-import { Box, Gavel, LayoutGrid, PackageCheck, Percent, Tag, TrendingUp } from 'lucide-react';
+import { Box, CreditCard, Gavel, LayoutGrid, PackageCheck, Percent, Tag, TrendingUp } from 'lucide-react';
 import { createElement } from 'react';
 
 import { analysisMenuGroup } from '../analysis-menu';
@@ -57,6 +57,13 @@ export const supplierMenu: Item[] = [
     activeFor: ['/supplier/scorecard', '/supplier/finance', '/supplier/inventory/abc-xyz'],
     type: MenuItemType.ITEM,
     icon: createElement(TrendingUp, { size: 16 }),
+  },
+  {
+    // WS-8: Stripe Connect account of the seller, next to the Finanse report
+    title: 'supplier.sales.menu.payments',
+    url: '/supplier/payments',
+    type: MenuItemType.ITEM,
+    icon: createElement(CreditCard, { size: 16 }),
   },
   tradeMenuGroup('supplier'),
   financeMenuGroup('supplier'),

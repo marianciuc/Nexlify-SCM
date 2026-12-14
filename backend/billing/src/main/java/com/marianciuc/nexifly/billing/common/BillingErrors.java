@@ -22,6 +22,22 @@ public final class BillingErrors {
     /** 409: the PDF of pro forma, advance and direct invoices is produced by the direct-invoice module, not by this renderer. */
     public static final String INVOICE_PDF_NOT_AVAILABLE = "INVOICE_PDF_NOT_AVAILABLE";
     public static final String SIMULATION_DISABLED = "BILLING_SIMULATION_DISABLED";
+    /** WS-8: 404, the company has no connected account yet. */
+    public static final String CONNECT_ACCOUNT_NOT_FOUND = "CONNECT_ACCOUNT_NOT_FOUND";
+    /** WS-8: 409, the account was created with another payment provider (fake vs stripe). */
+    public static final String CONNECT_ACCOUNT_GATEWAY_MISMATCH = "CONNECT_ACCOUNT_GATEWAY_MISMATCH";
+    /** WS-8: 404, plan checkout of another company / unknown. */
+    public static final String SUBSCRIPTION_CHECKOUT_NOT_FOUND = "SUBSCRIPTION_CHECKOUT_NOT_FOUND";
+    /** WS-8: 409, the plan checkout is not open (already paid / expired). */
+    public static final String SUBSCRIPTION_CHECKOUT_CLOSED = "SUBSCRIPTION_CHECKOUT_CLOSED";
+    /** WS-8 financing: 404, unknown agreement or order of another company. */
+    public static final String FINANCING_AGREEMENT_NOT_FOUND = "FINANCING_AGREEMENT_NOT_FOUND";
+    /** WS-8 financing: 422, the partner declined (limit, overdue agreement, nothing to finance). */
+    public static final String FINANCING_DECLINED = "FINANCING_DECLINED";
+    /** WS-8 financing: 404, deferred payment is switched off (no simulated/real partner enabled). */
+    public static final String FINANCING_DISABLED = "FINANCING_DISABLED";
+    /** WS-8 financing: 409, the agreement is not in a state that allows the action. */
+    public static final String FINANCING_INVALID_STATE = "FINANCING_INVALID_STATE";
 
     private BillingErrors() {
     }

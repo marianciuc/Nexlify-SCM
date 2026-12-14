@@ -47,6 +47,8 @@ export interface FormDialogProps {
   /** Submit in flight: spinner on the submit button, both buttons disabled, dialog cannot be dismissed. */
   submitting?: boolean;
   submitDisabled?: boolean;
+  /** `data-testid` of the submit button (E2E hooks of dialogs with several variants). */
+  submitTestId?: string;
   /** Destructive primary action (e.g. "Zgłoś spór"). */
   destructive?: boolean;
   /** Operation error from the API, shown as an Alert above the fields (field errors stay under fields). */
@@ -72,6 +74,7 @@ export function FormDialog({
   onSubmit,
   submitting = false,
   submitDisabled = false,
+  submitTestId,
   destructive = false,
   error,
   footerStart,
@@ -129,6 +132,7 @@ export function FormDialog({
               variant={destructive ? 'destructive' : 'default'}
               loading={submitting}
               disabled={submitDisabled}
+              data-testid={submitTestId}
             >
               {submitLabel}
             </Button>

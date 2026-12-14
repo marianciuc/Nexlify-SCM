@@ -39,7 +39,7 @@ class StripePaymentGatewayTest {
     private final StripeClient client = mock(StripeClient.class, RETURNS_DEEP_STUBS);
     private final BillingProperties.Payments props = new BillingProperties.Payments("stripe", false, "sk_test_x", "whsec_x",
             Duration.ofSeconds(300), "https://app.nexlify.pl/buyer/payments/return", "https://app.nexlify.pl/return?tab=1",
-            "http://localhost/fake", Duration.ofMinutes(30));
+            "http://localhost/fake", Duration.ofMinutes(30), "", "https://app.nexlify.pl/company/subscription");
     private final StripePaymentGateway gateway = new StripePaymentGateway(client, props);
 
     @Test
@@ -80,7 +80,7 @@ class StripePaymentGatewayTest {
     }
 
     @Test
-    void p24CheckoutAllowsP24AndBlikAndOmitsABlankEmail() throws Exception {
+    void p24CheckoutAllowsOnlyP24AndOmitsABlankEmail() throws Exception {
         Session session = mock(Session.class);
         when(client.v1().checkout().sessions().create(any(SessionCreateParams.class), any(RequestOptions.class))).thenReturn(session);
 
@@ -89,9 +89,23 @@ class StripePaymentGatewayTest {
 
         ArgumentCaptor<SessionCreateParams> params = ArgumentCaptor.forClass(SessionCreateParams.class);
         verify(client.v1().checkout().sessions()).create(params.capture(), any(RequestOptions.class));
-        assertThat(params.getValue().getAllowedPaymentMethodTypes()).containsExactly(
-                SessionCreateParams.AllowedPaymentMethodType.P24, SessionCreateParams.AllowedPaymentMethodType.BLIK);
+        assertThat(params.getValue().getAllowedPaymentMethodTypes()).containsExactly(SessionCreateParams.AllowedPaymentMethodType.P24);
         assertThat(params.getValue().getCustomerEmail()).isNull();
+        // WS-8: the PaymentIntent of the checkout carries the order's transfer_group
+        assertThat(params.getValue().getPaymentIntentData().getTransferGroup()).isEqualTo("order-" + ORDER);
+    }
+
+    @Test
+    void blikCheckoutAllowsOnlyBlik() throws Exception {
+        Session session = mock(Session.class);
+        when(client.v1().checkout().sessions().create(any(SessionCreateParams.class), any(RequestOptions.class))).thenReturn(session);
+
+        gateway.createCheckout(new PaymentGateway.CheckoutRequest(PAYMENT, ORDER, "ZAM-7", "blik", "a@b.pl",
+                List.of(new PaymentGateway.CheckoutLine("Towary — FV/1", BigDecimal.TEN)), Instant.parse("2026-03-18T10:30:00Z")));
+
+        ArgumentCaptor<SessionCreateParams> params = ArgumentCaptor.forClass(SessionCreateParams.class);
+        verify(client.v1().checkout().sessions()).create(params.capture(), any(RequestOptions.class));
+        assertThat(params.getValue().getAllowedPaymentMethodTypes()).containsExactly(SessionCreateParams.AllowedPaymentMethodType.BLIK);
     }
 
     @Test

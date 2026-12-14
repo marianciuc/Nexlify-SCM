@@ -1039,7 +1039,7 @@
         "of": "{{used}} of {{max}}",
         "unavailable": "Warehouse and document usage is not available for your role"
       },
-      "billingLater": "Plan payments will be enabled later",
+      "billingLater": "Upgrading the plan requires payment. Switching to a cheaper plan and toggling modules is free.",
       "changed": "Plan and modules saved",
       "marketPermissionsNote": "New permissions will appear within a few minutes or after you sign in again.",
       "applying": "Plan changes are being applied…",
@@ -1048,6 +1048,30 @@
         "START": "Start",
         "MAGAZYN": "Warehouse",
         "MAGAZYN_PRO": "Warehouse Pro"
+      },
+      "pay": {
+        "payAndChange": "Pay and change plan ({{price}} / mo.)",
+        "title": "Plan payment",
+        "description": "{{plan}} plan · {{amount}} per month",
+        "loading": "Loading the payment status…",
+        "loadError": "Could not load the payment",
+        "status": {
+          "PENDING": "Waiting for payment confirmation",
+          "ACTIVE": "Payment confirmed, plan active",
+          "PAST_DUE": "Payment overdue",
+          "CANCELED": "Payment canceled",
+          "FAILED": "Payment failed",
+          "EXPIRED": "Payment expired"
+        },
+        "pendingText": "The plan is activated only after the payment is confirmed. Until then your current plan stays in force.",
+        "activeText": "The new plan and its limits are active.",
+        "notActivated": "The plan was not changed. You can try again from the plan list.",
+        "simulationNote": "Simulation mode: we do not connect to Stripe. Pick the payment outcome to continue.",
+        "simulateSuccess": "Pay (simulation)",
+        "simulateFail": "Decline payment",
+        "close": "Close",
+        "pastDueTitle": "Could not renew the payment",
+        "pastDueText": "Update the payment method to keep your current plan."
       }
     },
     "invoicing": {

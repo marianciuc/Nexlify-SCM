@@ -1,8 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, Lock } from 'lucide-react';
+import { Check, CircleAlert, CircleCheck, CircleX, CreditCard, FlaskConical, Lock } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  CHECKOUT_FINAL,
+  useSimulateCheckoutMutation,
+  useSubscriptionCheckoutMutation,
+  useSubscriptionCheckoutQuery,
+  useSubscriptionPaymentStatusQuery,
+  type CheckoutView,
+} from '@/api/billing/subscription-payments';
 import {
   companyKeys,
   useChangeSubscription,
@@ -67,13 +75,22 @@ function notifyChanged(t: (key: string) => string, marketToggled: boolean) {
   );
 }
 
+export interface SubscriptionScreenProps {
+  /** `?checkout=<id>`: the payment of a plan upgrade is shown above the plans. */
+  checkoutId?: string;
+  /** Opens (id) or closes (undefined) the payment status panel by changing the URL. */
+  onCheckoutChange?: (id: string | undefined) => void;
+}
+
 /** SCR-813 Plan i moduły (`/company/subscription`): OWN changes the plan and the modules, CFN reads. */
-export function SubscriptionScreen() {
+export function SubscriptionScreen({ checkoutId, onCheckoutChange }: SubscriptionScreenProps = {}) {
   const { t } = useTranslation();
   const subscriptionQuery = useSubscription();
   const catalogQuery = usePlanCatalog();
   const usageQuery = usePlanUsage();
   const change = useChangeSubscription();
+  const checkout = useSubscriptionCheckoutMutation();
+  const paymentStatus = useSubscriptionPaymentStatusQuery();
   const canChange = useAccessSubject().roles.includes('OWN');
   const queryClient = useQueryClient();
   /** Change inventory has not reported yet ("applying changes"). */
@@ -121,11 +138,32 @@ export function SubscriptionScreen() {
     );
   }
 
-  const apply = (plan: PlanCode, modules: PlanModuleCode[]) => {
+  const startCheckout = (plan: PlanCode, modules: PlanModuleCode[]) => {
+    setSlow(false);
+    checkout.mutate(
+      { plan, modules },
+      {
+        onSuccess: ({ checkoutId: id, url, simulation }) => {
+          // The stand plays the payment page: stay in the app. A real gateway takes the browser to Stripe.
+          if (simulation) onCheckoutChange?.(id);
+          else window.location.assign(url);
+        },
+        // the change turned out to be free (e.g. the catalogue moved): use the plain change
+        onError: (e) => {
+          if (isApiError(e) && e.code === 'PLAN_PAYMENT_NOT_REQUIRED') apply(plan, modules, false);
+        },
+      }
+    );
+  };
+
+  const apply = (plan: PlanCode, modules: PlanModuleCode[], payIfRequired = true) => {
     setSlow(false);
     change.mutate(
       { plan, modules },
       {
+        onError: (e) => {
+          if (payIfRequired && isApiError(e) && e.code === 'PLAN_PAYMENT_REQUIRED') startCheckout(plan, modules);
+        },
         onSuccess: () => {
           const target = catalog.plans.find((p) => p.code === plan);
           const usage = queryClient.getQueryData<PlanUsage>(companyKeys.planUsage());
@@ -145,8 +183,13 @@ export function SubscriptionScreen() {
       enabled ? [...new Set([...subscription.modules, code])] : subscription.modules.filter((m) => m !== code)
     );
 
-  const error = change.isError ? subscriptionError(t, change.error) : null;
-  const busy = change.isPending || applying !== null;
+  const paymentRequired = isApiError(change.error) && change.error.code === 'PLAN_PAYMENT_REQUIRED';
+  const notRequired = isApiError(checkout.error) && checkout.error.code === 'PLAN_PAYMENT_NOT_REQUIRED';
+  const failure = change.isError && !paymentRequired ? change.error : checkout.isError && !notRequired ? checkout.error : null;
+  const error = failure ? subscriptionError(t, failure) : null;
+  const busy = change.isPending || checkout.isPending || applying !== null;
+  const currentPrice = catalog.plans.find((p) => p.code === subscription.plan)?.pricePln ?? 0;
+  const pastDue = paymentStatus.data?.status === 'PAST_DUE' ? paymentStatus.data : null;
 
   return (
     <SettingsPage header={header}>
@@ -157,6 +200,12 @@ export function SubscriptionScreen() {
       ) : !canChange ? (
         <InfoNote icon={Lock}>{t('company.subscription.readOnly')}</InfoNote>
       ) : null}
+      {pastDue ? (
+        <div data-testid='subscription-past-due'>
+          <Notice tone='danger' layout='banner' icon={CircleAlert} title={t('company.subscription.pay.pastDueTitle')} description={t('company.subscription.pay.pastDueText')} />
+        </div>
+      ) : null}
+      {checkoutId ? <CheckoutPanel checkoutId={checkoutId} canChange={canChange} onClose={() => onCheckoutChange?.(undefined)} /> : null}
       {applying ? (
         <div data-testid='plan-applying' role='status'>
           <InfoNote icon={Lock}>{t('company.subscription.applying')}</InfoNote>
@@ -179,7 +228,8 @@ export function SubscriptionScreen() {
             current={plan.code === subscription.plan}
             canChange={canChange}
             busy={busy}
-            onChoose={() => apply(plan.code, subscription.modules)}
+            upgrade={plan.pricePln > currentPrice}
+            onChoose={() => (plan.pricePln > currentPrice ? startCheckout(plan.code, subscription.modules) : apply(plan.code, subscription.modules))}
           />
         ))}
       </Section>
@@ -229,6 +279,64 @@ export function SubscriptionScreen() {
   );
 }
 
+/** Status of a plan payment: polled every 2 s; the plan is activated only after the payment is confirmed. */
+function CheckoutPanel({ checkoutId, canChange, onClose }: { checkoutId: string; canChange: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const query = useSubscriptionCheckoutQuery(checkoutId);
+  const simulate = useSimulateCheckoutMutation();
+  const view: CheckoutView | undefined = query.data;
+  const status = view?.status;
+  const settled = status ? CHECKOUT_FINAL.includes(status) : false;
+  const Icon = status === 'ACTIVE' ? CircleCheck : status === 'FAILED' || status === 'EXPIRED' || status === 'CANCELED' ? CircleX : CreditCard;
+
+  return (
+    <Section
+      title={t('company.subscription.pay.title')}
+      description={view ? t('company.subscription.pay.description', { plan: t(`company.subscription.planNames.${view.plan}`), amount: formatMoney(view.amount) }) : undefined}
+      contentClassName='flex flex-col gap-3 p-4'
+    >
+      <div data-testid='subscription-pay-panel' className='flex flex-col gap-3'>
+        {query.isError ? (
+          <Notice tone='danger' title={t('company.subscription.pay.loadError')} />
+        ) : !view ? (
+          <p className='type-body text-muted-foreground'>{t('company.subscription.pay.loading')}</p>
+        ) : (
+          <>
+            <p data-testid='subscription-checkout-status' data-status={view.status} role='status' className='type-body-strong flex items-center gap-2'>
+              <Icon aria-hidden className='size-4' />
+              {t(`company.subscription.pay.status.${view.status}`)}
+            </p>
+            <p className='type-body text-muted-foreground'>
+              {status === 'ACTIVE' ? t('company.subscription.pay.activeText') : status === 'PENDING' ? t('company.subscription.pay.pendingText') : t('company.subscription.pay.notActivated')}
+            </p>
+            {view.simulation ? (
+              <InfoNote icon={FlaskConical}>{t('company.subscription.pay.simulationNote')}</InfoNote>
+            ) : null}
+            <div className='flex flex-wrap gap-2'>
+              {view.simulation && status === 'PENDING' ? (
+                <>
+                  <Button data-testid='subscription-simulate-success' disabled={!canChange || simulate.isPending} onClick={() => simulate.mutate({ id: view.id, outcome: 'success' })}>
+                    {t('company.subscription.pay.simulateSuccess')}
+                  </Button>
+                  <Button variant='outline' data-testid='subscription-simulate-fail' disabled={!canChange || simulate.isPending} onClick={() => simulate.mutate({ id: view.id, outcome: 'failed' })}>
+                    {t('company.subscription.pay.simulateFail')}
+                  </Button>
+                </>
+              ) : null}
+              {settled ? (
+                <Button variant='outline' data-testid='subscription-pay-close' onClick={onClose}>
+                  {t('company.subscription.pay.close')}
+                </Button>
+              ) : null}
+            </div>
+            {simulate.isError ? <Notice tone='danger' title={subscriptionError(t, simulate.error)?.title} /> : null}
+          </>
+        )}
+      </div>
+    </Section>
+  );
+}
+
 function limitText(t: (key: string) => string, value: number | null): string {
   return value === null ? t('company.subscription.unlimited') : String(value);
 }
@@ -238,10 +346,12 @@ interface PlanCardProps {
   current: boolean;
   canChange: boolean;
   busy: boolean;
+  /** The plan costs more than the current one: the change is paid first. */
+  upgrade: boolean;
   onChoose: () => void;
 }
 
-function PlanCard({ plan, current, canChange, busy, onChoose }: PlanCardProps) {
+function PlanCard({ plan, current, canChange, busy, upgrade, onChoose }: PlanCardProps) {
   const { t } = useTranslation();
   const limits: Array<[string, number | null]> = [
     ['users', plan.maxUsers],
@@ -273,8 +383,8 @@ function PlanCard({ plan, current, canChange, busy, onChoose }: PlanCardProps) {
         ))}
       </ul>
       {canChange && !current ? (
-        <Button variant='outline' className='mt-auto' disabled={busy} onClick={onChoose}>
-          {t('company.subscription.choose')}
+        <Button variant='outline' className='mt-auto' disabled={busy} onClick={onChoose} data-testid={upgrade ? `plan-pay-${plan.code}` : undefined}>
+          {upgrade ? t('company.subscription.pay.payAndChange', { price: formatMoney(plan.pricePln, { trimZeros: true }) }) : t('company.subscription.choose')}
         </Button>
       ) : null}
     </div>

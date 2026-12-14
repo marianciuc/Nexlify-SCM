@@ -7,7 +7,8 @@
         "orders": "Orders",
         "bids": "Tenders",
         "pricing": "Price lists & contracts",
-        "reports": "Reports"
+        "reports": "Reports",
+        "payments": "Онлайн-платежи"
       },
       "crumbs": {
         "board": "Requests for me",
@@ -1490,7 +1491,8 @@
           "label": "Financial documents",
           "invoices": "Invoices",
           "payments": "Payments",
-          "payouts": "Payouts"
+          "payouts": "Payouts",
+          "financing": "Отсрочки платежа"
         },
         "invoices": {
           "number": "Invoice / order",
@@ -1512,16 +1514,44 @@
           "date": "Payout date",
           "invoices": "Invoices",
           "paid": "Paid out",
-          "planned": "Planned"
+          "planned": "Planned",
+          "source": "Источник",
+          "order": "Заказ",
+          "failed": "Не удалась",
+          "sources": {
+            "STRIPE_TRANSFER": "Перевод Stripe",
+            "FINANCING": "Отсрочка платежа (партнёр)",
+            "STRIPE_PAYOUT": "Выплата на банковский счёт",
+            "FORECAST": "Прогноз"
+          }
         },
         "methods": {
           "STRIPE": "Card (Stripe)",
           "TRANSFER": "Bank transfer",
-          "CORRECTION": "Correction"
+          "CORRECTION": "Correction",
+          "FINANCING": "Отсрочка платежа"
         },
         "correctionType": "Correction invoice",
         "empty": "No invoices",
-        "emptyText": "Goods invoices appear after the first paid order."
+        "emptyText": "Goods invoices appear after the first paid order.",
+        "paymentsLink": "Платёжный аккаунт",
+        "deferred": {
+          "order": "Заказ",
+          "term": "Срок",
+          "due": "Оплатить до",
+          "payout": "Ваша выплата",
+          "days_one": "{{count}} день",
+          "days_few": "{{count}} дня",
+          "days_many": "{{count}} дней",
+          "days_other": "{{count}} дня",
+          "status": {
+            "ACTIVE": "В срок",
+            "REPAID": "Погашена",
+            "OVERDUE": "Просрочена"
+          },
+          "note": "Финансирующий партнёр является симуляцией. Вы получаете полную сумму заказа, покупатель гасит её в срок.",
+          "empty": "Нет отсрочек платежа"
+        }
       },
       "transfer": {
         "title": "Register transfer",
@@ -1536,6 +1566,50 @@
         "statusAfter": "Status after saving",
         "submit": "Register",
         "toast": "Payment of {{amount}} registered"
+      },
+      "payments": {
+        "title": "Платежи",
+        "subtitle": "Счёт Stripe, на который поступают выплаты за проданные заказы",
+        "loadError": "Не удалось загрузить платёжный аккаунт",
+        "refresh": "Обновить статус",
+        "simulation": {
+          "title": "Режим симуляции",
+          "description": "Это окружение не подключается к Stripe. Завершите онбординг кнопкой ниже; переводы проводятся в тестовом режиме."
+        },
+        "readOnly": "Платёжный аккаунт настраивает администратор компании или финансы.",
+        "accountTitle": "Платёжный аккаунт",
+        "accountId": "Идентификатор аккаунта: {{id}}",
+        "noAccount": "Аккаунт ещё не создан",
+        "status": {
+          "NOT_CREATED": "Не подключён",
+          "PENDING": "Онбординг в процессе",
+          "RESTRICTED": "Требуются данные",
+          "ACTIVE": "Активен"
+        },
+        "statusHint": {
+          "NOT_CREATED": "Подключите аккаунт Stripe, чтобы получать выплаты за заказы, оплаченные онлайн.",
+          "PENDING": "Завершите онбординг в Stripe. Переводы ждут активации аккаунта.",
+          "RESTRICTED": "Stripe требует дополнительные данные. Заполните их, чтобы разблокировать выплаты.",
+          "ACTIVE": "Аккаунт активен. Выплаты за оплаченные заказы поступают на ваш аккаунт Stripe."
+        },
+        "checklist": {
+          "detailsSubmitted": "Данные компании отправлены",
+          "chargesEnabled": "Приём платежей включён",
+          "transfersEnabled": "Переводы с платформы включены",
+          "payoutsEnabled": "Выплаты на банковский счёт включены"
+        },
+        "done": "готово",
+        "todo": "нужно сделать",
+        "requirementsTitle": "Нужно заполнить в Stripe",
+        "disabledReason": "Причина ограничения",
+        "connect": "Подключить аккаунт Stripe",
+        "continue": "Продолжить онбординг",
+        "simulate": "Завершить онбординг (симуляция)",
+        "pendingTitle": "Ожидающие переводы",
+        "pending_one": "{{count}} перевод ждёт активации аккаунта, всего {{amount}}.",
+        "pending_few": "{{count}} перевода ждут активации аккаунта, всего {{amount}}.",
+        "pending_many": "{{count}} переводов ждут активации аккаунта, всего {{amount}}.",
+        "pending_other": "{{count}} переводов ждут активации аккаунта, всего {{amount}}."
       }
     },
     "nav": {
