@@ -66,6 +66,11 @@ spec:
                 secretKeyRef:
                   name: nexlify-secrets
                   key: REDIS_PASSWORD
+            - name: NEXLIFY_GATEWAY_API_KEY_SIGNING_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: nexlify-secrets
+                  key: NEXLIFY_API_KEY_SIGNING_KEY
           startupProbe:
             httpGet: { path: /actuator/health/liveness, port: management }
             periodSeconds: 5

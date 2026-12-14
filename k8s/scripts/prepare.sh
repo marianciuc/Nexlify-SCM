@@ -49,10 +49,22 @@ with open(dst, "w", encoding="utf-8") as out:
 print(f"rendered {dst} (application-client accepts {', '.join(publics)})")
 PY
 
+# WS-0b: the API-key signing pair (EC P-256, base64 DER) is generated together: private key for the gateway, public
+# key for integration. One pair per run, kept in a temp dir that is removed on exit.
+pairdir="$(mktemp -d)"
+trap 'rm -rf "$pairdir"' EXIT
+api_key_pair() {
+  [ -s "$pairdir/signing" ] && return 0
+  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$pairdir/key.pem" 2>/dev/null
+  openssl pkcs8 -topk8 -nocrypt -in "$pairdir/key.pem" -outform DER | base64 | tr -d '\n' > "$pairdir/signing"
+  openssl pkey -in "$pairdir/key.pem" -pubout -outform DER | base64 | tr -d '\n' > "$pairdir/public"
+}
 rand() { openssl rand -base64 24 | tr -d '/+=' ; }
 value_for() {  # <example line> -> line with a generated value
   case "$1" in
     NEXLIFY_SECRET_KEK=*) echo "NEXLIFY_SECRET_KEK=$(openssl rand -base64 32)" ;;
+    NEXLIFY_API_KEY_SIGNING_KEY=*) api_key_pair; echo "NEXLIFY_API_KEY_SIGNING_KEY=$(cat "$pairdir/signing")" ;;
+    NEXLIFY_API_KEY_PUBLIC_KEY=*) api_key_pair; echo "NEXLIFY_API_KEY_PUBLIC_KEY=$(cat "$pairdir/public")" ;;
     BILLING_KSEF_MASTER_KEY=*) echo "BILLING_KSEF_MASTER_KEY=$(openssl rand -base64 32)" ;;
     *=CHANGE_ME) echo "${1%%=*}=$(rand)" ;;
     *) echo "$1" ;;

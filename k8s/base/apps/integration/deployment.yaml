@@ -68,6 +68,17 @@ spec:
                 secretKeyRef:
                   name: nexlify-secrets
                   key: NEXLIFY_SECRET_KEK
+            # WS-0b: API keys. Redis registry the gateway reads + the public key of the gateway's API-key tokens
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: nexlify-secrets
+                  key: REDIS_PASSWORD
+            - name: NEXLIFY_SECURITY_JWT_API_KEY_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: nexlify-secrets
+                  key: NEXLIFY_API_KEY_PUBLIC_KEY
           startupProbe:
             httpGet: { path: /actuator/health/liveness, port: http }
             periodSeconds: 5
