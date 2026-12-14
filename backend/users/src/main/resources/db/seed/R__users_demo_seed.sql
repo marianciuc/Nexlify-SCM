@@ -44,7 +44,7 @@ ON CONFLICT DO NOTHING;
 -- WS-0: every demo company on MAGAZYN_PRO + MARKET (as V13 does for existing companies; on a fresh database V13 runs
 -- before this seed). Unpublished: EntitlementsPublisher sends the first CompanyEntitlementsChanged.
 INSERT INTO company_subscriptions (company_id, plan, modules, changed_at, changed_by, published_version, version)
-SELECT id, 'MAGAZYN_PRO', CASE WHEN id = '00000000-0000-0000-0000-000000000030' THEN 'MARKET,TRANSPORT' ELSE 'MARKET' END,
+SELECT id, 'MAGAZYN_PRO', CASE WHEN id = '00000000-0000-0000-0000-000000000030' THEN 'MARKET,TRANSPORT,COURIERS' ELSE 'MARKET' END,
        now(), 'seed', 0, 1
 FROM companies
 WHERE id IN ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000010',
@@ -58,6 +58,11 @@ ON CONFLICT (company_id) DO NOTHING;
 UPDATE company_subscriptions SET modules = 'MARKET,TRANSPORT', changed_at = now(), changed_by = 'seed',
                                  version = version + 1
 WHERE company_id = '00000000-0000-0000-0000-000000000030' AND modules NOT LIKE '%TRANSPORT%';
+
+-- WS-7: and the COURIERS module (parcels by InPost / the Fake carrier), same idempotent bump.
+UPDATE company_subscriptions SET modules = modules || ',COURIERS', changed_at = now(), changed_by = 'seed',
+                                 version = version + 1
+WHERE company_id = '00000000-0000-0000-0000-000000000030' AND modules NOT LIKE '%COURIERS%';
 
 -- CANONICAL DEMO IDENTITY (F-41). This seed is the single source of truth for company / user identity; every other
 -- service seed copies these values (table in backend/README.md "Canonical demo identity"). Re-applied on databases

@@ -34,6 +34,7 @@ import { useCan } from '@/lib/access';
 import { formatDate, fromIsoDay, toIsoDay } from '@/lib/format';
 import { DetailPage } from '@/patterns/DetailPage';
 
+import { OrderCourierPanel } from '../../courier/OrderCourierPanel';
 import { TRANSPORT_ERROR_CODES, transportErrorCopy, deliveryAddressFields } from '../../transport/transport-errors';
 import { documentTarget } from '../../warehouse/documents/doc-meta';
 import { CounterpartyPicker } from '../counterparties/CounterpartyPicker';
@@ -600,6 +601,8 @@ function SalesOrderView({ order: loaded, back }: { order: SalesOrder | null; bac
               ) : null}
             </>
           ) : null}
+
+          {order ? <OrderCourierPanel order={order} /> : null}
 
           {order ? (
             <Section title={t('trade.sales.documents')}>

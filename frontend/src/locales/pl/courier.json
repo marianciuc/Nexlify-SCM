@@ -1,0 +1,228 @@
+{
+  "courier": {
+    "nav": {
+      "title": "Kurierzy"
+    },
+    "title": "Przesyłki kurierskie",
+    "subtitle": "Wysyłaj paczki przewoźnikiem: {{provider}}. Etykietę pobierzesz po utworzeniu przesyłki.",
+    "subtitlePlain": "Wysyłaj paczki kurierem i śledź ich status.",
+    "provider": {
+      "FAKE": "Przewoźnik testowy",
+      "INPOST": "InPost ShipX"
+    },
+    "service": {
+      "LOCKER": "Paczkomat",
+      "COURIER": "Kurier"
+    },
+    "source": {
+      "SALES_ORDER": "Zamówienie sprzedaży (sprzedaż bezpośrednia)",
+      "ORDER": "Zamówienie rynkowe z dostawą własną",
+      "MANUAL": "Bez powiązania"
+    },
+    "sourceShort": {
+      "SALES_ORDER": "Sprzedaż",
+      "ORDER": "Rynek",
+      "MANUAL": "Bez powiązania"
+    },
+    "list": {
+      "new": "Nowa przesyłka",
+      "label": "Przesyłki kurierskie",
+      "status": "Status",
+      "allStatuses": "Wszystkie statusy",
+      "empty": "Brak przesyłek kurierskich",
+      "emptyBody": "Utwórz pierwszą przesyłkę, aby pobrać etykietę.",
+      "emptyFiltered": "Brak przesyłek o wybranym statusie",
+      "noAccess": "Ta sekcja nie jest dostępna dla Twojej roli lub planu.",
+      "usage": "W tym miesiącu pobrano {{labels}} etykiet, do rozliczenia {{amount}} netto.",
+      "col": {
+        "number": "Przesyłka",
+        "receiver": "Odbiorca",
+        "destination": "Dostawa do",
+        "source": "Źródło",
+        "tracking": "Numer przesyłki",
+        "created": "Utworzona",
+        "status": "Status"
+      }
+    },
+    "form": {
+      "title": "Nowa przesyłka kurierska",
+      "description": "Przewoźnik: {{provider}}. Pierwsze pobranie etykiety kosztuje {{price}} netto.",
+      "descriptionPlain": "Uzupełnij dane odbiorcy i paczki.",
+      "submit": "Utwórz przesyłkę",
+      "loading": "Wczytywanie…",
+      "source": "Źródło przesyłki",
+      "salesOrder": "Zamówienie sprzedaży",
+      "pickSalesOrder": "Wybierz zamówienie",
+      "noSalesOrders": "Brak zamówień do wysyłki",
+      "poolShipment": "Przesyłka z puli",
+      "pickPoolShipment": "Wybierz przesyłkę",
+      "noPoolShipments": "Brak przesyłek gotowych do wysyłki kurierem",
+      "service": "Usługa",
+      "size": "Rozmiar paczki",
+      "sizeOption": "{{size}} · {{dims}} cm",
+      "weight": "Waga",
+      "weightHint": "Od {{min}} do {{max}} kg",
+      "receiver": "Odbiorca",
+      "firstName": "Imię",
+      "lastName": "Nazwisko",
+      "companyName": "Firma",
+      "email": "E-mail",
+      "phone": "Telefon",
+      "phoneHint": "9 cyfr, może być z +48",
+      "lockerCode": "Kod paczkomatu",
+      "lockerHint": "Np. KRA010: wielkie litery i cyfry, 3 do 16 znaków",
+      "address": "Adres dostawy",
+      "street": "Ulica",
+      "buildingNumber": "Numer budynku",
+      "postCode": "Kod pocztowy",
+      "postCodeHint": "Format 00-000",
+      "city": "Miejscowość",
+      "reference": "Numer referencyjny",
+      "referenceHint": "Widoczny na etykiecie, do 100 znaków",
+      "comments": "Uwagi dla kuriera",
+      "errors": {
+        "required": "To pole jest wymagane.",
+        "sourceMissing": "Wybierz zamówienie, do którego należy przesyłka.",
+        "weightRange": "Podaj wagę od 0,1 do 25 kg.",
+        "tooLong60": "Wpisz najwyżej 60 znaków, bez znaków sterujących.",
+        "tooLong80": "Wpisz najwyżej 80 znaków, bez znaków sterujących.",
+        "tooLong100": "Wpisz najwyżej 100 znaków, bez znaków sterujących.",
+        "tooLong120": "Wpisz najwyżej 120 znaków, bez znaków sterujących.",
+        "tooLong200": "Wpisz najwyżej 200 znaków, bez znaków sterujących.",
+        "email": "Podaj poprawny adres e-mail.",
+        "phone": "Podaj numer z 9 cyfr, opcjonalnie z +48.",
+        "locker": "Kod to 3 do 16 wielkich liter i cyfr, np. KRA010.",
+        "building": "Numer budynku może zawierać cyfry, litery, / i -.",
+        "postCode": "Podaj kod w formacie 00-000."
+      }
+    },
+    "detail": {
+      "title": "Przesyłka kurierska",
+      "back": "Wróć do przesyłek",
+      "label": "Pobierz etykietę (PDF)",
+      "labelSaved": "Etykieta została pobrana.",
+      "refresh": "Odśwież",
+      "cancel": "Anuluj przesyłkę",
+      "labelSection": "Etykieta",
+      "labelPrice": "Pierwsze pobranie etykiety: {{price}} netto",
+      "labelIssued": "Etykieta wystawiona: {{at}}",
+      "labelPending": "Etykieta będzie dostępna po zarejestrowaniu przesyłki u przewoźnika.",
+      "parcel": "Przesyłka",
+      "tracking": "Numer przesyłki",
+      "trackingPending": "Jeszcze nie nadano",
+      "service": "Usługa",
+      "size": "Rozmiar",
+      "weight": "Waga",
+      "source": "Źródło",
+      "reference": "Numer referencyjny",
+      "comments": "Uwagi",
+      "created": "Utworzona",
+      "deliveredAt": "Doręczona",
+      "receiver": "Odbiorca",
+      "receiverName": "Imię i nazwisko",
+      "receiverCompany": "Firma",
+      "email": "E-mail",
+      "phone": "Telefon",
+      "locker": "Paczkomat",
+      "address": "Adres",
+      "creating": {
+        "title": "Rejestrujemy przesyłkę u przewoźnika",
+        "text": "To trwa kilka sekund. Strona odświeży się sama, gdy etykieta będzie gotowa."
+      },
+      "failed": {
+        "title": "Przewoźnik nie przyjął przesyłki",
+        "REJECTED": "Przewoźnik odrzucił dane przesyłki. Utwórz nową przesyłkę z poprawionymi danymi.",
+        "TIMEOUT": "Przewoźnik nie odpowiedział na czas. Utwórz przesyłkę ponownie.",
+        "UNAVAILABLE": "Przewoźnik jest chwilowo niedostępny. Spróbuj utworzyć przesyłkę za chwilę.",
+        "UNKNOWN": "Nie udało się zarejestrować przesyłki. Utwórz ją ponownie."
+      }
+    },
+    "cancelDialog": {
+      "title": "Anulować przesyłkę {{number}}?",
+      "description": "Przewoźnik nie odbierze paczki, a etykieta przestanie być ważna. Tej operacji nie można cofnąć.",
+      "confirm": "Anuluj przesyłkę",
+      "keep": "Nie anuluj",
+      "done": "Przesyłka {{number}} została anulowana."
+    },
+    "timeline": {
+      "title": "Historia przesyłki",
+      "empty": "Brak zdarzeń."
+    },
+    "simulation": {
+      "badge": "Przewoźnik testowy",
+      "listHint": "Przesyłki nie trafiają do prawdziwego przewoźnika. Statusy ustawisz ręcznie na karcie przesyłki.",
+      "title": "Symulacja przewoźnika (tryb testowy)",
+      "hint": "Przewoźnik testowy nie przekazuje paczek dalej. Ustaw kolejny status, aby sprawdzić, jak zmienia się zamówienie.",
+      "move": "Symuluj: {{status}}",
+      "none": "Z tego statusu nie ma dalszych kroków."
+    },
+    "salesOrder": {
+      "title": "Kurier",
+      "send": "Wyślij kurierem",
+      "empty": "Do tego zamówienia nie wysłano jeszcze żadnej paczki.",
+      "source": "Zamówienie sprzedaży {{number}}"
+    },
+    "pool": {
+      "send": "Wyślij kurierem",
+      "source": "Przesyłka {{number}} z puli (dostawa własna)"
+    },
+    "buyer": {
+      "title": "Przesyłka kurierska",
+      "status": "Status",
+      "parcel": "Przesyłka",
+      "service": "Odbiór",
+      "tracking": "Numer przesyłki",
+      "trackingPending": "Jeszcze nie nadano",
+      "openTracking": "(otwiera śledzenie w nowej karcie)",
+      "deliveredAt": "Doręczona"
+    },
+    "errors": {
+      "carrierSays": "Odpowiedź przewoźnika: {{text}}",
+      "generic": {
+        "title": "Nie udało się wykonać operacji",
+        "description": "Spróbuj ponownie za chwilę.",
+        "descriptionWithId": "Spróbuj ponownie za chwilę. Numer zgłoszenia: {{id}}."
+      },
+      "MODULE_NOT_ENABLED": {
+        "title": "Moduł Kurierzy jest wyłączony",
+        "description": "Włącz moduł Kurierzy w planie i modułach firmy, aby wysyłać paczki kurierem."
+      },
+      "COURIER_PROVIDER_UNAVAILABLE": {
+        "title": "Przewoźnik jest niedostępny",
+        "description": "Nie udało się połączyć z przewoźnikiem. Spróbuj ponownie za kilka minut."
+      },
+      "COURIER_PROVIDER_TIMEOUT": {
+        "title": "Przewoźnik nie odpowiedział na czas",
+        "description": "Sprawdź listę przesyłek, a jeśli paczki nie ma, utwórz ją ponownie."
+      },
+      "COURIER_PROVIDER_REJECTED": {
+        "title": "Przewoźnik odrzucił przesyłkę",
+        "description": "Popraw dane odbiorcy lub paczki i spróbuj ponownie."
+      },
+      "COURIER_LABEL_NOT_READY": {
+        "title": "Etykieta nie jest jeszcze gotowa",
+        "description": "Poczekaj, aż przesyłka zmieni status na „Etykieta gotowa”, i pobierz etykietę ponownie."
+      },
+      "COURIER_INVALID_STATE": {
+        "title": "Nie można tego zrobić w obecnym statusie",
+        "description": "Status przesyłki zmienił się lub nie pozwala na tę operację. Odśwież stronę."
+      },
+      "COURIER_SOURCE_INVALID": {
+        "title": "Nie można wysłać tego zamówienia kurierem",
+        "description": "Sprawdź zamówienie i dane dostawy: paczkomat wymaga kodu, kurier adresu, a przesyłka z puli musi być gotowa do planowania."
+      },
+      "COURIER_ALREADY_EXISTS": {
+        "title": "Ta przesyłka ma już paczkę kurierską",
+        "description": "Otwórz istniejącą paczkę albo anuluj ją, zanim utworzysz nową."
+      },
+      "COURIER_SIMULATION_UNAVAILABLE": {
+        "title": "Symulacja jest niedostępna",
+        "description": "Statusy można ustawiać ręcznie tylko dla przewoźnika testowego."
+      },
+      "COURIER_PARAM_INVALID": {
+        "title": "Dane przesyłki są niepoprawne",
+        "description": "Sprawdź wagę, numer telefonu i pozostałe pola formularza."
+      }
+    }
+  }
+}

@@ -41,6 +41,7 @@ import { Route as SupplierOrdersRouteImport } from './routes/supplier/orders'
 import { Route as SupplierLoadingRouteImport } from './routes/supplier/loading'
 import { Route as SupplierFinanceRouteImport } from './routes/supplier/finance'
 import { Route as SupplierDashboardRouteImport } from './routes/supplier/dashboard'
+import { Route as SupplierCouriersRouteImport } from './routes/supplier/couriers'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsNotificationsRouteImport } from './routes/settings/notifications'
 import { Route as LogisticsTransfersRouteImport } from './routes/logistics/transfers'
@@ -99,6 +100,7 @@ import { Route as SupplierPricingIndexRouteImport } from './routes/supplier/pric
 import { Route as SupplierOrdersIndexRouteImport } from './routes/supplier/orders.index'
 import { Route as SupplierOffersIndexRouteImport } from './routes/supplier/offers.index'
 import { Route as SupplierLoadingIndexRouteImport } from './routes/supplier/loading.index'
+import { Route as SupplierCouriersIndexRouteImport } from './routes/supplier/couriers.index'
 import { Route as SupplierBidsIndexRouteImport } from './routes/supplier/bids.index'
 import { Route as LogisticsRoutesIndexRouteImport } from './routes/logistics/routes.index'
 import { Route as LogisticsPlannerIndexRouteImport } from './routes/logistics/planner.index'
@@ -143,6 +145,7 @@ import { Route as SupplierInventoryDocumentsRouteImport } from './routes/supplie
 import { Route as SupplierInventoryBatchesRouteImport } from './routes/supplier/inventory.batches'
 import { Route as SupplierInventoryAnalysisRouteImport } from './routes/supplier/inventory.analysis'
 import { Route as SupplierInventoryAbcXyzRouteImport } from './routes/supplier/inventory.abc-xyz'
+import { Route as SupplierCouriersIdRouteImport } from './routes/supplier/couriers.$id'
 import { Route as SupplierCatalogProposalsRouteImport } from './routes/supplier/catalog.proposals'
 import { Route as SupplierCatalogNewRouteImport } from './routes/supplier/catalog.new'
 import { Route as LogisticsRoutesPlannerRouteImport } from './routes/logistics/routes.planner'
@@ -399,6 +402,11 @@ const SupplierFinanceRoute = SupplierFinanceRouteImport.update({
 const SupplierDashboardRoute = SupplierDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => SupplierRouteRoute,
+} as any)
+const SupplierCouriersRoute = SupplierCouriersRouteImport.update({
+  id: '/couriers',
+  path: '/couriers',
   getParentRoute: () => SupplierRouteRoute,
 } as any)
 const SettingsProfileRoute = SettingsProfileRouteImport.update({
@@ -691,6 +699,11 @@ const SupplierLoadingIndexRoute = SupplierLoadingIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SupplierLoadingRoute,
 } as any)
+const SupplierCouriersIndexRoute = SupplierCouriersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SupplierCouriersRoute,
+} as any)
 const SupplierBidsIndexRoute = SupplierBidsIndexRouteImport.update({
   id: '/bids/',
   path: '/bids/',
@@ -922,6 +935,11 @@ const SupplierInventoryAbcXyzRoute = SupplierInventoryAbcXyzRouteImport.update({
   id: '/inventory/abc-xyz',
   path: '/inventory/abc-xyz',
   getParentRoute: () => SupplierRouteRoute,
+} as any)
+const SupplierCouriersIdRoute = SupplierCouriersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => SupplierCouriersRoute,
 } as any)
 const SupplierCatalogProposalsRoute =
   SupplierCatalogProposalsRouteImport.update({
@@ -1533,6 +1551,7 @@ export interface FileRoutesByFullPath {
   '/logistics/transfers': typeof LogisticsTransfersRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/supplier/couriers': typeof SupplierCouriersRouteWithChildren
   '/supplier/dashboard': typeof SupplierDashboardRoute
   '/supplier/finance': typeof SupplierFinanceRoute
   '/supplier/loading': typeof SupplierLoadingRouteWithChildren
@@ -1583,6 +1602,7 @@ export interface FileRoutesByFullPath {
   '/logistics/routes/planner': typeof LogisticsRoutesPlannerRoute
   '/supplier/catalog/new': typeof SupplierCatalogNewRoute
   '/supplier/catalog/proposals': typeof SupplierCatalogProposalsRoute
+  '/supplier/couriers/$id': typeof SupplierCouriersIdRoute
   '/supplier/inventory/abc-xyz': typeof SupplierInventoryAbcXyzRoute
   '/supplier/inventory/analysis': typeof SupplierInventoryAnalysisRouteWithChildren
   '/supplier/inventory/batches': typeof SupplierInventoryBatchesRouteWithChildren
@@ -1627,6 +1647,7 @@ export interface FileRoutesByFullPath {
   '/logistics/planner': typeof LogisticsPlannerIndexRoute
   '/logistics/routes/': typeof LogisticsRoutesIndexRoute
   '/supplier/bids': typeof SupplierBidsIndexRoute
+  '/supplier/couriers/': typeof SupplierCouriersIndexRoute
   '/supplier/loading/': typeof SupplierLoadingIndexRoute
   '/supplier/offers': typeof SupplierOffersIndexRoute
   '/supplier/orders/': typeof SupplierOrdersIndexRoute
@@ -1797,6 +1818,7 @@ export interface FileRoutesByTo {
   '/logistics/routes/planner': typeof LogisticsRoutesPlannerRoute
   '/supplier/catalog/new': typeof SupplierCatalogNewRoute
   '/supplier/catalog/proposals': typeof SupplierCatalogProposalsRoute
+  '/supplier/couriers/$id': typeof SupplierCouriersIdRoute
   '/supplier/inventory/abc-xyz': typeof SupplierInventoryAbcXyzRoute
   '/supplier/inventory/analysis': typeof SupplierInventoryAnalysisRouteWithChildren
   '/supplier/inventory/finance': typeof SupplierInventoryFinanceRouteWithChildren
@@ -1835,6 +1857,7 @@ export interface FileRoutesByTo {
   '/logistics/planner': typeof LogisticsPlannerIndexRoute
   '/logistics/routes': typeof LogisticsRoutesIndexRoute
   '/supplier/bids': typeof SupplierBidsIndexRoute
+  '/supplier/couriers': typeof SupplierCouriersIndexRoute
   '/supplier/loading': typeof SupplierLoadingIndexRoute
   '/supplier/offers': typeof SupplierOffersIndexRoute
   '/supplier/orders': typeof SupplierOrdersIndexRoute
@@ -1975,6 +1998,7 @@ export interface FileRoutesById {
   '/logistics/transfers': typeof LogisticsTransfersRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/supplier/couriers': typeof SupplierCouriersRouteWithChildren
   '/supplier/dashboard': typeof SupplierDashboardRoute
   '/supplier/finance': typeof SupplierFinanceRoute
   '/supplier/loading': typeof SupplierLoadingRouteWithChildren
@@ -2025,6 +2049,7 @@ export interface FileRoutesById {
   '/logistics/routes/planner': typeof LogisticsRoutesPlannerRoute
   '/supplier/catalog/new': typeof SupplierCatalogNewRoute
   '/supplier/catalog/proposals': typeof SupplierCatalogProposalsRoute
+  '/supplier/couriers/$id': typeof SupplierCouriersIdRoute
   '/supplier/inventory/abc-xyz': typeof SupplierInventoryAbcXyzRoute
   '/supplier/inventory/analysis': typeof SupplierInventoryAnalysisRouteWithChildren
   '/supplier/inventory/batches': typeof SupplierInventoryBatchesRouteWithChildren
@@ -2069,6 +2094,7 @@ export interface FileRoutesById {
   '/logistics/planner/': typeof LogisticsPlannerIndexRoute
   '/logistics/routes/': typeof LogisticsRoutesIndexRoute
   '/supplier/bids/': typeof SupplierBidsIndexRoute
+  '/supplier/couriers/': typeof SupplierCouriersIndexRoute
   '/supplier/loading/': typeof SupplierLoadingIndexRoute
   '/supplier/offers/': typeof SupplierOffersIndexRoute
   '/supplier/orders/': typeof SupplierOrdersIndexRoute
@@ -2210,6 +2236,7 @@ export interface FileRouteTypes {
     | '/logistics/transfers'
     | '/settings/notifications'
     | '/settings/profile'
+    | '/supplier/couriers'
     | '/supplier/dashboard'
     | '/supplier/finance'
     | '/supplier/loading'
@@ -2260,6 +2287,7 @@ export interface FileRouteTypes {
     | '/logistics/routes/planner'
     | '/supplier/catalog/new'
     | '/supplier/catalog/proposals'
+    | '/supplier/couriers/$id'
     | '/supplier/inventory/abc-xyz'
     | '/supplier/inventory/analysis'
     | '/supplier/inventory/batches'
@@ -2304,6 +2332,7 @@ export interface FileRouteTypes {
     | '/logistics/planner'
     | '/logistics/routes/'
     | '/supplier/bids'
+    | '/supplier/couriers/'
     | '/supplier/loading/'
     | '/supplier/offers'
     | '/supplier/orders/'
@@ -2474,6 +2503,7 @@ export interface FileRouteTypes {
     | '/logistics/routes/planner'
     | '/supplier/catalog/new'
     | '/supplier/catalog/proposals'
+    | '/supplier/couriers/$id'
     | '/supplier/inventory/abc-xyz'
     | '/supplier/inventory/analysis'
     | '/supplier/inventory/finance'
@@ -2512,6 +2542,7 @@ export interface FileRouteTypes {
     | '/logistics/planner'
     | '/logistics/routes'
     | '/supplier/bids'
+    | '/supplier/couriers'
     | '/supplier/loading'
     | '/supplier/offers'
     | '/supplier/orders'
@@ -2651,6 +2682,7 @@ export interface FileRouteTypes {
     | '/logistics/transfers'
     | '/settings/notifications'
     | '/settings/profile'
+    | '/supplier/couriers'
     | '/supplier/dashboard'
     | '/supplier/finance'
     | '/supplier/loading'
@@ -2701,6 +2733,7 @@ export interface FileRouteTypes {
     | '/logistics/routes/planner'
     | '/supplier/catalog/new'
     | '/supplier/catalog/proposals'
+    | '/supplier/couriers/$id'
     | '/supplier/inventory/abc-xyz'
     | '/supplier/inventory/analysis'
     | '/supplier/inventory/batches'
@@ -2745,6 +2778,7 @@ export interface FileRouteTypes {
     | '/logistics/planner/'
     | '/logistics/routes/'
     | '/supplier/bids/'
+    | '/supplier/couriers/'
     | '/supplier/loading/'
     | '/supplier/offers/'
     | '/supplier/orders/'
@@ -3070,6 +3104,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/supplier/dashboard'
       preLoaderRoute: typeof SupplierDashboardRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
+    '/supplier/couriers': {
+      id: '/supplier/couriers'
+      path: '/couriers'
+      fullPath: '/supplier/couriers'
+      preLoaderRoute: typeof SupplierCouriersRouteImport
       parentRoute: typeof SupplierRouteRoute
     }
     '/settings/profile': {
@@ -3478,6 +3519,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierLoadingIndexRouteImport
       parentRoute: typeof SupplierLoadingRoute
     }
+    '/supplier/couriers/': {
+      id: '/supplier/couriers/'
+      path: '/'
+      fullPath: '/supplier/couriers/'
+      preLoaderRoute: typeof SupplierCouriersIndexRouteImport
+      parentRoute: typeof SupplierCouriersRoute
+    }
     '/supplier/bids/': {
       id: '/supplier/bids/'
       path: '/bids'
@@ -3785,6 +3833,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/supplier/inventory/abc-xyz'
       preLoaderRoute: typeof SupplierInventoryAbcXyzRouteImport
       parentRoute: typeof SupplierRouteRoute
+    }
+    '/supplier/couriers/$id': {
+      id: '/supplier/couriers/$id'
+      path: '/$id'
+      fullPath: '/supplier/couriers/$id'
+      preLoaderRoute: typeof SupplierCouriersIdRouteImport
+      parentRoute: typeof SupplierCouriersRoute
     }
     '/supplier/catalog/proposals': {
       id: '/supplier/catalog/proposals'
@@ -4861,6 +4916,19 @@ const SettingsRouteRouteWithChildren = SettingsRouteRoute._addFileChildren(
   SettingsRouteRouteChildren,
 )
 
+interface SupplierCouriersRouteChildren {
+  SupplierCouriersIdRoute: typeof SupplierCouriersIdRoute
+  SupplierCouriersIndexRoute: typeof SupplierCouriersIndexRoute
+}
+
+const SupplierCouriersRouteChildren: SupplierCouriersRouteChildren = {
+  SupplierCouriersIdRoute: SupplierCouriersIdRoute,
+  SupplierCouriersIndexRoute: SupplierCouriersIndexRoute,
+}
+
+const SupplierCouriersRouteWithChildren =
+  SupplierCouriersRoute._addFileChildren(SupplierCouriersRouteChildren)
+
 interface SupplierLoadingRouteChildren {
   SupplierLoadingSlotIdRoute: typeof SupplierLoadingSlotIdRoute
   SupplierLoadingIndexRoute: typeof SupplierLoadingIndexRoute
@@ -5128,6 +5196,7 @@ const SupplierInventoryTransfersRouteWithChildren =
   )
 
 interface SupplierRouteRouteChildren {
+  SupplierCouriersRoute: typeof SupplierCouriersRouteWithChildren
   SupplierDashboardRoute: typeof SupplierDashboardRoute
   SupplierFinanceRoute: typeof SupplierFinanceRoute
   SupplierLoadingRoute: typeof SupplierLoadingRouteWithChildren
@@ -5166,6 +5235,7 @@ interface SupplierRouteRouteChildren {
 }
 
 const SupplierRouteRouteChildren: SupplierRouteRouteChildren = {
+  SupplierCouriersRoute: SupplierCouriersRouteWithChildren,
   SupplierDashboardRoute: SupplierDashboardRoute,
   SupplierFinanceRoute: SupplierFinanceRoute,
   SupplierLoadingRoute: SupplierLoadingRouteWithChildren,

@@ -90,7 +90,7 @@ class PartnerSeedIT {
         assertThat(self.get("base_price_net").toString()).isEqualTo("60.00");
         assertThat(self.get("price_per_km_net").toString()).isEqualTo("2.20");
         assertThat(jdbc.queryForObject("SELECT modules FROM company_entitlements WHERE company_id = ? AND version = 0",
-                String.class, PARTNER)).isEqualTo("MARKET,TRANSPORT");
+                String.class, PARTNER)).isEqualTo("MARKET,TRANSPORT,COURIERS");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM fleet_audit WHERE carrier_company_id = ?", Integer.class, PARTNER))
                 .isEqualTo(6);
     }

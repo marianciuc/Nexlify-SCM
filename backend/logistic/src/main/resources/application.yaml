@@ -53,6 +53,15 @@ logistics:
     min-run-interval: PT2M
     solver-permits: 1
     price-per-vehicle: ${TRANSPORT_PRICE_PLN_PER_VEHICLE:39.00}
+  # WS-7 external carriers: live InPost ShipX only when both env values are set (sandbox host by default), else the Fake.
+  courier:
+    price-per-label: ${COURIER_PRICE_PLN_PER_LABEL:2.50}
+    inpost:
+      base-url: ${INPOST_SHIPX_BASE_URL:https://sandbox-api-shipx-pl.easypack24.net}
+      token: ${INPOST_SHIPX_TOKEN:}
+      organization-id: ${INPOST_SHIPX_ORGANIZATION_ID:}
+    poll:
+      enabled: ${LOGISTICS_COURIER_POLL:true}
   user-events:
     consumer-group: ${LOGISTICS_USER_EVENTS_GROUP:logistic-user-events}
   tariff:

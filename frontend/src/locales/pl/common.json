@@ -316,6 +316,17 @@
     "integrationConnection": {
       "ACTIVE": "Aktywne",
       "REVOKED": "Unieważniony"
+    },
+    "courier": {
+      "CREATED": "Utworzona",
+      "LABEL_READY": "Etykieta gotowa",
+      "IN_TRANSIT": "W drodze",
+      "OUT_FOR_DELIVERY": "W doręczeniu",
+      "READY_FOR_PICKUP": "Gotowa do odbioru",
+      "DELIVERED": "Doręczona",
+      "RETURNED": "Zwrócona",
+      "CANCELLED": "Anulowana",
+      "FAILED": "Błąd przewoźnika"
     }
   },
   "tier": {

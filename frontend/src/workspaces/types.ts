@@ -20,8 +20,8 @@ export type Item = {
   search?: Record<string, string>;
   /** Permission checked with `can`; defaults to `route:<url>` (screen registry 82, then workspace membership). */
   permission?: Permission;
-  /** Plan module the item needs (WS-0, WS-6): hidden for a company without it (e.g. marketplace order fulfilment, Transport). */
-  module?: 'MARKET' | 'TRANSPORT';
+  /** Plan module the item needs (WS-0, WS-6, WS-7): hidden for a company without it (e.g. marketplace order fulfilment, Transport). */
+  module?: 'MARKET' | 'TRANSPORT' | 'COURIERS';
   /** Count badge next to the label: `newMixups` = hints waiting for a decision (WS-1). */
   badge?: 'newMixups';
   icon: ReactNode;

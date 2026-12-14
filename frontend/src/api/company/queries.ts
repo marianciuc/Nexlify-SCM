@@ -954,6 +954,12 @@ export function useTransportEnabled(): boolean {
   return data ? data.modules.includes('TRANSPORT') : true;
 }
 
+/** COURIERS module of the company (courier delivery, WS-7); `true` while unknown. */
+export function useCouriersEnabled(): boolean {
+  const { data } = useSubscription();
+  return Array.isArray(data?.modules) ? data.modules.includes('COURIERS') : true;
+}
+
 /** A plan feature of the company; `true` while the subscription is loading (like `useMarketEnabled`). */
 export function useHasFeature(code: PlanFeatureCode): boolean {
   const { data } = useSubscription();

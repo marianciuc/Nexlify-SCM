@@ -259,6 +259,18 @@ const SCREEN_MACHINES = {
     },
     poolTransfer: {INSERTED: ['success', Check], IN_POOL: ['info', CircleDashed], NOT_INSERTABLE: ['danger', TriangleAlert]},
     tripStop: {PENDING: ['neutral'], PICKED_UP: ['success'], DELIVERED: ['success'], DELIVERY_FAILED: ['danger']},
+    // courier parcels (WS-7)
+    courier: {
+        CREATED: ['neutral', Clock],
+        LABEL_READY: ['info', Tag],
+        IN_TRANSIT: ['progress', Truck],
+        OUT_FOR_DELIVERY: ['progress', Truck],
+        READY_FOR_PICKUP: ['warning', PackageCheck],
+        DELIVERED: ['success', CircleCheck],
+        RETURNED: ['warning', RefreshCw],
+        CANCELLED: ['muted', Ban],
+        FAILED: ['danger', TriangleAlert],
+    },
     // Sprzedaż (SCR-213/204/215/226)
     salesStage: {
         risk: ['danger', ShieldAlert],

@@ -18,6 +18,7 @@ import { DocumentNumber } from '@/components/money/DocumentNumber';
 import { PriceSourceTag } from '@/components/money/PriceSourceTag';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
+import { BuyerParcelsPanel } from '@/features/courier/BuyerParcelsPanel';
 import { PodPhotoGallery } from '@/features/logistics/pod/PodPhotoGallery';
 import { formatDateTime, formatMoney, formatQuantity } from '@/lib/format';
 import type { OrderStatus } from '@/types/scm-domain';
@@ -86,19 +87,26 @@ export function OrderOverviewTab({ order }: { order: PurchaseOrder }) {
 
 export function OrderDeliveryTab({ order, onTrack, onPod }: { order: PurchaseOrder; onTrack: () => void; onPod: () => void }) {
   const { t } = useTranslation();
+  // the parcels the seller sent by courier (hidden while there is none)
+  const parcels = <BuyerParcelsPanel orderId={order.id} />;
   if (!order.shipment) {
     return (
-      <Section>
-        <EmptyState
-          size='inline'
-          icon={PackageOpen}
-          title={t('buyer.order.noShipment.title')}
-          description={t('buyer.order.noShipment.description', { window: orderWindowLabel(order) })}
-        />
-      </Section>
+      <div className='flex min-w-0 flex-col gap-5'>
+        {fixturesEnabled() ? null : parcels}
+        <Section>
+          <EmptyState
+            size='inline'
+            icon={PackageOpen}
+            title={t('buyer.order.noShipment.title')}
+            description={t('buyer.order.noShipment.description', { window: orderWindowLabel(order) })}
+          />
+        </Section>
+      </div>
     );
   }
   return (
+    <div className='flex min-w-0 flex-col gap-5'>
+    {fixturesEnabled() ? null : parcels}
     <Section
       title={t('buyer.order.shipmentTitle')}
       actions={
@@ -130,6 +138,7 @@ export function OrderDeliveryTab({ order, onTrack, onPod }: { order: PurchaseOrd
       {/* Live mode: PoD photos uploaded by the driver (logistic PoD store); the PoD summary dialog is fixture-only. */}
       {!fixturesEnabled() && order.shipment.deliveredAt ? <PodPhotoGallery orderId={order.id} className='mt-4' /> : null}
     </Section>
+    </div>
   );
 }
 

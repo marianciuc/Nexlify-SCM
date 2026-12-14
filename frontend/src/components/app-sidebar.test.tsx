@@ -20,7 +20,7 @@ vi.mock('@tanstack/react-router', async importOriginal => ({
     </a>
   ),
 }));
-vi.mock('@/api/company', () => ({ useMarketEnabled: () => true, useTransportEnabled: () => true }));
+vi.mock('@/api/company', () => ({ useMarketEnabled: () => true, useTransportEnabled: () => true, useCouriersEnabled: () => true }));
 vi.mock('@/api/warehouse/mixups', () => ({ useNewMixupCount: () => 0 }));
 vi.mock('@/components/navigation/WorkspaceSwitcher', () => ({ WorkspaceSwitcher: () => null }));
 

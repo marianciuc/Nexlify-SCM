@@ -2,7 +2,7 @@
 
 > Generated from the Java sources by `python3 docs/contracts/scripts/extract_error_codes.py --markdown` (do not edit the tables by hand; regenerate). CI check: `--check` fails when a code in `backend/*/src/main` is missing here or a documented code no longer exists. Source of truth: vault note 05 §7.1, `platform-commons` `ErrorCodes`, service error factories (`OrderErrors`, `LogisticsErrors`, rfq `Errors`, `BillingErrors`, …).
 
-**Totals:** 414 distinct codes, 956 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
+**Totals:** 423 distinct codes, 976 throw sites, 12 generic (platform-commons) codes, 41 field-level `errors[].code` values.
 
 ## 0. Response shape and precedence
 
@@ -307,13 +307,22 @@ One code = one HTTP status (checked by `--check`). Exception → status: `BadReq
 | `WAREHOUSE_REQUIRED` | 422 | `ProposalSubmitService.initialReceipt` — ValidationException | “stock.warehouseId is required” |
 | `WAREHOUSE_UNKNOWN` | 422 | `ImportService.receipt`, `ImportService.resolveWarehouse` — ValidationException via ImportService.invalid | “Seller has no warehouse”; “Unknown warehouse code {code}” |
 
-## 7. logistic (51 codes)
+## 7. logistic (60 codes)
 
 | Code | HTTP | Raised in (class.method — exception) | When (detail text from code) |
 |---|---|---|---|
 | `AT_RISK_ACTION_UNKNOWN` | 422 | `OperationsService.atRiskAction` — ValidationException via LogisticsErrors.unprocessable | “{input.action()}” |
 | `COMMAND_INVALID` | 422 | `DirectShipments.createDirect`, `ShipmentService.createShipments` — ValidationException via LogisticsErrors.unprocessable | “DirectDeliveryRequested without salesOrderId/companyId”; “CreateShipments without orderId” |
 | `CONSTRAINT_VIOLATION` | 422 | `LogisticsProblemAdvice.constraint` — ProblemDetail | “{json.write(ex.getViolation())}” |
+| `COURIER_ALREADY_EXISTS` | 409 | `CourierService.reserve` — ConflictException via LogisticsErrors.conflict | “The shipment already has a courier parcel” |
+| `COURIER_INVALID_STATE` | 409 | `CourierService.cancel`, `CourierService.simulate` — ConflictException via LogisticsErrors.conflict | “A parcel in status {en.getStatus()} cannot be cancelled”; “The carrier no longer accepts a cancellation”; “A parcel in status {en.getStatus()} cannot move” |
+| `COURIER_LABEL_NOT_READY` | 409 | `CourierService.label`, `CourierService.toDomain` — ConflictException via LogisticsErrors.conflict, DomainException | “{e.getMessage()}”; “The label is not available in status {en.getStatus()}” |
+| `COURIER_PARAM_INVALID` | 422 | `CourierController.label`, `CourierController.list`, `CourierController.phone`, `CourierController.usage` — ValidationException via LogisticsErrors.unprocessable | “limit must be 1..100”; “format must be pdf, zpl or epl”; “month must be YYYY-MM”; “phone must have 9 digits” |
+| `COURIER_PROVIDER_REJECTED` | 422 | `CourierService.toDomain` — DomainException | “{e.getMessage()}” |
+| `COURIER_PROVIDER_TIMEOUT` | 504 | `CourierService.toDomain` — DomainException | “{e.getMessage()}” |
+| `COURIER_PROVIDER_UNAVAILABLE` | 502 | `CourierService.carrierOf`, `CourierService.toDomain` — DomainException | “The carrier {en.getProvider()} is not configured on this deployment”; “{e.getMessage()}” |
+| `COURIER_SIMULATION_UNAVAILABLE` | 409 | `CourierService.simulate` — ConflictException via LogisticsErrors.conflict | “Only parcels of the test carrier can be simulated” |
+| `COURIER_SOURCE_INVALID` | 422 | `CourierService.reserve`, `CourierService.simulate`, `CourierService.validate` — ValidationException via LogisticsErrors.unprocessable | “A locker shipment needs a locker code and no address”; “A courier shipment needs an address and no locker code”; “The source id is missing”; “The shipment is not ready for dispatch” … |
 | `CREW_RATES_INVALID` | 422 | `CrewRatesService.update` — ValidationException via LogisticsErrors.unprocessable | “{e.getMessage()}” |
 | `DEPOT_CODE_TAKEN` | 409 | `FleetService.saveDepot` — ConflictException via LogisticsErrors.conflict | “{code}” |
 | `DEPOT_UNKNOWN` | 422 | `FleetService.save`, `FleetService.updateDriverCard`, `PlanningRunService.partnerDefaults`, `PlanningRunService.requireOwnDepots` — ValidationException via LogisticsErrors.unprocessable | “{input.depot()}”; “{depot}”; “Add a depot first”; “Select a depot” … |
