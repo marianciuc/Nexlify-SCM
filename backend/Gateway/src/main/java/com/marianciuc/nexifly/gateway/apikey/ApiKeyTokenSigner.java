@@ -46,7 +46,10 @@ public class ApiKeyTokenSigner {
         }
     }
 
-    public String sign(ApiKeyEntry entry) {
+    /** Name of the claim that binds the token to the exact key used (SHA-256 of the key). */
+    public static final String KEY_HASH_CLAIM = "api_key_hash";
+
+    public String sign(ApiKeyEntry entry, String keyHash) {
         Instant now = clock.instant();
         JWTClaimsSet claims = new JWTClaimsSet.Builder()
                 .issuer(ISSUER)
@@ -57,6 +60,7 @@ public class ApiKeyTokenSigner {
                 .claim("user_id", entry.connectionId())
                 .claim("company_id", entry.companyId())
                 .claim("api_key_id", entry.connectionId())
+                .claim(KEY_HASH_CLAIM, keyHash)
                 .claim("capabilities", List.copyOf(entry.capabilities()))
                 .claim("realm_access", Map.of("roles", List.of(ROLE)))
                 .build();

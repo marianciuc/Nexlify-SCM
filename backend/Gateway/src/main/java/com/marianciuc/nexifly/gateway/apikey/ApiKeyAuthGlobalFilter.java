@@ -103,7 +103,8 @@ public class ApiKeyAuthGlobalFilter implements GlobalFilter, Ordered {
         if (!value.startsWith(KEY_PREFIX) || value.length() > MAX_KEY_LENGTH) {
             return invalid(exchange);
         }
-        return redis.opsForValue().get(REDIS_KEY + sha256(value))
+        String keyHash = sha256(value);
+        return redis.opsForValue().get(REDIS_KEY + keyHash)
                 .map(payload -> new Lookup(parse(payload).orElse(null), false))
                 .defaultIfEmpty(Lookup.UNKNOWN)
                 .onErrorResume(ex -> {
@@ -115,7 +116,7 @@ public class ApiKeyAuthGlobalFilter implements GlobalFilter, Ordered {
                         return GatewayProblems.write(exchange, HttpStatus.SERVICE_UNAVAILABLE, "AUTH_UNAVAILABLE",
                                 "Authentication store unavailable");
                     }
-                    return lookup.entry() == null ? invalid(exchange) : authorize(sanitized, lookup.entry(), chain);
+                    return lookup.entry() == null ? invalid(exchange) : authorize(sanitized, lookup.entry(), keyHash, chain);
                 });
     }
 
@@ -124,7 +125,7 @@ public class ApiKeyAuthGlobalFilter implements GlobalFilter, Ordered {
         static final Lookup UNAVAILABLE = new Lookup(null, true);
     }
 
-    private Mono<Void> authorize(ServerWebExchange exchange, ApiKeyEntry entry, GatewayFilterChain chain) {
+    private Mono<Void> authorize(ServerWebExchange exchange, ApiKeyEntry entry, String keyHash, GatewayFilterChain chain) {
         if (!entry.featureApi()) {
             return GatewayProblems.write(exchange, HttpStatus.PAYMENT_REQUIRED, "FEATURE_NOT_IN_PLAN",
                     "Feature API is not included in the current plan");
@@ -135,7 +136,7 @@ public class ApiKeyAuthGlobalFilter implements GlobalFilter, Ordered {
             return GatewayProblems.write(exchange, HttpStatus.FORBIDDEN, "API_KEY_SCOPE_DENIED",
                     "An API key cannot call this endpoint");
         }
-        String jwt = signer.sign(entry);
+        String jwt = signer.sign(entry, keyHash);
         SessionData identity = new SessionData(UUID.fromString(entry.connectionId()), null,
                 UUID.fromString(entry.companyId()), List.of(ApiKeyTokenSigner.ROLE), entry.capabilities(), jwt);
         exchange.getAttributes().put(SessionData.EXCHANGE_ATTRIBUTE, identity);
