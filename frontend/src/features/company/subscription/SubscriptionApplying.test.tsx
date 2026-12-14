@@ -87,7 +87,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** A cheaper plan is chosen (MAGAZYN_PRO -> MAGAZYN): upgrades are paid first (checkout, see SubscriptionPayment.test.tsx). */
 async function choosePlan() {
+  state.subscription = { ...START_SUB, plan: 'MAGAZYN_PRO' };
   render(<SubscriptionScreen />, { wrapper });
   const card = await screen.findByTestId('plan-MAGAZYN');
   await act(async () => {

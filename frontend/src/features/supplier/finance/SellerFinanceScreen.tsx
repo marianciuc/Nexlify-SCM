@@ -1,9 +1,13 @@
+import { Link } from '@tanstack/react-router';
 import {
   Banknote,
   CalendarDays,
   CircleCheck,
+  CircleX,
+  CreditCard,
   Download,
   Eye,
+  Lock,
   Percent,
   ReceiptText,
   TrendingUp,
@@ -11,6 +15,7 @@ import {
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useAgreementsQuery, type AgreementView } from '@/api/billing/financing';
 import { useInvoicePdf } from '@/api/billing/invoice-pdf';
 import {
   useSellerFinanceQuery,
@@ -25,11 +30,13 @@ import { DataTable } from '@/components/data/DataTable';
 import { ActionsCell, type RowAction } from '@/components/data/DataTableCells';
 import { KpiCard } from '@/components/data/KpiCard';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { InfoNote } from '@/components/feedback/Notice';
 import { toast } from '@/components/overlays/toast';
 import { useUrlDialog } from '@/components/overlays/useUrlDialog';
 import { PdfViewerDialog } from '@/components/shell/PdfViewerDialog';
 import { StatusChip } from '@/components/status/StatusChip';
 import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { Tabs, TabsCount, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { downloadCsv } from '@/lib/csv';
 import { EMPTY_VALUE, formatDate, formatMoney, formatWeekdayDate } from '@/lib/format';
@@ -39,13 +46,14 @@ import { pct, ReportsNav } from '../common/sales';
 
 import { RegisterTransferDialog } from './RegisterTransferDialog';
 
-type Tab = 'invoices' | 'payments' | 'payouts';
+type Tab = 'invoices' | 'payments' | 'payouts' | 'financing';
 const signed = (v: string) => (toGrosze(v) > 0 ? `+${formatMoney(v)}` : formatMoney(v));
 
 /** SCR-226 Finanse sprzedawcy. 84: .01 → DLG-214, .02 Faktura → DLG-010, .03 Eksport CSV. */
 export function SellerFinanceScreen() {
   const { t } = useTranslation();
   const query = useSellerFinanceQuery();
+  const agreements = useAgreementsQuery('seller');
   const transfer = useUrlDialog('DLG-214');
   const [tab, setTab] = React.useState<Tab>('invoices');
   const [preselect, setPreselect] = React.useState<string | null>(null);
@@ -132,7 +140,19 @@ export function SellerFinanceScreen() {
   const payoutColumns = React.useMemo<DataTableColumn<SellerPayout>[]>(
     () => [
       { id: 'date', header: t('supplier.sales.finance.payouts.date'), meta: { label: t('supplier.sales.finance.payouts.date'), mobile: 'title' }, cell: ({ row }) => formatWeekdayDate(row.original.date) },
-      { id: 'invoices', header: t('supplier.sales.finance.payouts.invoices'), meta: { label: t('supplier.sales.finance.payouts.invoices'), type: 'number', width: '120px' }, cell: ({ row }) => row.original.invoices },
+      {
+        id: 'source',
+        header: t('supplier.sales.finance.payouts.source'),
+        meta: { label: t('supplier.sales.finance.payouts.source'), width: '240px', mobile: 'subtitle' },
+        cell: ({ row }) => <span data-testid='payout-source'>{t(`supplier.sales.finance.payouts.sources.${row.original.source}`)}</span>,
+      },
+      {
+        id: 'order',
+        header: t('supplier.sales.finance.payouts.order'),
+        meta: { label: t('supplier.sales.finance.payouts.order'), type: 'mono', width: '170px' },
+        cell: ({ row }) => row.original.orderNumber ?? EMPTY_VALUE,
+      },
+      { id: 'invoices', header: t('supplier.sales.finance.payouts.invoices'), meta: { label: t('supplier.sales.finance.payouts.invoices'), type: 'number', width: '100px' }, cell: ({ row }) => row.original.invoices },
       {
         id: 'status',
         header: t('supplier.sales.finance.invoices.status'),
@@ -140,11 +160,35 @@ export function SellerFinanceScreen() {
         cell: ({ row }) =>
           row.original.status === 'PAID' ? (
             <StatusChip tone='success' icon={CircleCheck} label={t('supplier.sales.finance.payouts.paid')} />
+          ) : row.original.status === 'FAILED' ? (
+            <StatusChip tone='danger' icon={CircleX} label={t('supplier.sales.finance.payouts.failed')} />
           ) : (
             <StatusChip tone='info' icon={CalendarDays} label={t('supplier.sales.finance.payouts.planned')} />
           ),
       },
       { id: 'amount', header: t('supplier.sales.finance.payments.amount'), meta: { label: t('supplier.sales.finance.payments.amount'), type: 'number', width: '140px' }, cell: ({ row }) => <span className='type-body-strong'>{formatMoney(row.original.amount)}</span> },
+    ],
+    [t],
+  );
+
+  const financingColumns = React.useMemo<DataTableColumn<AgreementView>[]>(
+    () => [
+      { id: 'order', header: t('supplier.sales.finance.deferred.order'), meta: { label: t('supplier.sales.finance.deferred.order'), type: 'mono', width: '170px', mobile: 'title' }, cell: ({ row }) => row.original.orderNumber },
+      { id: 'buyer', header: t('supplier.sales.finance.invoices.buyer'), meta: { label: t('supplier.sales.finance.invoices.buyer'), mobile: 'subtitle' }, cell: ({ row }) => row.original.buyer },
+      { id: 'term', header: t('supplier.sales.finance.deferred.term'), meta: { label: t('supplier.sales.finance.deferred.term'), type: 'number', width: '110px' }, cell: ({ row }) => t('supplier.sales.finance.deferred.days', { count: row.original.termDays }) },
+      { id: 'due', header: t('supplier.sales.finance.deferred.due'), meta: { label: t('supplier.sales.finance.deferred.due'), width: '120px' }, cell: ({ row }) => formatDate(row.original.dueAt) },
+      { id: 'payout', header: t('supplier.sales.finance.deferred.payout'), meta: { label: t('supplier.sales.finance.deferred.payout'), type: 'number', width: '140px' }, cell: ({ row }) => <span className='type-body-strong'>{formatMoney(row.original.sellerPayout)}</span> },
+      {
+        id: 'status',
+        header: t('supplier.sales.finance.invoices.status'),
+        meta: { label: t('supplier.sales.finance.invoices.status'), width: '150px', mobile: 'trailing', headerClassName: 'pl-6', cellClassName: 'pl-6' },
+        cell: ({ row }) => (
+          <StatusChip
+            tone={row.original.status === 'REPAID' ? 'success' : row.original.status === 'OVERDUE' ? 'danger' : 'info'}
+            label={t(`supplier.sales.finance.deferred.status.${row.original.status}`)}
+          />
+        ),
+      },
     ],
     [t],
   );
@@ -171,6 +215,10 @@ export function SellerFinanceScreen() {
           subtitle: t('supplier.sales.finance.subtitle'),
           actions: (
             <>
+              <Link to='/supplier/payments' data-testid='finance-payments-link' className={buttonVariants({ variant: 'outline' })}>
+                <CreditCard aria-hidden />
+                {t('supplier.sales.finance.paymentsLink')}
+              </Link>
               <Button variant='outline' onClick={exportCsv} disabled={empty || !finance}>
                 <Download aria-hidden />
                 {t('supplier.sales.orders.export')}
@@ -240,6 +288,10 @@ export function SellerFinanceScreen() {
                 </TabsTrigger>
                 <TabsTrigger value='payments'>{t('supplier.sales.finance.tabs.payments')}</TabsTrigger>
                 <TabsTrigger value='payouts'>{t('supplier.sales.finance.tabs.payouts')}</TabsTrigger>
+                <TabsTrigger value='financing' data-testid='finance-tab-financing'>
+                  {t('supplier.sales.finance.tabs.financing')}
+                  {agreements.data?.length ? <TabsCount>{agreements.data.length}</TabsCount> : null}
+                </TabsTrigger>
               </TabsList>
             </Tabs>
             {tab === 'invoices' ? (
@@ -254,8 +306,21 @@ export function SellerFinanceScreen() {
               />
             ) : tab === 'payments' ? (
               <DataTable label={t('supplier.sales.finance.tabs.payments')} columns={paymentColumns} data={finance?.payments ?? []} getRowId={(p) => p.id} loading={loading} />
-            ) : (
+            ) : tab === 'payouts' ? (
               <DataTable label={t('supplier.sales.finance.tabs.payouts')} columns={payoutColumns} data={finance?.payouts ?? []} getRowId={(p) => p.id} loading={loading} />
+            ) : (
+              <div className='flex flex-col gap-3' data-testid='seller-deferred-list'>
+                <InfoNote icon={Lock}>{t('supplier.sales.finance.deferred.note')}</InfoNote>
+                <DataTable
+                  label={t('supplier.sales.finance.tabs.financing')}
+                  columns={financingColumns}
+                  data={agreements.data ?? []}
+                  getRowId={(a) => a.id}
+                  loading={agreements.isLoading}
+                  error={agreements.isError ? { onRetry: () => void agreements.refetch() } : null}
+                  empty={<EmptyState size='inline' title={t('supplier.sales.finance.deferred.empty')} />}
+                />
+              </div>
             )}
           </div>
         )}

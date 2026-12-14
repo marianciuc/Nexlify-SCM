@@ -63,6 +63,7 @@ export const SCREENS: ScreenEntry[] = [
   { id: 'SCR-223', path: '/supplier/profit/$orderId', roles: ['SAL', 'OWN', 'CFN'] }, // Rentowność zamówienia
   { id: 'SCR-224', path: '/supplier/inventory/abc-xyz', roles: ['SAL', 'OWN', 'WSV'] }, // Analiza ABC/XYZ
   { id: 'SCR-226', path: '/supplier/finance', roles: ['CFN', 'OWN'] }, // Finanse sprzedawcy
+  { id: 'SCR-228', path: '/supplier/payments', roles: ['SAL', 'OWN', 'CFN'] }, // Płatności sprzedawcy (WS-8)
   { id: 'SCR-227', path: '/supplier/scorecard', roles: ['SAL', 'OWN'] }, // Ocena sprzedawcy
   { id: 'SCR-301', path: '/supplier/inventory/map', roles: ['WSV', 'OWN', 'WOP'] }, // Magazyny
   { id: 'SCR-302', path: '/supplier/inventory/stock', roles: ['WOP', 'WSV', 'SAL', 'OWN'] }, // Stany magazynowe

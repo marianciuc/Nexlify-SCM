@@ -1,20 +1,22 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowRight, Banknote, CreditCard, Landmark, Lock, Truck } from 'lucide-react';
+import { ArrowRight, Banknote, CalendarClock, CreditCard, FlaskConical, Landmark, Lock, Smartphone, Truck } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useCreateAgreementMutation, useFinancingOfferQuery, type FinancingTermDays } from '@/api/billing/financing';
 import { useCreatePaymentMutation } from '@/api/billing/payments-queries';
 import type { PaymentMethod } from '@/api/billing/payments-types';
 import { fromGrosze, toGrosze } from '@/api/catalog/offers-pricing';
-import { newIdempotencyKey } from '@/api/http';
+import { isApiError, newIdempotencyKey } from '@/api/http';
 import type { PurchaseOrder } from '@/api/orders/purchase-types';
-import { InfoNote } from '@/components/feedback/Notice';
+import { InfoNote, Notice } from '@/components/feedback/Notice';
 import { RadioCard, RadioCardGroup } from '@/components/forms/RadioCard';
 import { FormDialog } from '@/components/overlays/FormDialog';
+import { toast } from '@/components/overlays/toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatMoney } from '@/lib/format';
+import { formatDate, formatMoney } from '@/lib/format';
 
 import { apiErrorCopy, errorCodeLabel, type ApiErrorCopy } from '../shared/api-error';
 import { TotalsList } from '../shared/TotalsList';
@@ -27,6 +29,8 @@ export interface PayOrderDialogProps {
   order: PurchaseOrder | null | undefined;
 }
 
+type PayChoice = PaymentMethod | 'deferred';
+
 const balanceOf = (order: PurchaseOrder) => fromGrosze(Math.max(0, toGrosze(order.totalGross) - toGrosze(order.paidGross)));
 const parseAmount = (value: string) => {
   const n = Number(value.replace(/\s|\u00a0/g, '').replace(',', '.'));
@@ -38,9 +42,13 @@ export function PayOrderDialog({ open, onOpenChange, order }: PayOrderDialogProp
   const { t } = useTranslation();
   const navigate = useNavigate();
   const create = useCreatePaymentMutation();
+  const createAgreement = useCreateAgreementMutation();
+  const offerQuery = useFinancingOfferQuery(order?.id, open && Boolean(order));
+  const offer = offerQuery.data;
+  const [termDays, setTermDays] = React.useState<FinancingTermDays>(14);
   const [scope, setScope] = React.useState<'full' | 'part'>('full');
   const [partial, setPartial] = React.useState('');
-  const [method, setMethod] = React.useState<PaymentMethod>('card');
+  const [method, setMethod] = React.useState<PayChoice>('card');
   const [error, setError] = React.useState<ApiErrorCopy | null>(null);
   const [fieldError, setFieldError] = React.useState<string | null>(null);
 
@@ -49,6 +57,7 @@ export function PayOrderDialog({ open, onOpenChange, order }: PayOrderDialogProp
       setScope('full');
       setPartial('');
       setMethod('card');
+      setTermDays(14);
       setError(null);
       setFieldError(null);
     }
@@ -66,9 +75,26 @@ export function PayOrderDialog({ open, onOpenChange, order }: PayOrderDialogProp
     void navigate({ href: `/buyer/invoices/${encodeURIComponent(goods?.number ?? '')}?dialog=DLG-109` });
   };
 
+  const deferred = method === 'deferred';
+  const deferredAvailable = Boolean(offer?.eligible);
+  const term = offer?.terms.find((x) => x.termDays === termDays);
+
+  const submitDeferred = async () => {
+    try {
+      const agreement = await createAgreement.mutateAsync({ input: { orderId: order.id, termDays }, idempotencyKey: newIdempotencyKey() });
+      toast.success(t('buyer.pay.deferred.toast', { order: agreement.orderNumber }), { description: t('buyer.pay.deferred.toastDue', { date: formatDate(agreement.dueAt) }) });
+      onOpenChange(false);
+      void navigate({ to: '/buyer/orders/$orderId', params: { orderId: order.id } });
+    } catch (e) {
+      const reason = isApiError(e) ? e.detail : '';
+      setError(apiErrorCopy(t, e, { balance: formatMoney(balance), reason: t(`buyer.pay.deferred.reasons.${reason}`, { defaultValue: reason }) }));
+    }
+  };
+
   const submit = async () => {
     setError(null);
     setFieldError(null);
+    if (deferred) return submitDeferred();
     if (method === 'transfer') return payByTransfer();
     const amount = scope === 'full' ? balance : parseAmount(partial);
     if (!amount || toGrosze(amount) < toGrosze(MIN_PARTIAL_PAYMENT)) {
@@ -95,16 +121,20 @@ export function PayOrderDialog({ open, onOpenChange, order }: PayOrderDialogProp
       submitLabel={
         <>
           <ArrowRight aria-hidden />
-          {method === 'transfer' ? t('buyer.pay.transferData') : t('buyer.pay.submit')}
+          {deferred ? t('buyer.pay.deferred.submit') : method === 'transfer' ? t('buyer.pay.transferData') : t('buyer.pay.submit')}
         </>
       }
-      submitting={create.isPending}
+      submitting={create.isPending || createAgreement.isPending}
+      submitTestId={deferred ? 'pay-deferred-submit' : 'pay-submit'}
+      submitDisabled={deferred && !deferredAvailable}
       error={error ? { title: error.title, description: <span className='type-mono'>{errorCodeLabel(error)}</span> } : null}
       footerStart={
-        <Button type='button' variant='outline' onClick={payByTransfer}>
-          <Banknote aria-hidden />
-          {t('buyer.pay.byTransfer')}
-        </Button>
+        deferred ? null : (
+          <Button type='button' variant='outline' onClick={payByTransfer}>
+            <Banknote aria-hidden />
+            {t('buyer.pay.byTransfer')}
+          </Button>
+        )
       }
       onSubmit={() => void submit()}
     >
@@ -116,6 +146,7 @@ export function PayOrderDialog({ open, onOpenChange, order }: PayOrderDialogProp
         ]}
         totals={[{ id: 'due', label: t('buyer.pay.due'), value: formatMoney(balance) }]}
       />
+      {deferred ? null : (
       <fieldset className='flex flex-col gap-2'>
         <legend className='type-body-strong mb-2'>{t('buyer.pay.amount')}</legend>
         <RadioCardGroup value={scope} onValueChange={(v) => setScope(v as 'full' | 'part')} className='grid gap-3 sm:grid-cols-2'>
@@ -143,15 +174,49 @@ export function PayOrderDialog({ open, onOpenChange, order }: PayOrderDialogProp
           </div>
         ) : null}
       </fieldset>
+      )}
       <fieldset className='flex flex-col gap-2'>
         <legend className='type-body-strong mb-2'>{t('buyer.pay.method')}</legend>
-        <RadioCardGroup value={method} onValueChange={(v) => setMethod(v as PaymentMethod)} className='grid gap-3 sm:grid-cols-3'>
+        <RadioCardGroup value={method} onValueChange={(v) => setMethod(v as PayChoice)} className='grid gap-3 sm:grid-cols-2'>
           <RadioCard value='card' icon={CreditCard} title={t('buyer.pay.methods.card')} description={t('buyer.pay.methods.cardHint')} />
+          <RadioCard value='blik' data-testid='pay-blik-option' icon={Smartphone} title={t('buyer.pay.methods.blik')} description={t('buyer.pay.methods.blikHint')} />
           <RadioCard value='p24' icon={Landmark} title={t('buyer.pay.methods.p24')} description={t('buyer.pay.methods.p24Hint')} />
           <RadioCard value='transfer' icon={Banknote} title={t('buyer.pay.methods.transfer')} description={t('buyer.pay.methods.transferHint')} />
+          <RadioCard
+            value='deferred'
+            data-testid='pay-deferred-option'
+            icon={CalendarClock}
+            disabled={!deferredAvailable}
+            title={t('buyer.pay.methods.deferred')}
+            description={deferredAvailable ? t('buyer.pay.methods.deferredHint') : offer?.reason ? t(`buyer.pay.deferred.reasons.${offer.reason}`) : t('buyer.pay.deferred.checking')}
+          />
         </RadioCardGroup>
       </fieldset>
-      <InfoNote icon={Lock}>{t('buyer.pay.stripeHint')}</InfoNote>
+      {deferred && offer ? (
+        <fieldset className='flex flex-col gap-2' data-testid='pay-deferred-terms'>
+          <legend className='type-body-strong mb-2'>{t('buyer.pay.deferred.term')}</legend>
+          <RadioCardGroup value={String(termDays)} onValueChange={(v) => setTermDays(Number(v) as FinancingTermDays)} className='grid gap-3 sm:grid-cols-2'>
+            {offer.terms.map((x) => (
+              <RadioCard
+                key={x.termDays}
+                value={String(x.termDays)}
+                data-testid={`pay-deferred-term-${x.termDays}`}
+                title={t('buyer.pay.deferred.days', { count: x.termDays })}
+                description={t('buyer.pay.deferred.termHint', { fee: formatMoney(x.feeAmount), pct: x.feePct, date: formatDate(x.dueAt) })}
+              />
+            ))}
+          </RadioCardGroup>
+          {term ? (
+            <p data-testid='pay-deferred-summary' className='type-body'>
+              {t('buyer.pay.deferred.summary', { amount: formatMoney(offer.amount), date: formatDate(term.dueAt), fee: formatMoney(term.feeAmount) })}
+            </p>
+          ) : null}
+          <div data-testid='pay-deferred-simulation'>
+            <Notice tone='warning' icon={FlaskConical} title={t('buyer.pay.deferred.simulationTitle')} description={t('buyer.pay.deferred.simulationText')} />
+          </div>
+        </fieldset>
+      ) : null}
+      {deferred ? null : <InfoNote icon={Lock}>{t('buyer.pay.stripeHint')}</InfoNote>}
     </FormDialog>
   );
 }

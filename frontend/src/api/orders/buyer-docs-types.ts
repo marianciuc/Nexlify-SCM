@@ -29,7 +29,7 @@ export interface BuyerInvoiceLine {
 export interface BuyerInvoicePayment {
   id: string;
   at: string;
-  method: 'card' | 'p24' | 'transfer';
+  method: 'card' | 'p24' | 'blik' | 'transfer';
   reference: string;
   amount: string;
   status: 'BOOKED' | 'PENDING';

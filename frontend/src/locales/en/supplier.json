@@ -7,7 +7,8 @@
         "orders": "Orders",
         "bids": "Tenders",
         "pricing": "Price lists & contracts",
-        "reports": "Reports"
+        "reports": "Reports",
+        "payments": "Online payments"
       },
       "crumbs": {
         "board": "Requests for me",
@@ -1490,7 +1491,8 @@
           "label": "Financial documents",
           "invoices": "Invoices",
           "payments": "Payments",
-          "payouts": "Payouts"
+          "payouts": "Payouts",
+          "financing": "Deferred payments"
         },
         "invoices": {
           "number": "Invoice / order",
@@ -1512,16 +1514,42 @@
           "date": "Payout date",
           "invoices": "Invoices",
           "paid": "Paid out",
-          "planned": "Planned"
+          "planned": "Planned",
+          "source": "Source",
+          "order": "Order",
+          "failed": "Failed",
+          "sources": {
+            "STRIPE_TRANSFER": "Stripe transfer",
+            "FINANCING": "Deferred payment (partner)",
+            "STRIPE_PAYOUT": "Bank payout",
+            "FORECAST": "Forecast"
+          }
         },
         "methods": {
           "STRIPE": "Card (Stripe)",
           "TRANSFER": "Bank transfer",
-          "CORRECTION": "Correction"
+          "CORRECTION": "Correction",
+          "FINANCING": "Deferred payment"
         },
         "correctionType": "Correction invoice",
         "empty": "No invoices",
-        "emptyText": "Goods invoices appear after the first paid order."
+        "emptyText": "Goods invoices appear after the first paid order.",
+        "paymentsLink": "Payments account",
+        "deferred": {
+          "order": "Order",
+          "term": "Term",
+          "due": "Due",
+          "payout": "Your payout",
+          "days_one": "{{count}} day",
+          "days_other": "{{count}} days",
+          "status": {
+            "ACTIVE": "On time",
+            "REPAID": "Repaid",
+            "OVERDUE": "Overdue"
+          },
+          "note": "The financing partner is a simulation. You receive the full order amount; the buyer repays it by the due date.",
+          "empty": "No deferred payments"
+        }
       },
       "transfer": {
         "title": "Register transfer",
@@ -1536,6 +1564,48 @@
         "statusAfter": "Status after saving",
         "submit": "Register",
         "toast": "Payment of {{amount}} registered"
+      },
+      "payments": {
+        "title": "Payments",
+        "subtitle": "The Stripe account that receives payouts for sold orders",
+        "loadError": "Could not load the payments account",
+        "refresh": "Refresh status",
+        "simulation": {
+          "title": "Simulation mode",
+          "description": "This environment does not connect to Stripe. Finish onboarding with the button below; transfers are booked as a rehearsal."
+        },
+        "readOnly": "The payments account is configured by the company administrator or finance.",
+        "accountTitle": "Payments account",
+        "accountId": "Account ID: {{id}}",
+        "noAccount": "The account has not been created yet",
+        "status": {
+          "NOT_CREATED": "Not connected",
+          "PENDING": "Onboarding in progress",
+          "RESTRICTED": "Action required",
+          "ACTIVE": "Active"
+        },
+        "statusHint": {
+          "NOT_CREATED": "Connect a Stripe account to receive payouts for orders paid online.",
+          "PENDING": "Finish onboarding in Stripe. Transfers wait until the account is activated.",
+          "RESTRICTED": "Stripe needs more details. Provide them to unblock payouts.",
+          "ACTIVE": "The account is active. Payouts for paid orders go to your Stripe account."
+        },
+        "checklist": {
+          "detailsSubmitted": "Company details submitted",
+          "chargesEnabled": "Accepting payments enabled",
+          "transfersEnabled": "Transfers from the platform enabled",
+          "payoutsEnabled": "Bank payouts enabled"
+        },
+        "done": "done",
+        "todo": "to do",
+        "requirementsTitle": "To be completed in Stripe",
+        "disabledReason": "Reason for the restriction",
+        "connect": "Connect Stripe account",
+        "continue": "Continue onboarding",
+        "simulate": "Finish onboarding (simulation)",
+        "pendingTitle": "Pending transfers",
+        "pending_one": "{{count}} transfer is waiting for account activation, {{amount}} in total.",
+        "pending_other": "{{count}} transfers are waiting for account activation, {{amount}} in total."
       }
     },
     "nav": {

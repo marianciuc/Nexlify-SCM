@@ -73,6 +73,18 @@
       "CATALOG_SKU_INACTIVE": {
         "title": "Produkt jest niedostępny",
         "description": "Oferta została wstrzymana lub usunięta. Wybierz innego sprzedawcę."
+      },
+      "FINANCING_DECLINED": {
+        "title": "Odroczona płatność niedostępna",
+        "description": "Powód: {{reason}}. Wybierz inną metodę płatności."
+      },
+      "FINANCING_AGREEMENT_NOT_FOUND": {
+        "title": "Nie znaleziono umowy",
+        "description": "Odśwież listę i spróbuj ponownie."
+      },
+      "FINANCING_INVALID_STATE": {
+        "title": "Umowa jest już spłacona",
+        "description": "Odśwież listę, aby zobaczyć aktualny status."
       }
     },
     "catalogPage": {
@@ -364,17 +376,44 @@
       "partMin": "Wpisz kwotę co najmniej {{min}}.",
       "method": "Metoda",
       "methods": {
-        "card": "Karta lub BLIK",
+        "card": "Karta",
         "cardHint": "Stripe · natychmiast",
         "p24": "Przelewy24",
         "p24Hint": "Twój bank",
         "transfer": "Przelew tradycyjny",
-        "transferHint": "1–2 dni robocze"
+        "transferHint": "1–2 dni robocze",
+        "blik": "BLIK",
+        "blikHint": "Stripe · kod z aplikacji banku",
+        "deferred": "Odroczona płatność (14 / 30 dni)",
+        "deferredHint": "Kup teraz, zapłać później"
       },
       "stripeHint": "Płatność obsługuje Stripe (tryb testowy). Nie przechowujemy danych karty.",
       "byTransfer": "Zapłać przelewem",
       "submit": "Przejdź do płatności",
-      "transferData": "Pokaż dane do przelewu"
+      "transferData": "Pokaż dane do przelewu",
+      "deferred": {
+        "checking": "Sprawdzamy ofertę…",
+        "reasons": {
+          "OVERDUE_AGREEMENT": "Masz przeterminowaną płatność odroczoną",
+          "LIMIT_EXCEEDED": "Kwota przekracza dostępny limit",
+          "NOT_ELIGIBLE": "Niedostępna dla Twojej firmy",
+          "NOTHING_TO_FINANCE": "Brak kwoty do sfinansowania",
+          "PAYMENT_IN_PROGRESS": "Płatność jest w toku",
+          "ALREADY_FINANCED": "Zamówienie jest już sfinansowane"
+        },
+        "term": "Termin płatności",
+        "days_one": "{{count}} dzień",
+        "days_few": "{{count}} dni",
+        "days_many": "{{count}} dni",
+        "days_other": "{{count}} dni",
+        "termHint": "Opłata {{fee}} ({{pct}} %) · zapłacisz do {{date}}",
+        "summary": "Sprzedawca dostanie {{amount}} od razu. Ty spłacisz tę kwotę do {{date}} i dopłacisz opłatę {{fee}}.",
+        "simulationTitle": "Partner finansujący to symulacja",
+        "simulationText": "Nie łączymy się z prawdziwym partnerem finansowym. Umowa, opłata i spłata służą wyłącznie do pokazu działania platformy.",
+        "submit": "Zawrzyj umowę odroczenia",
+        "toast": "Zamówienie {{order}} sfinansowane",
+        "toastDue": "Zapłać do {{date}}"
+      }
     },
     "stripe": {
       "title": "Płatność Stripe (tryb testowy)",
@@ -430,7 +469,9 @@
       "methods": {
         "card": "Karta •••• {{last4}}",
         "p24": "Przelewy24",
-        "transfer": "Przelew"
+        "transfer": "Przelew",
+        "blik": "BLIK",
+        "deferred": "Odroczona płatność"
       }
     },
     "order": {
@@ -1823,7 +1864,8 @@
         "methods": {
           "card": "Karta (Stripe)",
           "p24": "Przelewy24",
-          "transfer": "Przelew bankowy"
+          "transfer": "Przelew bankowy",
+          "blik": "BLIK"
         }
       },
       "corrections": {
@@ -2075,6 +2117,30 @@
           "C": "C — okno płatności 24 godz., weryfikacja zamówień powyżej limitu.",
           "D": "D — okno płatności 24 godz., każde zamówienie przechodzi weryfikację."
         }
+      },
+      "deferred": {
+        "title": "Płatności odroczone",
+        "description": "Umowy „Kup teraz, zapłać później” i terminy spłaty",
+        "order": "Zamówienie",
+        "seller": "Sprzedawca",
+        "amount": "Kwota",
+        "fee": "Opłata",
+        "due": "Płatność do",
+        "status": {
+          "label": "Status",
+          "ACTIVE": "W terminie",
+          "REPAID": "Spłacona",
+          "OVERDUE": "Po terminie"
+        },
+        "repay": "Spłać",
+        "repaid": "Spłacono umowę dla {{order}} (symulacja)",
+        "overdueTitle_one": "{{count}} umowa po terminie",
+        "overdueTitle_few": "{{count}} umowy po terminie",
+        "overdueTitle_many": "{{count}} umów po terminie",
+        "overdueTitle_other": "{{count}} umowy po terminie",
+        "overdueText": "Spłać zaległą umowę, aby znów korzystać z płatności odroczonej.",
+        "simulationNote": "Partner finansujący jest symulacją, więc spłata też jest symulowana: przycisk „Spłać” tylko zmienia status umowy.",
+        "empty": "Brak płatności odroczonych"
       }
     }
   }

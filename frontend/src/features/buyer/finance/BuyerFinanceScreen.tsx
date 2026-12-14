@@ -22,6 +22,8 @@ import { DashboardPage } from '@/patterns/DashboardPage';
 
 import { isOpenInvoice, usePayOrderDialog } from '../invoices/shared';
 
+import { DeferredPaymentsSection } from './DeferredPaymentsSection';
+
 const sameDay = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
 /**
@@ -170,6 +172,7 @@ export function BuyerFinanceScreen() {
           ) : null}
         </Section>
       </div>
+      <DeferredPaymentsSection />
       {pay.element}
     </DashboardPage>
   );

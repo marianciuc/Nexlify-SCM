@@ -73,6 +73,18 @@
       "CATALOG_SKU_INACTIVE": {
         "title": "Product unavailable",
         "description": "The offer was paused or removed. Choose another seller."
+      },
+      "FINANCING_DECLINED": {
+        "title": "Отсрочка платежа недоступна",
+        "description": "Причина: {{reason}}. Выберите другой способ оплаты."
+      },
+      "FINANCING_AGREEMENT_NOT_FOUND": {
+        "title": "Договор не найден",
+        "description": "Обновите список и повторите попытку."
+      },
+      "FINANCING_INVALID_STATE": {
+        "title": "Договор уже погашен",
+        "description": "Обновите список, чтобы увидеть актуальный статус."
       }
     },
     "catalogPage": {
@@ -344,17 +356,44 @@
       "partMin": "Enter at least {{min}}.",
       "method": "Method",
       "methods": {
-        "card": "Card or BLIK",
+        "card": "Карта",
         "cardHint": "Stripe · instant",
         "p24": "Przelewy24",
         "p24Hint": "Your bank",
         "transfer": "Bank transfer",
-        "transferHint": "1–2 business days"
+        "transferHint": "1–2 business days",
+        "blik": "BLIK",
+        "blikHint": "Stripe · код из банковского приложения",
+        "deferred": "Отсрочка платежа (14 / 30 дней)",
+        "deferredHint": "Купи сейчас, заплати позже"
       },
       "stripeHint": "Payments are processed by Stripe (test mode). We do not store card data.",
       "byTransfer": "Pay by transfer",
       "submit": "Go to payment",
-      "transferData": "Show transfer details"
+      "transferData": "Show transfer details",
+      "deferred": {
+        "checking": "Проверяем предложение…",
+        "reasons": {
+          "OVERDUE_AGREEMENT": "У вас есть просроченная отсрочка",
+          "LIMIT_EXCEEDED": "Сумма превышает доступный лимит",
+          "NOT_ELIGIBLE": "Недоступно для вашей компании",
+          "NOTHING_TO_FINANCE": "Нечего финансировать",
+          "PAYMENT_IN_PROGRESS": "Платёж уже в процессе",
+          "ALREADY_FINANCED": "Заказ уже профинансирован"
+        },
+        "term": "Срок оплаты",
+        "days_one": "{{count}} день",
+        "days_few": "{{count}} дня",
+        "days_many": "{{count}} дней",
+        "days_other": "{{count}} дня",
+        "termHint": "Комиссия {{fee}} ({{pct}} %) · оплата до {{date}}",
+        "summary": "Продавец сразу получит {{amount}}. Вы погасите сумму до {{date}} и заплатите комиссию {{fee}}.",
+        "simulationTitle": "Финансирующий партнёр является симуляцией",
+        "simulationText": "Мы не подключаемся к реальному финансовому партнёру. Договор, комиссия и погашение лишь демонстрируют работу платформы.",
+        "submit": "Оформить отсрочку",
+        "toast": "Заказ {{order}} профинансирован",
+        "toastDue": "Оплатить до {{date}}"
+      }
     },
     "stripe": {
       "title": "Stripe payment (test mode)",
@@ -410,7 +449,9 @@
       "methods": {
         "card": "Card •••• {{last4}}",
         "p24": "Przelewy24",
-        "transfer": "Bank transfer"
+        "transfer": "Bank transfer",
+        "blik": "BLIK",
+        "deferred": "Отсрочка платежа"
       }
     },
     "order": {
@@ -1803,7 +1844,8 @@
         "methods": {
           "card": "Card (Stripe)",
           "p24": "Przelewy24",
-          "transfer": "Bank transfer"
+          "transfer": "Bank transfer",
+          "blik": "BLIK"
         }
       },
       "corrections": {
@@ -2055,6 +2097,30 @@
           "C": "C — 24 h payment window, orders above the limit are verified.",
           "D": "D — 24 h payment window, every order is verified."
         }
+      },
+      "deferred": {
+        "title": "Отсрочки платежа",
+        "description": "Договоры «Купи сейчас, заплати позже» и сроки погашения",
+        "order": "Заказ",
+        "seller": "Продавец",
+        "amount": "Сумма",
+        "fee": "Комиссия",
+        "due": "Оплатить до",
+        "status": {
+          "label": "Статус",
+          "ACTIVE": "В срок",
+          "REPAID": "Погашена",
+          "OVERDUE": "Просрочена"
+        },
+        "repay": "Погасить",
+        "repaid": "Договор по заказу {{order}} погашен (симуляция)",
+        "overdueTitle_one": "{{count}} договор просрочен",
+        "overdueTitle_few": "{{count}} договора просрочены",
+        "overdueTitle_many": "{{count}} договоров просрочено",
+        "overdueTitle_other": "{{count}} договора просрочено",
+        "overdueText": "Погасите просроченный договор, чтобы снова пользоваться отсрочкой платежа.",
+        "simulationNote": "Финансирующий партнёр является симуляцией, поэтому погашение тоже симулируется: кнопка «Погасить» лишь меняет статус договора.",
+        "empty": "Нет отсрочек платежа"
       }
     }
   }

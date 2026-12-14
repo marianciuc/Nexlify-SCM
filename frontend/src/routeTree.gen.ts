@@ -37,6 +37,7 @@ import { Route as SupplierSettingsRouteImport } from './routes/supplier/settings
 import { Route as SupplierScorecardRouteImport } from './routes/supplier/scorecard'
 import { Route as SupplierProductsRouteImport } from './routes/supplier/products'
 import { Route as SupplierPricingRouteImport } from './routes/supplier/pricing'
+import { Route as SupplierPaymentsRouteImport } from './routes/supplier/payments'
 import { Route as SupplierOrdersRouteImport } from './routes/supplier/orders'
 import { Route as SupplierLoadingRouteImport } from './routes/supplier/loading'
 import { Route as SupplierFinanceRouteImport } from './routes/supplier/finance'
@@ -382,6 +383,11 @@ const SupplierProductsRoute = SupplierProductsRouteImport.update({
 const SupplierPricingRoute = SupplierPricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
+  getParentRoute: () => SupplierRouteRoute,
+} as any)
+const SupplierPaymentsRoute = SupplierPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
   getParentRoute: () => SupplierRouteRoute,
 } as any)
 const SupplierOrdersRoute = SupplierOrdersRouteImport.update({
@@ -1556,6 +1562,7 @@ export interface FileRoutesByFullPath {
   '/supplier/finance': typeof SupplierFinanceRoute
   '/supplier/loading': typeof SupplierLoadingRouteWithChildren
   '/supplier/orders': typeof SupplierOrdersRouteWithChildren
+  '/supplier/payments': typeof SupplierPaymentsRoute
   '/supplier/pricing': typeof SupplierPricingRouteWithChildren
   '/supplier/products': typeof SupplierProductsRouteWithChildren
   '/supplier/scorecard': typeof SupplierScorecardRoute
@@ -1774,6 +1781,7 @@ export interface FileRoutesByTo {
   '/settings/profile': typeof SettingsProfileRoute
   '/supplier/dashboard': typeof SupplierDashboardRoute
   '/supplier/finance': typeof SupplierFinanceRoute
+  '/supplier/payments': typeof SupplierPaymentsRoute
   '/supplier/scorecard': typeof SupplierScorecardRoute
   '/supplier/settings': typeof SupplierSettingsRoute
   '/transport/depots': typeof TransportDepotsRoute
@@ -2003,6 +2011,7 @@ export interface FileRoutesById {
   '/supplier/finance': typeof SupplierFinanceRoute
   '/supplier/loading': typeof SupplierLoadingRouteWithChildren
   '/supplier/orders': typeof SupplierOrdersRouteWithChildren
+  '/supplier/payments': typeof SupplierPaymentsRoute
   '/supplier/pricing': typeof SupplierPricingRouteWithChildren
   '/supplier/products': typeof SupplierProductsRouteWithChildren
   '/supplier/scorecard': typeof SupplierScorecardRoute
@@ -2241,6 +2250,7 @@ export interface FileRouteTypes {
     | '/supplier/finance'
     | '/supplier/loading'
     | '/supplier/orders'
+    | '/supplier/payments'
     | '/supplier/pricing'
     | '/supplier/products'
     | '/supplier/scorecard'
@@ -2459,6 +2469,7 @@ export interface FileRouteTypes {
     | '/settings/profile'
     | '/supplier/dashboard'
     | '/supplier/finance'
+    | '/supplier/payments'
     | '/supplier/scorecard'
     | '/supplier/settings'
     | '/transport/depots'
@@ -2687,6 +2698,7 @@ export interface FileRouteTypes {
     | '/supplier/finance'
     | '/supplier/loading'
     | '/supplier/orders'
+    | '/supplier/payments'
     | '/supplier/pricing'
     | '/supplier/products'
     | '/supplier/scorecard'
@@ -3076,6 +3088,13 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/supplier/pricing'
       preLoaderRoute: typeof SupplierPricingRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
+    '/supplier/payments': {
+      id: '/supplier/payments'
+      path: '/payments'
+      fullPath: '/supplier/payments'
+      preLoaderRoute: typeof SupplierPaymentsRouteImport
       parentRoute: typeof SupplierRouteRoute
     }
     '/supplier/orders': {
@@ -5201,6 +5220,7 @@ interface SupplierRouteRouteChildren {
   SupplierFinanceRoute: typeof SupplierFinanceRoute
   SupplierLoadingRoute: typeof SupplierLoadingRouteWithChildren
   SupplierOrdersRoute: typeof SupplierOrdersRouteWithChildren
+  SupplierPaymentsRoute: typeof SupplierPaymentsRoute
   SupplierPricingRoute: typeof SupplierPricingRouteWithChildren
   SupplierProductsRoute: typeof SupplierProductsRouteWithChildren
   SupplierScorecardRoute: typeof SupplierScorecardRoute
@@ -5240,6 +5260,7 @@ const SupplierRouteRouteChildren: SupplierRouteRouteChildren = {
   SupplierFinanceRoute: SupplierFinanceRoute,
   SupplierLoadingRoute: SupplierLoadingRouteWithChildren,
   SupplierOrdersRoute: SupplierOrdersRouteWithChildren,
+  SupplierPaymentsRoute: SupplierPaymentsRoute,
   SupplierPricingRoute: SupplierPricingRouteWithChildren,
   SupplierProductsRoute: SupplierProductsRouteWithChildren,
   SupplierScorecardRoute: SupplierScorecardRoute,
