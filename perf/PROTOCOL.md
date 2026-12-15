@@ -200,3 +200,33 @@ same scripts and code as the laptop runs → `perf/results/api-2026-11-28-vm1.js
 | http_req_failed | < 1 % | **0.00 %** ✓ |
 
 This confirms the laptop results above were bound by host saturation (16 GB, swap), not by the code.
+
+## Database-per-service series (15.12.2026)
+
+Same build host and scenarios, after the split into one database per service. Raw data:
+`perf/results/dbps-2026-12-15/` (git-ignored). No HTTP errors in any k3d run.
+
+| Run | Stand | Result |
+| :-- | :-- | :-- |
+| PERF-API, 50 iter/s, 5 min | JVM processes | read p95 26.7 ms, checkout 76.3 ms, quote 106.1 ms ✓ |
+| PERF-VRP, 100 shipments | JVM processes | warm cache 21.1 s ✓ (≤ 30 s), cold 56.8 s |
+| PERF-ROLL ×2 | k3d | 0 failed of 7 282, read p95 48 / 31 ms ✓ |
+| PERF-HPA | k3d | 0 failed of 22 812, read p95 16 ms, 4 replicas wanted after 51 s, ready after 71 s ✓ |
+| PERF-SPIKE 50 → 150 → 50 | k3d | 63 369 requests, p95 53 → 78 → 40 ms, orders outbox ≤ 88 |
+| PERF-SOAK, 50 iter/s, 40 min | k3d | 143 856 requests, p95 40.4 ms, no upward trend, outbox ≤ 48 |
+
+PERF-STRESS, three runs on k3d (p95 in ms, runs 1 / 2 / 3):
+
+| Rate | All p95 | Read p95 (≤ 300) | Checkout p95 (≤ 800) | Outcome |
+| :-- | :-- | :-- | :-- | :-- |
+| 200 iter/s | 89–95 | 46–52 | within the limit | ✓ |
+| 300 iter/s | 487 / 612 / 503 | 421 / 539 / 413 | 619 / 762 / 648 | ✗ read threshold |
+| 400 iter/s | up to 9–11 s | – | – | stopped by the watchdog; 2 701 / 4 877 / 3 219 iterations dropped |
+
+**Compared with the shared-database run of 09.12** (one run): at 300 iter/s p95 was 121.7 ms, reads 83.7 ms, CPU 9.9
+cores against 11.3–11.5 now. The cause is **not established**. Windows programs were using the host during runs 2 and 3
+(a game about 1 core, `logioptionsplus_agent` about 0.9, `WinStore.App` about 0.3; not measured in run 1), and the
+gateway, which has no database, also used more CPU. Do not read the difference as the cost of the split until STRESS
+is repeated on a quiet host.
+
+Side effects: the e-mails the runs queued were marked `FAILED`; 40 test buyers and their orders remain on the k3d stand.
