@@ -47,7 +47,10 @@ status() {
 }
 
 # Content signature of one schema: equal text = equal data and structure. Hashes are summed, so row order is irrelevant.
+# A restored CHECK or partial index prints its text casts differently: (ARRAY['A'::varchar])::text[] comes back as
+# ARRAY[('A'::varchar)::text]. The expressions are equivalent, so text casts and parentheses are left out of those two.
 signature() {  # signature <database> <schema>
+  local casts='::(text|character varying)(\[\])?|[()]'
   sql "$1" "
     SELECT 'table ' || c.relname || ' ' || (xpath('/row/s/text()', query_to_xml(format(
              'SELECT count(*) || '':'' || coalesce(sum(hashtextextended(t::text, 0)::numeric), 0) AS s FROM %I.%I t',
@@ -57,9 +60,10 @@ signature() {  # signature <database> <schema>
       FROM pg_class c WHERE c.relnamespace = '$2'::regnamespace AND c.relkind IN ('r', 'p', 'S', 'v', 'm')
     UNION ALL SELECT 'sequence ' || sequencename || ' ' || coalesce(last_value::text, 'unused')
       FROM pg_sequences WHERE schemaname = '$2'
-    UNION ALL SELECT 'constraint ' || conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid)
+    UNION ALL SELECT 'constraint ' || conrelid::regclass || ' ' || conname || ' '
+             || regexp_replace(pg_get_constraintdef(oid), '$casts', '', 'g')
       FROM pg_constraint WHERE connamespace = '$2'::regnamespace
-    UNION ALL SELECT 'index ' || indexdef FROM pg_indexes WHERE schemaname = '$2'
+    UNION ALL SELECT 'index ' || regexp_replace(indexdef, '$casts', '', 'g') FROM pg_indexes WHERE schemaname = '$2'
     UNION ALL SELECT 'trigger ' || pg_get_triggerdef(t.oid) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
       WHERE c.relnamespace = '$2'::regnamespace AND NOT t.tgisinternal
     UNION ALL SELECT 'function ' || md5(pg_get_functiondef(oid)) || ' ' || proname
