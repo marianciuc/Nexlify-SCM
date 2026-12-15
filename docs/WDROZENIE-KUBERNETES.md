@@ -23,8 +23,9 @@ standardowych (Gradle, pnpm, Docker, kubectl, Helm, openssl, jq).
 | Infrastruktura | PostgreSQL 16, Kafka 3.7, Redis 7.2, Keycloak 26, Mailpit, opcjonalnie GraphHopper | `Configuration/compose.yml`, `k8s/` | — |
 
 Przeglądarka rozmawia tylko z bramką (API i WebSocket `/ws`) oraz z Keycloakiem (logowanie). Usługi komunikują się
-przez HTTP (adresy z konfiguracji) i Kafkę. Każda usługa weryfikuje JWT Keycloaka. Jedna baza PostgreSQL `nexlify`
-ma osobny schemat i rolę dla każdej usługi, a Keycloak ma bazę `keycloak`.
+przez HTTP (adresy z konfiguracji) i Kafkę. Każda usługa weryfikuje JWT Keycloaka. W jednej instancji PostgreSQL
+każda usługa ma własną bazę `nexlify_<usługa>` i rolę `svc_<usługa>`, a Keycloak ma bazę `keycloak`. Rola usługi nie może
+połączyć się z bazą innej usługi.
 
 ## 2. Narzędzia
 
@@ -499,7 +500,7 @@ działa tylko SSO (Authorization Code + PKCE).
 ### 8.2. Na usługę (`<usługa>-config`)
 
 Każda usługa ma `SERVER_PORT`, `SPRING_DATASOURCE_URL`
-(`jdbc:postgresql://postgres:5432/nexlify?currentSchema=<usługa>`), `SPRING_DATASOURCE_USERNAME` (`svc_<usługa>`;
+(`jdbc:postgresql://postgres:5432/nexlify_<usługa>?currentSchema=<usługa>`), `SPRING_DATASOURCE_USERNAME` (`svc_<usługa>`;
 hasło z `SVC_<USŁUGA>_PASSWORD`) i adresy usług, których używa (`<NAZWA>_SERVICE_URL=http://<usługa>:<port>`).
 Dodatkowo:
 
@@ -555,10 +556,21 @@ z hasłem jako `SPRING_MAIL_PASSWORD` z Secretu. Tego wariantu nie testowano na 
 | Zmiana konfiguracji | edycja nakładki i `kubectl apply -k …` (ConfigMapy z hashem restartują pody same) |
 | Zmiana sekretu | `kubectl -n nexlify edit secret nexlify-secrets`, potem `kubectl -n nexlify rollout restart deployment` |
 | Logi | `kubectl -n nexlify logs deploy/<usługa> -f`; każda linia ma `correlationId` (nagłówek `X-Correlation-Id` odpowiedzi) |
-| Kopia bazy | `kubectl -n nexlify exec statefulset/postgres -- pg_dumpall -U postgres \| gzip > nexlify-$(date +%F).sql.gz` |
+| Kopia baz (najpierw zatrzymać usługi, patrz niżej) | `kubectl -n nexlify exec statefulset/postgres -- pg_dumpall -U postgres \| gzip > nexlify-$(date +%F).sql.gz` |
 | Usunięcie | `kubectl delete -k k8s/overlays/production`, `kubectl -n nexlify delete pvc --all`, `kubectl delete namespace nexlify` |
 
-Stan trwały to PostgreSQL (schematy usług i baza `keycloak`) oraz Kafka. Redis przechowuje tylko sesje; po jego
+`pg_dumpall` zrzuca bazy kolejno, a nie w jednej migawce. Przy działających usługach zamówienie w kopii bazy
+`nexlify_orders` może więc nie zgadzać się z rezerwacją w `nexlify_inventory`. Spójną kopię daje zrzut przy usługach
+zatrzymanych (`kubectl -n nexlify scale deployment --replicas=0` dla dziewięciu usług) albo kopia fizyczna całej instancji
+(`pg_basebackup`).
+
+**Klaster ze wspólną bazą `nexlify`** (wdrożony przed podziałem na bazy) wymaga przeniesienia danych przed wdrożeniem nowej
+konfiguracji. Zwykły RollingUpdate jest tu niedozwolony: stary i nowy pod pracowałyby na różnych bazach w tej samej grupie
+konsumentów Kafki. Kolejność: zatrzymać dziewięć usług (`scale … --replicas=0`), poczekać na usunięcie podów, wykonać
+`backend/scripts/db-split.sh copy --k8s`, a potem `kubectl apply -k …`. Skrypt robi kopię zapasową, porównuje zawartość
+wszystkich tabel i pozostawia starą bazę zamkniętą. Powrót: `db-split.sh back --k8s`, także przy zatrzymanych usługach.
+
+Stan trwały to PostgreSQL (bazy usług i baza `keycloak`) oraz Kafka. Redis przechowuje tylko sesje; po jego
 restarcie użytkownicy logują się ponownie.
 
 ## 11. Ograniczenia
@@ -569,7 +581,7 @@ W środowisku produkcyjnym należy ją zastąpić usługami zarządzanymi (Azure
 RDS, Event Hubs for Kafka / Confluent Cloud / MSK, Azure Cache for Redis / Memorystore / ElastiCache) albo
 operatorami (CloudNativePG, Strimzi). Wskazuje się je zmiennymi `SPRING_DATASOURCE_URL`,
 `KAFKA_BOOTSTRAP_SERVERS`, `REDIS_HOST`, `KC_DB_URL`, a odpowiednie zasoby bazowe usuwa się łatkami w nakładce.
-Zewnętrzna baza musi mieć schematy i role `svc_<usługa>` oraz bazę `keycloak`, które w klastrze tworzy skrypt
+Zewnętrzna instancja musi mieć bazy `nexlify_<usługa>` ze schematami i rolami `svc_<usługa>` oraz bazę `keycloak`, które w klastrze tworzy skrypt
 inicjalizacyjny PostgreSQL z `k8s/base/infra/postgres`.
 
 ## 12. Diagnostyka
