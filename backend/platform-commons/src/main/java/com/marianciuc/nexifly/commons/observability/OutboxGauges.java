@@ -14,7 +14,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Outbox backlog gauges (note 20 §3, alert A3): {@code outbox_pending} and {@code outbox_oldest_pending_age_seconds}
- * (= relay lag). Read on scrape through the partial index {@code ix_outbox_events_pending}; one query per
+ * (= relay lag), {@code outbox_failed_rows} (parked events waiting for a replay, alert A3c). Read on scrape through the
+ * partial indexes {@code ix_outbox_events_pending} and {@code ix_outbox_events_failed}; one query per
  * {@link #CACHE} however many gauges are read. A service without the table reports {@code NaN}.
  */
 public class OutboxGauges implements MeterBinder {
@@ -38,6 +39,8 @@ public class OutboxGauges implements MeterBinder {
         Gauge.builder("outbox.oldest.pending.age", this, g -> g.snapshot().oldestAgeSeconds())
                 .description("Age of the oldest PENDING outbox row (relay lag)").baseUnit("seconds")
                 .register(registry);
+        Gauge.builder("outbox.failed.rows", this, g -> g.snapshot().failed())
+                .description("Outbox rows parked as FAILED, waiting for a replay").register(registry);
     }
 
     Snapshot snapshot() {
@@ -50,17 +53,19 @@ public class OutboxGauges implements MeterBinder {
         try {
             fresh = jdbc.queryForObject("""
                     SELECT count(*) AS pending,
-                           COALESCE(EXTRACT(EPOCH FROM (now() - min(created_at))), 0) AS age
+                           COALESCE(EXTRACT(EPOCH FROM (now() - min(created_at))), 0) AS age,
+                           (SELECT count(*) FROM outbox_events WHERE status = 'FAILED') AS failed
                     FROM outbox_events WHERE status = 'PENDING'
-                    """, (rs, i) -> new Snapshot(now, rs.getLong("pending"), rs.getDouble("age")));
+                    """, (rs, i) -> new Snapshot(now, rs.getLong("pending"), rs.getDouble("age"),
+                    rs.getLong("failed")));
         } catch (RuntimeException e) {
             log.debug("Outbox gauges unavailable: {}", e.getMessage());
-            fresh = new Snapshot(now, Double.NaN, Double.NaN);
+            fresh = new Snapshot(now, Double.NaN, Double.NaN, Double.NaN);
         }
         last.set(fresh);
         return fresh;
     }
 
-    record Snapshot(Instant at, double pending, double oldestAgeSeconds) {
+    record Snapshot(Instant at, double pending, double oldestAgeSeconds, double failed) {
     }
 }

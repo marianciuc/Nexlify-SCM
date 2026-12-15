@@ -113,6 +113,54 @@ tests:
               summary: "orders: 150 outbox events not published"
               runbook: "broker down or ShedLock outbox-relay stuck (note 20 §6.2)"
 
+  # A3b OutboxStalled: the oldest pending event is older than 5 min, however few there are.
+  - interval: 1m
+    input_series:
+      - series: 'outbox_oldest_pending_age_seconds{service="orders", pod="orders-a"}'
+        values: '0+60x12'               # > 300 from t = 6 min
+      - series: 'outbox_oldest_pending_age_seconds{service="billing", pod="billing-a"}'
+        values: '300x12'                # exactly 300 is not "> 300"
+      - series: 'outbox_oldest_pending_age_seconds{service="notification", pod="notification-a"}'
+        values: 'NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN'                # no outbox table
+      - series: 'outbox_pending{service="orders", pod="orders-a"}'
+        values: '3x12'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: OutboxStalled
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: OutboxStalled
+        exp_alerts:
+          - exp_labels: { severity: warning, nfr: NFR-008, id: A3b, service: orders }
+            exp_annotations:
+              summary: "orders: oldest outbox event waits for 8m 0s"
+              runbook: "outbox_events.last_error of the oldest PENDING row; k8s/components/monitoring/README.md §4"
+      - eval_time: 8m                   # the case A3 cannot see
+        alertname: OutboxBacklog
+        exp_alerts: []
+
+  # A3c OutboxFailed: a parked event fires at once and clears after the replay.
+  - interval: 1m
+    input_series:
+      - series: 'outbox_failed_rows{service="billing", pod="billing-a"}'
+        values: '0 0 1 1 1 0 0'
+      - series: 'outbox_failed_rows{service="orders", pod="orders-a"}'
+        values: '0x6'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: OutboxFailed
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: OutboxFailed
+        exp_alerts:
+          - exp_labels: { severity: critical, nfr: NFR-008, id: A3c, service: billing }
+            exp_annotations:
+              summary: "billing: 1 outbox events FAILED, later events of the same key wait"
+              runbook: "fix the cause, then outbox_replay_failed(); k8s/components/monitoring/README.md §4"
+      - eval_time: 5m
+        alertname: OutboxFailed
+        exp_alerts: []
+
   # A4 ConsumerLag: a consumer group lags > 500 records on a topic for 10 min (broker-side, kafka-exporter).
   - interval: 1m
     input_series:

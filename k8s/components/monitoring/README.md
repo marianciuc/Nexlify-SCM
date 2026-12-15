@@ -21,7 +21,7 @@ longer than `for` (expects the alert with its labels and rendered annotations) a
 or still pending, or a different job) that must stay silent.
 
 ```bash
-promtool check rules k8s/components/monitoring/files/alert-rules.yml   # SUCCESS: 6 rules found
+promtool check rules k8s/components/monitoring/files/alert-rules.yml   # SUCCESS: 8 rules found
 promtool test rules  k8s/components/monitoring/files/alert-rules.test.yml   # SUCCESS
 ```
 
@@ -30,6 +30,8 @@ promtool test rules  k8s/components/monitoring/files/alert-rules.test.yml   # SU
 | A1 ServiceDown | `up == 0` for 2.5 min (rfq); app with no target left after scale-to-0 (rfq) | pending at 1 min; a pod replaced by a rolling restart; job `prometheus` |
 | A2 HighErrorRate | orders 9.1 % 5xx; gateway (no `service` tag) 75 % 5xx | inventory 2 %; before 5 min |
 | A3 OutboxBacklog | `outbox_pending` 150 for 6 min | 3 min over; exactly 100 |
+| A3b OutboxStalled | oldest pending event 8 min old, 3 rows | 6 min; exactly 300 s; `NaN` (no outbox table) |
+| A3c OutboxFailed | 1 FAILED row (immediately) | 0 rows; after the replay |
 | A4 ConsumerLag | broker-side `kafka_consumergroup_lag_sum` 600 for 11 min (analytics-projections); still firing with one scrape missing; resolves 3 min after the lag drained | 6 min over; live group at 450; abandoned per-pod group `notification-ws-<pod>` at 900 |
 | A5 DltMessages | +1 in `dlt_messages_total` (immediately) | pre-registered zero series; > 10 min after the last one |
 | A6 SagaTimeouts | 4 timeouts within 15 min | 3 timeouts |
@@ -124,3 +126,22 @@ Dedicated check `alerts-synthetic.sh a1 rfq` (18:10:01 local): rfq scaled to 0 �
 (`curl http://mail.nexlify.localhost:8880/api/v1/messages`): `From alertmanager@nexlify.localhost`,
 `To oncall@nexlify.localhost`, snippet "1 alert for alertname=ServiceDown id=A1 … app = rfq …". The same Mailpit
 also received the portal's own mails (e.g. `[Nexlify] Nowa faktura FV/2026/11/00508` after a checkout).
+
+## 4. Outbox runbook (A3, A3b, A3c)
+
+The relay never gives up on an event because the broker or its topic is unavailable: the row stays `PENDING` and goes
+out by itself after recovery (A3b, and A3 above 100 rows, report the wait). `FAILED` (A3c) means the broker can never
+accept this event, e.g. it is larger than `max.request.size`; later events of the same topic and key wait behind it.
+
+```sql
+SET search_path TO orders;   -- the service's schema
+SELECT seq, id, topic, message_key, event_type, status, attempts, last_error, created_at
+FROM outbox_events WHERE status <> 'SENT' ORDER BY seq LIMIT 20;
+-- after the cause is fixed: all FAILED events, or one
+SELECT outbox_replay_failed();
+SELECT outbox_replay_failed('<event id>');
+```
+
+A replayed event keeps its `eventId` and `seq`: consumers that already have it skip it, and it goes out before the later
+events of its aggregate. Rows that were parked by a relay older than this rule may already have been overtaken: check
+the aggregate's later `SENT` events before replaying those.
