@@ -155,7 +155,31 @@ class GraphHopperDistanceCacheTest {
     }
 
     @Test
-    @DisplayName("graph version: data_date, else build_date, else 'unknown'; re-read only after infoRefresh")
+    @DisplayName("graph re-import with the epoch data_date (osmium merge drops the timestamp) invalidates the cache")
+    void reimportWithEpochDataDateChangesTheVersion() {
+        info("{\"import_date\":\"2026-11-28T01:00:48Z\",\"data_date\":\"1970-01-01T00:00:00Z\"}");
+        GraphHopperMatrixProvider provider = provider(null);
+        provider.matrix("car", List.of(A, B));
+        assertThat(provider.osmVersion()).isEqualTo("2026-11-28T01:00:48Z");
+        assertThat(provider.routeRequests()).isEqualTo(2);
+
+        info("{\"import_date\":\"2026-12-15T09:00:00Z\",\"data_date\":\"1970-01-01T00:00:00Z\"}");
+        clock.advance(Duration.ofMinutes(10));
+        provider.matrix("car", List.of(A, B));
+
+        assertThat(provider.osmVersion()).isEqualTo("2026-12-15T09:00:00Z");
+        assertThat(provider.routeRequests()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("without import_date the epoch data_date is not a version")
+    void epochDataDateIsIgnored() {
+        info("{\"data_date\":\"1970-01-01T00:00:00Z\"}");
+        assertThat(provider(null).osmVersion()).isEqualTo("unknown");
+    }
+
+    @Test
+    @DisplayName("graph version: import_date, else data_date, else build_date, else 'unknown'; re-read only after infoRefresh")
     void graphVersion() {
         info("{\"build_date\":\"2026-11-20T10:00:00Z\"}");
         GraphHopperMatrixProvider provider = provider(null);

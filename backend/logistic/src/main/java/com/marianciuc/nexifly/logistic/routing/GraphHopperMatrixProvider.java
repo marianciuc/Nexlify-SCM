@@ -35,9 +35,9 @@ import tools.jackson.databind.JsonNode;
  *   <li>L1 {@link MatrixCellCache} in memory: LRU ≤ {@code cacheMaxEntries}, TTL {@code cacheTtl};</li>
  *   <li>L2 table {@code distance_cache} (one row per profile/cell pair, overwritten when the graph version changes).</li>
  * </ol>
- * The graph version comes from {@code GET /info} ({@code data_date}, else {@code build_date}) and is re-read every
- * {@code infoRefresh}; a new version makes all older entries miss (IT-GH-03). Misses are resolved by a pool of
- * {@code threads} with a {@code timeoutMs} timeout and one retry. Any failure propagates so that
+ * The graph version comes from {@code GET /info} ({@code import_date}, else {@code data_date}, else
+ * {@code build_date}) and is re-read every {@code infoRefresh}; a new version makes all older entries miss (IT-GH-03).
+ * Misses are resolved by a pool of {@code threads} with a {@code timeoutMs} timeout and one retry. Any failure propagates so that
  * {@link RoutingService} falls back to {@link HaversineMatrixProvider} (IT-GH-02).
  */
 public class GraphHopperMatrixProvider implements DistanceMatrixProvider {
@@ -328,11 +328,7 @@ public class GraphHopperMatrixProvider implements DistanceMatrixProvider {
         Instant now = clock.instant();
         if (osmVersion == null || !now.isBefore(osmVersionCheckedAt.plus(infoRefresh))) {
             JsonNode info = client.get().uri("/info").retrieve().body(JsonNode.class);
-            String v = info == null ? null : info.path("data_date").asString(null);
-            if (v == null && info != null) {
-                v = info.path("build_date").asString(null);
-            }
-            v = v == null ? "unknown" : v;
+            String v = graphVersion(info);
             if (osmVersion != null && !osmVersion.equals(v)) {
                 log.info("GraphHopper graph version changed {} -> {}: matrix cache invalidated", osmVersion, v);
                 l1.clear();
@@ -344,6 +340,23 @@ public class GraphHopperMatrixProvider implements DistanceMatrixProvider {
             osmVersionCheckedAt = now;
         }
         return osmVersion;
+    }
+
+    /**
+     * {@code import_date} comes first: profile rules are baked into the graph, so every re-import has to invalidate the
+     * cache, even with the same OSM data. {@code data_date} is the Unix epoch when the PBF header has no timestamp
+     * ({@code osmium merge} drops it), which says nothing about the graph.
+     */
+    private static String graphVersion(JsonNode info) {
+        if (info != null) {
+            for (String field : List.of("import_date", "data_date", "build_date")) {
+                String v = info.path(field).asString(null);
+                if (v != null && !v.isBlank() && !v.startsWith("1970-01-01")) {
+                    return v;
+                }
+            }
+        }
+        return "unknown";
     }
 
     /** Number of {@code POST /route} calls made (cache misses incl. retries). */

@@ -116,7 +116,7 @@ backend/scripts/dev-up.sh logistic                                              
   Heap via `GH_JAVA_OPTS` (default `-Xms1g -Xmx4g`). Re-import: change `GH_REGIONS`/`GH_PBF_URL` or
   `docker volume rm nexlify_nexlify-graphhopper`.
 - Matrix cache in logistic: memory LRU (50 000 cells, 24 h) + table `distance_cache`, key (profile, geohash-8 from/to,
-  graph `data_date`); a re-import invalidates it. Tests: `./gradlew test` (WireMock contract) and the opt-in
+  graph `import_date` from `/info`); a re-import invalidates it. Tests: `./gradlew test` (WireMock contract) and the opt-in
   `./gradlew ghIntegrationTest` (real container, cache in `~/.cache/nexlify-graphhopper`).
 
 ## Container images (k3d / Kubernetes, `k8s/`)
