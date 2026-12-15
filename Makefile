@@ -1,6 +1,5 @@
 # k3d demo stand (vault note 19 §10, BL-40, NFR-005). Every target is a step of k8s/scripts/stand.sh.
 #   make demo-up                    full overlay `local` from an empty cluster, prints per-step timings
-#   make demo-up OVERLAY=local-lite 16 GB machines
 OVERLAY ?= local
 STAND := k8s/scripts/stand.sh
 

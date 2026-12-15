@@ -1,6 +1,6 @@
 # Ingress allows for the pods this component adds (kafka-exporter, alertmanager) and for what they call. Additive to
 # the default-deny + allow lists of component network-policies (overlay `local`); harmless where that component is
-# not used (local-lite has no default-deny).
+# not used.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

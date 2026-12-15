@@ -288,7 +288,7 @@ Model tier: standard.
 
 **Files:**
 - Create: `BMIG/V4__ksef_settings.sql`, `BIL/ksef/KsefProperties.java`, `BIL/ksef/KsefCipher.java`, `BIL/ksef/KsefSettings.java`, `KsefSettingsRepository.java`, `KsefSettingsService.java`, `KsefDtos.java`, `KsefErrors.java`, `BIL/web/KsefSettingsController.java`
-- Modify: `BRES/application.yaml` (block below), `BRES/application-local.yaml` (`mode: ${BILLING_KSEF_MODE:fake}`, `allow-fake: true`, dev `master-key`, `job-delay: 5s`), `k8s/base/apps/billing/deployment.yaml` (env `BILLING_KSEF_MASTER_KEY` from secret `nexlify-secrets`), `k8s/overlays/local/.env.secrets.example` and `k8s/overlays/local-lite/.env.secrets.example` (`BILLING_KSEF_MASTER_KEY=CHANGE_ME`), `k8s/scripts/prepare.sh` (`value_for`: `BILLING_KSEF_MASTER_KEY=*` → `openssl rand -base64 32`), `docs/contracts/error-codes.md`
+- Modify: `BRES/application.yaml` (block below), `BRES/application-local.yaml` (`mode: ${BILLING_KSEF_MODE:fake}`, `allow-fake: true`, dev `master-key`, `job-delay: 5s`), `k8s/base/apps/billing/deployment.yaml` (env `BILLING_KSEF_MASTER_KEY` from secret `nexlify-secrets`), `k8s/overlays/local/.env.secrets.example` (`BILLING_KSEF_MASTER_KEY=CHANGE_ME`), `k8s/scripts/prepare.sh` (`value_for`: `BILLING_KSEF_MASTER_KEY=*` → `openssl rand -base64 32`), `docs/contracts/error-codes.md`
 - Test: `BILT/ksef/KsefCipherTest.java`, `BILT/ksef/KsefPropertiesTest.java`, `BILT/it/KsefSettingsIT.java`
 
 **Interfaces:**

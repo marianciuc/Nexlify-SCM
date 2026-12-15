@@ -227,7 +227,7 @@ jobs:
           retention-days: 14
 
   # ==================================================================================================================
-  # Kubernetes manifests: kustomize build of both overlays + schema validation (note 50 §2, note 19)
+  # Kubernetes manifests: kustomize build of the overlay + schema validation (note 50 §2, note 19)
   # ==================================================================================================================
   k8s-validate:
     name: Kubernetes manifests (kustomize + kubeconform)
@@ -236,7 +236,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        overlay: [ local, local-lite ]
+        overlay: [ local ]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

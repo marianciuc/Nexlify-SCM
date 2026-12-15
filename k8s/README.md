@@ -1,19 +1,17 @@
 # k3d demo stand (BL-40, NFR-005)
 
 Kustomize manifests for the demo stand of vault note 19: `base` (11 apps, Postgres, Kafka + topics Job, Redis,
-Keycloak, Mailpit, GraphHopper, Traefik Ingress), components (`network-policies`, `ha-demo`, `monitoring`, `monitoring-lite`,
-`demo-seed`) and two overlays:
+Keycloak, Mailpit, GraphHopper, Traefik Ingress), components (`network-policies`, `ha-demo`, `monitoring`,
+`demo-seed`) and one overlay:
 
 | Overlay | For | Contents |
 | :-- | :-- | :-- |
 | `local` | ≥ 24 GB hosts (the build host) | everything: 3 k3d nodes, gateway/orders ×2, inventory 2–4 (HPA), PDBs, NetworkPolicies, GraphHopper with the 8-voivodeship graph, Prometheus + Alertmanager (→ Mailpit) + kafka-exporter + Grafana, demo seed |
-| `local-lite` | 16 GB laptops | 1 replica each, no NetworkPolicies/HPA/PDB/GraphHopper/Grafana (Prometheus, Alertmanager, kafka-exporter stay), trimmed JVMs |
 
 ## One command: `make demo-up`
 
 ```bash
 make demo-up                        # = k8s/scripts/stand.sh up local
-make demo-up OVERLAY=local-lite
 ```
 
 `k8s/scripts/stand.sh up` runs the steps of note 19 §10 and prints how long each took:
@@ -80,12 +78,12 @@ take ≈ 3–4 h at 90 KB/s — hence `GH_CACHE`.
 | `k3d cluster create` fails: `failed to bind host port 0.0.0.0:80` | WSL2 mirrored networking: a Windows process listens on :80 | `HTTP_PORT` in `stand.sh` (rewrites the port of `cluster.yaml` into a temp config) |
 | `k3d image import` → `ctr: content digest sha256:… not found` | Docker's containerd image store keeps multi-platform indexes whose other platforms have no content | `docker save --platform linux/<arch>` streamed into `ctr -n k8s.io images import` on every node |
 | every backend service `OOMKilled` while starting (2–6 restarts) | image `JAVA_OPTS` = ZGC with heap 75 % of a 640–768 Mi limit, + metaspace + JIT + threads | base `nexlify-common`: `JAVA_OPTS=-XX:+UseSerialGC -XX:MaxRAMPercentage=50 -XX:ReservedCodeCacheSize=128m -XX:MaxMetaspaceSize=256m -Xss512k` |
-| Keycloak `OOMKilled` at first start (schema + realm import), 1 Gi, then 1.5 Gi | default heap 70 %/50 %, and the JVM sized JIT/GC threads for 20 cores | `JAVA_OPTS_KC_HEAP` (50 %) moved from local-lite to base, `JAVA_OPTS_APPEND=-XX:ActiveProcessorCount=4 -XX:ReservedCodeCacheSize=128m`, limit 1.5 Gi |
+| Keycloak `OOMKilled` at first start (schema + realm import), 1 Gi, then 1.5 Gi | default heap 70 %/50 %, and the JVM sized JIT/GC threads for 20 cores | `JAVA_OPTS_KC_HEAP` (50 %) set in base, `JAVA_OPTS_APPEND=-XX:ActiveProcessorCount=4 -XX:ReservedCodeCacheSize=128m`, limit 1.5 Gi |
 | `app.nexlify.localhost` → 502 | NetworkPolicy `allow-traefik-frontend` allowed port 80 (the Service port) instead of the pod port 8080 | port 8080 |
 | Grafana restarted once | liveness probe killed it during the first-start SQLite migrations | `startupProbe` (5 min) |
 | Keycloak restarted once (run 8) | `Connection to postgres:5432 refused` on its first DB connect | initContainer `render-realm` waits for `postgres:5432` (bash `/dev/tcp`) |
 | `rollout status statefulset` without a name | `stand.sh` bug | loop per StatefulSet |
-| no demo data on `local` (k6 / alert checks need the seeded buyers) | `demo-seed` only in `local-lite` | `components/demo-seed` added to `local` |
+| no demo data on `local` (k6 / alert checks need the seeded buyers) | `demo-seed` was not in the overlay | `components/demo-seed` added to `local` |
 
 Not changed: the gateway serves actuator only on its management port 8091, so note 19 §12's
 `curl api.nexlify.localhost/actuator/health` answers 404; the smoke check uses the public
@@ -131,14 +129,14 @@ with 24 products rendered; 1 passed (5.2 s). Screenshots: `docs/superpowers/k3d-
 ## Validation
 
 ```bash
-for o in local local-lite; do k8s/scripts/prepare.sh $o && kubectl kustomize k8s/overlays/$o > /tmp/$o.yaml && \
+k8s/scripts/prepare.sh local && kubectl kustomize k8s/overlays/local > /tmp/local.yaml && \
   kubeconform -strict -summary -kubernetes-version 1.31.0 -schema-location default \
-    -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' /tmp/$o.yaml; done
+    -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' /tmp/local.yaml
 promtool test rules k8s/components/monitoring/files/alert-rules.test.yml
 ```
 
 Result after all changes (kubeconform 0.8.0, promtool 2.55.1; `scripts/remote.sh ci k8s`, 28.11.2026): `local`
-103 resources valid, `local-lite` 65 valid, 0 invalid / 0 errors; 6 rules, alert unit tests SUCCESS. Alertmanager
+103 resources valid, 0 invalid / 0 errors; 6 rules, alert unit tests SUCCESS. Alertmanager
 config: `docker run --rm -v $PWD/k8s/components/monitoring/files:/f:ro --entrypoint amtool prom/alertmanager:v0.27.0 check-config /f/alertmanager.yml` → SUCCESS.
 
 ## Alerts and PERF-ROLL on the stand
