@@ -86,6 +86,9 @@ class GraphHopperContainerIT {
 
         assertThat(health).contains("OK");
         assertThat(info).contains("\"car\"").contains("\"truck\"").contains("bbox");
+        String version = provider().osmVersion();                         // cache key = import date of this graph
+        assertThat(version).isNotEqualTo("unknown").doesNotStartWith("1970");
+        assertThat(info).contains("\"import_date\":\"" + version + "\"");
     }
 
     @Test
