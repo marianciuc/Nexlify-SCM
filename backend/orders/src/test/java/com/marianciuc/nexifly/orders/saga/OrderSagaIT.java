@@ -170,6 +170,39 @@ class OrderSagaIT extends IntegrationTest {
         assertThat(sagaStep(orderId)).isEqualTo("DONE");
     }
 
+    /**
+     * ED-03-006: the buyer paid in time, but PaymentReceived / OrderPaymentCompleted reach orders after the timeout. The
+     * saga knows of no money, so it sends only CancelInvoices; billing owns the payments and refunds on that command
+     * (OrderCancellationIntegrationTest.cancelInvoicesAloneRefundsAPaymentOrdersNeverSaw). Late events revive nothing.
+     */
+    @Test
+    void paymentEventsDelayedPastTheTimeoutLeaveTheRefundToCancelInvoices() {
+        UUID orderId = place(UUID.randomUUID(), FakeOfferCatalog.NPK, 2);
+        reserve(orderId, FakeOfferCatalog.NPK, "wh-agro", 2);
+        invoice(orderId, "GOODS", "218.94");
+        invoice(orderId, "TRANSPORT", "733.41");
+        UUID goodsInvoice = jdbc.queryForObject("SELECT invoice_id FROM orders.order_invoices WHERE order_id=? AND kind='GOODS'",
+                UUID.class, orderId);
+
+        clock.advance(Duration.ofHours(25));
+        timeouts.runOnce();
+        assertThat(orderStatus(orderId)).isEqualTo("CANCELLED");
+        assertThat(outbox(orderId)).contains("billing-commands:CancelInvoices")
+                .doesNotContain("billing-commands:RefundPayment");
+
+        List<String> before = outbox(orderId);
+        emit("PaymentReceived", Map.of("orderId", orderId, "invoiceId", goodsInvoice, "paymentId", UUID.randomUUID(),
+                "amount", money("218.94"), "invoicePaid", money("218.94"), "invoiceBalance", money("0.00")));
+        emit("OrderPaymentCompleted", Map.of("orderId", orderId, "paidTotal", money("952.35"), "completedAt", clock.instant()));
+        assertThat(orderStatus(orderId)).isEqualTo("CANCELLED");
+        assertThat(outbox(orderId)).isEqualTo(before); // neither a second command nor a revived order
+
+        emit("StockReservationReleased", Map.of("orderId", orderId, "reason", "PAYMENT_TIMEOUT"));
+        emit("RefundCompleted", Map.of("orderId", orderId, "amount", money("952.35")));
+        emit("InvoiceCancelled", Map.of("orderId", orderId, "invoiceId", goodsInvoice, "invoiceStatus", "CORRECTED"));
+        assertThat(sagaStep(orderId)).isEqualTo("DONE");
+    }
+
     @Test
     void reservationTimeoutRetriesThenCancelsAndLateReservationIsReleased() {
         UUID orderId = place(UUID.randomUUID(), FakeOfferCatalog.NPK, 1);

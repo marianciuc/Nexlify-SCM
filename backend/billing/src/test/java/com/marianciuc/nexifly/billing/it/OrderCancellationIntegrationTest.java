@@ -242,7 +242,82 @@ class OrderCancellationIntegrationTest {
                 .containsExactlyInAnyOrder("-387.40", "-5000.00", "-" + TRANSPORT_GROSS);
     }
 
+    @Test
+    @DisplayName("ED-03-006: paid in billing, orders timed out before PaymentReceived (no RefundPayment) → CancelInvoices alone refunds in full, once")
+    void cancelInvoicesAloneRefundsAPaymentOrdersNeverSaw() throws Exception {
+        UUID orderId = issue("ZAM/IT/C007");
+        simulate(pay(orderId, ORDER_GROSS), "success");
+        assertThat(statuses(orderId)).containsExactly("PAID", "PAID");
+
+        // paidGross is still 0 in orders, so T16 sends CancelInvoices without RefundPayment (OrderSagaIT)
+        handle("CancelInvoices", Map.of("orderId", orderId.toString(), "reason", "PAYMENT_TIMEOUT"));
+
+        assertThat(statuses(orderId)).containsExactly("CORRECTED", "CORRECTED");
+        assertThat(refunded(orderId)).isEqualByComparingTo(ORDER_GROSS);
+        assertMoneyAddsUp(orderId);
+
+        // the saga's resend (new eventId) and a RefundPayment that arrives after all → no second refund
+        int parts = count("SELECT count(*) FROM refunds WHERE order_id = ?", orderId);
+        handle("CancelInvoices", Map.of("orderId", orderId.toString(), "reason", "PAYMENT_TIMEOUT"));
+        handle("RefundPayment", Map.of("orderId", orderId.toString(), "amount", money(ORDER_GROSS), "reason", "PAYMENT_TIMEOUT"));
+        assertThat(count("SELECT count(*) FROM refunds WHERE order_id = ?", orderId)).isEqualTo(parts);
+        assertThat(refunded(orderId)).isEqualByComparingTo(ORDER_GROSS);
+        assertMoneyAddsUp(orderId);
+    }
+
+    @Test
+    @DisplayName("ED-03-006: money paid by bank transfer → one MANUAL refund to do, however often the command comes")
+    void bankTransferGivesOneManualRefund() {
+        UUID orderId = issue("ZAM/IT/C009");
+        UUID transport = jdbc.queryForObject("SELECT id FROM invoices WHERE order_id = ? AND kind = 'TRANSPORT'", UUID.class, orderId);
+        jdbc.update("INSERT INTO payments (id, invoice_id, method, channel, amount, status, bank_reference, created_at, booked_at) "
+                + "VALUES (?, ?, 'BANK_TRANSFER', 'transfer', 383.76, 'SUCCEEDED', 'REF-C009', now(), now())", UUID.randomUUID(), transport);
+        jdbc.update("UPDATE invoices SET paid_amount = 383.76, status = 'PAID' WHERE id = ?", transport);
+
+        for (int i = 0; i < 3; i++) {
+            handle("CancelInvoices", Map.of("orderId", orderId.toString(), "reason", "PAYMENT_TIMEOUT"));
+        }
+        handle("RefundPayment", Map.of("orderId", orderId.toString(), "amount", money("383.76"), "reason", "ANOTHER_REASON"));
+
+        assertThat(jdbc.queryForList("SELECT mode || ' ' || status || ' ' || amount FROM refunds WHERE order_id = ?", String.class, orderId))
+                .containsExactly("MANUAL TO_DO 383.76");
+        assertThat(refundRows(orderId)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("CancelInvoices for an order without invoices is still a no-op")
+    void cancelWithoutInvoicesIsANoOp() {
+        UUID orderId = UUID.randomUUID();
+        handle("CancelInvoices", Map.of("orderId", orderId.toString(), "reason", "PAYMENT_TIMEOUT"));
+        assertThat(refundRows(orderId)).isZero();
+    }
+
+    @Test
+    @DisplayName("ED-03-006: orders saw only the first of two payments → its RefundPayment for that part does not hide the rest")
+    void refundCoversThePaymentOrdersDidNotSee() throws Exception {
+        UUID orderId = issue("ZAM/IT/C008");
+        simulate(pay(orderId, "1000.00"), "success");
+        simulate(pay(orderId, "4771.16"), "success");
+        assertThat(statuses(orderId)).containsExactly("PAID", "PAID");
+
+        handle("CancelInvoices", Map.of("orderId", orderId.toString(), "reason", "PAYMENT_TIMEOUT"));
+        handle("RefundPayment", Map.of("orderId", orderId.toString(), "amount", money("1000.00"), "reason", "PAYMENT_TIMEOUT"));
+
+        assertThat(refunded(orderId)).isEqualByComparingTo(ORDER_GROSS);
+        assertMoneyAddsUp(orderId);
+        assertThat(replies(orderId, "RefundCompleted")).as("the saga gets its reply").isNotEmpty();
+    }
+
     // ------------------------------------------------------------------------------------------ helpers
+
+    int refundRows(UUID orderId) {
+        return count("SELECT count(*) FROM refunds WHERE order_id = ?", orderId);
+    }
+
+    BigDecimal refunded(UUID orderId) {
+        return jdbc.queryForObject("SELECT coalesce(sum(amount),0) FROM refunds WHERE order_id = ? AND status = 'REFUNDED'",
+                BigDecimal.class, orderId);
+    }
 
     UUID issue(String orderNumber) {
         UUID orderId = UUID.randomUUID();

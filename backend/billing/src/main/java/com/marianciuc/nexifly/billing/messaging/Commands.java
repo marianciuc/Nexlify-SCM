@@ -67,6 +67,11 @@ public final class Commands {
     }
 
     public record RefundPayment(UUID orderId, BigDecimal amount, String reason, String disputeNumber) {
+
+        /** Not a message: billing's own order, on CancelInvoices, to return all money it still holds (no amount). */
+        public static RefundPayment allHeld(UUID orderId, String reason) {
+            return new RefundPayment(orderId, null, reason, null);
+        }
     }
 
     public record OrderCompleted(UUID orderId, String orderNumber, UUID sellerCompanyId, BigDecimal goodsNet,
@@ -122,7 +127,11 @@ public final class Commands {
     }
 
     public static RefundPayment refundPayment(JsonNode p) {
-        return new RefundPayment(uuid(p, "orderId"), Amounts.fromJson(p.get("amount")), firstText(p, "reason"),
+        BigDecimal amount = Amounts.fromJson(p.get("amount"));
+        if (amount == null) {
+            throw new IllegalArgumentException("RefundPayment without amount");
+        }
+        return new RefundPayment(uuid(p, "orderId"), amount, firstText(p, "reason"),
                 firstText(p, "disputeNumber", "disputeId"));
     }
 

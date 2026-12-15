@@ -42,7 +42,8 @@ The command topics orders writes are in `inventory-commands.md`, `billing-comman
 | DONE | terminal | — | — | — |
 
 Late events (order already CANCELLED): `StockReserved` → orders sends `ReleaseReservation`; `InvoiceIssued` → `CancelInvoices`;
-`ShipmentPickedUp` → dispute `CANCELLED_IN_TRANSIT`; others are logged and ignored.
+`ShipmentPickedUp` → dispute `CANCELLED_IN_TRANSIT`; others are logged and ignored. A late `PaymentReceived` /
+`OrderPaymentCompleted` needs no command: billing refunds that money when it handles `CancelInvoices`.
 
 ## 2. Events on `order-events` (producer: orders, key = orderId)
 
