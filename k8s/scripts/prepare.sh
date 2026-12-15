@@ -92,7 +92,9 @@ else
       ''|'#'*) echo "$line" ;;
       *=)
         key="${line%%=*}"
-        if grep -qx "$key=CHANGE_ME" "$example"; then value_for "$key=CHANGE_ME"; changed=1; else echo "$line"; fi ;;
+        # `KEY=` is empty; `KEY=<base64>=` only ends with padding and must survive (a new KEK loses encrypted data)
+        if [ "$line" != "$key=" ]; then echo "$line"
+        elif grep -qx "$key=CHANGE_ME" "$example"; then value_for "$key=CHANGE_ME"; changed=1; else echo "$line"; fi ;;
       *) echo "$line" ;;
     esac
   done < "$secrets" > "$tmp"
