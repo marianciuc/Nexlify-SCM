@@ -87,6 +87,9 @@ RUN_IDS=1187,1188 perf/.bin/k6 run perf/vrp.js                # read-only metric
   `python3 perf/seed/vrp_pool.py --snap http://localhost:8989 | docker exec -i nexlify-postgres psql -U postgres -d nexlify_logistic`,
   then `DATES=2027-03-01,2027-03-02,2027-03-03 RUNS=3 perf/.bin/k6 run perf/vrp.js`. The first run of a date
   builds the matrix cold (PERF-VRP-1), the next ones run on the warm cache (PERF-VRP-2).
+- **VRP demonstration pool of 60 shipments.** `perf/seed/vrp_demo60_source.sql` holds the source rows
+  (`DST/2026/12/9600`–`9659`); load it only if they are missing from `nexlify_logistic`. `perf/seed/vrp_demo60.sql`
+  clones them to the free date 2027-03-04 (`DATES=2027-03-04`); `vrp_pool.py --clean` removes the clone.
 - **Checkout latency** in the note is the checkout call; the quote that precedes it is measured separately.
 
 ## Protocol
