@@ -13,7 +13,7 @@
 # Env (defaults = the nightly runner, ubuntu-24.04 with 4 vCPU / 16 GB):
 #   E2E_SPECS        spec files/globs relative to frontend/ (default e2e/real-backend-*.spec.ts)
 #   E2E_WORKERS      Playwright workers (default: Playwright's own, half of the cores)
-#   JAVA_OPTS        service JVMs; default = the k8s local-lite settings (SerialGC, C1 only, heap 384m)
+#   JAVA_OPTS        service JVMs; default = small-runner settings (SerialGC, C1 only, heap 384m)
 #   NEXLIFY_JAVA_HOME  one JDK for every service (JDK 26 runs all of them; off macOS dev-up.sh needs it or JAVA_HOME)
 #   GRAPHHOPPER_ENABLED  unset = dev-up.sh auto-detects :8989; the nightly sets false (haversine fallback matrix,
 #                    no ~1.3 GB OSM download; the specs record the missing GraphHopper matrix as an annotation)

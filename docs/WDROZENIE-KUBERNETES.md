@@ -544,9 +544,8 @@ z hasłem jako `SPRING_MAIL_PASSWORD` z Secretu. Tego wariantu nie testowano na 
 | `components/demo-seed` | dane demonstracyjne, bramka płatności FAKE | spójne z kontami realmu |
 | `components/ha-demo` | repliki gateway i orders ×2, HPA inventory 2–4, PodDisruptionBudget | wymaga metrics-server i ≥ 2 węzłów |
 | `components/monitoring` | Prometheus (6 reguł alertów), Alertmanager (e-mail), kafka-exporter, Grafana z dashboardami | host `grafana.nexlify.localhost` (Ingress komponentu) i `GF_SERVER_ROOT_URL` do zmiany łatką; hasło z `GRAFANA_ADMIN_PASSWORD`, domyślnie `admin` |
-| `components/monitoring-lite` | sam Prometheus | — |
 | `components/network-policies` | default-deny i jawne zezwolenia | reguły wejścia wskazują pody Traefika w `kube-system`; z ingress-nginx zmienić selektory na `kubernetes.io/metadata.name: ingress-nginx` / `app.kubernetes.io/name: ingress-nginx`, inaczej Ingress dostanie odmowę połączenia |
-| GraphHopper (w bazie) | macierz odległości drogowych | żeby go pominąć, usunąć łatkami `Job/graphhopper-import`, `Deployment/graphhopper`, `Service/graphhopper`, `PVC/graphhopper-data`, `ConfigMap/graphhopper-config` (wzór: `k8s/overlays/local-lite/kustomization.yaml`) i ustawić `GRAPHHOPPER_ENABLED=false` w `logistic-config` |
+| GraphHopper (w bazie) | macierz odległości drogowych | żeby go pominąć, usunąć łatkami `Job/graphhopper-import`, `Deployment/graphhopper`, `Service/graphhopper`, `PVC/graphhopper-data`, `ConfigMap/graphhopper-config` (`$patch: delete`) i ustawić `GRAPHHOPPER_ENABLED=false` w `logistic-config` |
 
 ## 10. Eksploatacja
 

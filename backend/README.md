@@ -131,7 +131,7 @@ docker build --build-arg VITE_API_URL=http://api.nexlify.localhost -t nexlify/fr
 
 - Runtime images run as non-root (services uid 10001, frontend `nginx-unprivileged` uid 101 on :8080).
 - `VITE_*` values are inlined by Vite, so the frontend API URL is a build argument, not a runtime env.
-- Manifests, secrets generation (`k8s/scripts/prepare.sh`) and overlays `local` / `local-lite` live in `k8s/`.
+- Manifests, secrets generation (`k8s/scripts/prepare.sh`) and the overlay `local` live in `k8s/`.
 - Service Dockerfiles share a BuildKit cache mount for the Gradle home (`id=nexlify-gradle`), so dependencies are
   downloaded once for all ten images. Gateway's toolchain is Java 26 → `Gateway/Dockerfile` uses Temurin 26.
 - Fast path (stand on a loaded laptop): `backend/Dockerfile.runtime` wraps a host-built bootJar
@@ -142,13 +142,12 @@ docker build --build-arg VITE_API_URL=http://api.nexlify.localhost -t nexlify/fr
 ### k3d stand (BL-40)
 
 Full overlay in one command: `make demo-up` (`k8s/scripts/stand.sh`; steps, env, NFR-005 timings and the fixes of
-the first full run: [`k8s/README.md`](../k8s/README.md)). Manual steps for `local-lite`:
+the first full run: [`k8s/README.md`](../k8s/README.md)). Manual steps:
 
 ```bash
 k3d cluster create --config k8s/k3d/cluster.yaml          # registry k3d-nexlify-registry.localhost:5111, Traefik on :80
-#   16 GB laptop: add --agents 0 (one node)
 docker build ... -t localhost:5111/<svc>:0.3.0 && docker push localhost:5111/<svc>:0.3.0   # all 10 + frontend + keycloak
-k8s/scripts/prepare.sh local-lite && kubectl apply -k k8s/overlays/local-lite
+k8s/scripts/prepare.sh local && kubectl apply -k k8s/overlays/local
 ```
 
 - Frontend build args for the stand: `VITE_API_URL=http://api.nexlify.localhost`,
@@ -156,10 +155,6 @@ k8s/scripts/prepare.sh local-lite && kubectl apply -k k8s/overlays/local-lite
 - Demo data: component `k8s/components/demo-seed` adds `classpath:db/seed` to every service's Flyway locations
   (same data as the `local` profile, ids match the realm users, e.g. `purchaser@baltyk.pl` / `Demo1234!`) without
   enabling `local` (password login stays off → `POST /api/v1/auth/login` = 404, ADR-022). Billing: FAKE gateway.
-- `local-lite`: no GraphHopper (haversine fallback), SerialGC/C1 JVMs, smaller limits, 10 min startup probes.
-  Measured: ≈ 250–300 MiB working set per Spring service, Keycloak ≈ 300–450 MiB, Kafka ≈ 350 MiB; the whole
-  namespace needs ≈ 4–4.5 GiB plus ≈ 0.6 GiB for k3s — i.e. Docker Desktop ≥ 8 GiB *free* for the stand
-  (the dev compose stack with GraphHopper already takes ≈ 4–5 GiB of a 7.6 GiB VM).
 
 ## platform-commons
 

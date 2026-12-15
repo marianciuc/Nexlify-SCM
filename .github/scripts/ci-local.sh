@@ -64,15 +64,11 @@ job_backend() {
 }
 
 job_k8s() {
-  local o
-  for o in local local-lite; do
-    echo "== $o"
-    bash k8s/scripts/prepare.sh "$o" || return 1
-    kubectl kustomize "k8s/overlays/$o" > "$LOGS/rendered-$o.yaml" || return 1
-    kubeconform -strict -summary -kubernetes-version 1.31.0 -schema-location default \
-      -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-      "$LOGS/rendered-$o.yaml" || return 1
-  done
+  bash k8s/scripts/prepare.sh local || return 1
+  kubectl kustomize k8s/overlays/local > "$LOGS/rendered-local.yaml" || return 1
+  kubeconform -strict -summary -kubernetes-version 1.31.0 -schema-location default \
+    -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+    "$LOGS/rendered-local.yaml" || return 1
   promtool check rules k8s/components/monitoring/files/alert-rules.yml || return 1
   promtool test rules k8s/components/monitoring/files/alert-rules.test.yml || return 1
 }

@@ -13,7 +13,7 @@ token permission is `contents: read`.
 | `trivy-fs` | Trivy `fs`: lockfile dependencies (`frontend/pnpm-lock.yaml`) and IaC (Dockerfiles, Kubernetes manifests) | **HIGH/CRITICAL** (fixed ones; `--ignore-unfixed`), accepted findings in `.trivyignore.yaml` |
 | `frontend` | i18n validation, typecheck, ESLint, Vitest, production build | every step |
 | `backend` ×11 | per Gradle project: unit + ArchUnit + contracts, Testcontainers integration tests, JaCoCo ≥ 75 % (ADR-020), package | every step |
-| `k8s-validate` ×2 | `kustomize build` of `local` / `local-lite` + kubeconform, promtool for the NFR-008 alerts | invalid manifests / rules |
+| `k8s-validate` | `kustomize build` of `local` + kubeconform, promtool for the NFR-008 alerts | invalid manifests / rules |
 | `images` ×11 | Docker build (GHA layer cache), **CycloneDX SBOM** → artifact `sbom-<image>` (`sbom-<image>.cdx.json`), Trivy image scan | **CRITICAL** CVE |
 | `publish` ×11 | **only `main`** (push to `main` or "Run workflow" on `main`; never `dev` or PRs), after all gates: build from the same cache and push to `ghcr.io/<owner>/nexlify-<image>` with BuildKit SBOM + provenance attestations | — |
 
@@ -37,7 +37,7 @@ The real-backend Playwright specs (`frontend/e2e/real-backend-*.spec.ts`) agains
 
 1. `infra`: `docker compose -f Configuration/compose.yml up -d --wait postgres kafka redis keycloak mailpit`.
 2. `build`: `bootJar` of the 10 services, then the Gradle daemon is stopped.
-3. `services`: `backend/scripts/dev-up.sh --no-build` (profile `local`, demo seeds) with the k8s `local-lite` JVM
+3. `services`: `backend/scripts/dev-up.sh --no-build` (profile `local`, demo seeds) with small-runner JVM
    settings (`-XX:+UseSerialGC -Xmx384m -XX:TieredStopAtLevel=1 …`) and the same integration env as
    `scripts/remote.sh up` (webhooks to `127.0.0.1`/`localhost`, plain HTTP allowed, for E2E-03).
 4. `vite`: Vite on :3000 with `VITE_FIXTURES=false VITE_API_URL=http://localhost:8090`.

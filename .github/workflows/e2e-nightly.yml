@@ -4,10 +4,10 @@
 #
 # Stack: Compose infra (postgres, kafka, redis, keycloak, mailpit; Configuration/compose.yml), the 10 services as boot
 # jars with profile `local` and the demo seeds (backend/scripts/dev-up.sh), Vite :3000 with VITE_FIXTURES=false.
-# ubuntu-24.04 runner = 4 vCPU / 16 GB: JVMs use the k8s local-lite settings (SerialGC, C1 only, heap 384m).
+# ubuntu-24.04 runner = 4 vCPU / 16 GB: JVMs use small settings (SerialGC, C1 only, heap 384m).
 # GraphHopper (compose profile `routing`, ~1.3 GB OSM download + import) is not started: logistic uses its haversine
 # fallback matrix (GRAPHHOPPER_ENABLED=false, ADR-013) and the specs record that as an annotation.
-# The k3d variant of the spec (`make deploy seed` on overlay local-lite) is heavier than the runner; the Compose stack
+# The k3d variant of the spec (`make demo-up`) is heavier than the runner; the Compose stack
 # is the one the specs are written and run against (scripts/remote.sh e2e).
 name: E2E nightly
 

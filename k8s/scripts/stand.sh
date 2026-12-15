@@ -17,7 +17,7 @@
 #                                           graphhopper-data, so the import Job skips the ~1.4 GB Geofabrik download
 #                                           (NFR-005 is measured "with the voivodeship PBF already downloaded")
 #
-# Overlay: local (default; full stand, 3 k3d nodes) or local-lite. Env: JOBS (parallel image builds, 4),
+# Overlay: local (default; full stand, 3 k3d nodes). Env: JOBS (parallel image builds, 4),
 # REG_PUSH (localhost:5111), WAIT_TIMEOUT (seconds, 1200), CLUSTER (nexlify), HTTP_PORT (host port of Traefik, 80;
 # another port when :80 is taken, e.g. by Windows under WSL2 mirrored networking — the stand's URLs then carry it:
 # http://api.nexlify.localhost:<port>: `deploy` writes the port into every public URL of the rendered manifests —

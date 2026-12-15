@@ -11,7 +11,7 @@
 #     the stand's public URLs: http://app.nexlify.localhost and, when HTTP_PORT (Traefik's host port, stand.sh) is not
 #     80, http://app.nexlify.localhost:<HTTP_PORT> (redirect URI, web origin = CORS of the discovery document / token
 #     calls, post-logout redirect).
-# Usage: [HTTP_PORT=8880] k8s/scripts/prepare.sh [local|local-lite]
+# Usage: [HTTP_PORT=8880] k8s/scripts/prepare.sh [overlay, default local]
 set -euo pipefail
 overlay="${1:-local}"
 k8s="$(cd "$(dirname "$0")/.." && pwd)"
