@@ -93,6 +93,13 @@ public class NexlifyMessagingAutoConfiguration {
             config.put(ProducerConfig.ACKS_CONFIG, "all");
             config.put(ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION, 5);
             config.remove(ProducerConfig.TRANSACTIONAL_ID_CONFIG);
+            // The relay sends one event at a time and waits for it. With the client defaults a send blocks for 60 s
+            // without metadata (longer than the relay's lock) and stays buffered for 120 s after the relay gave up.
+            int sendTimeoutMs = Math.toIntExact(props.sendTimeout().toMillis());
+            config.put(ProducerConfig.LINGER_MS_CONFIG, 0);
+            config.put(ProducerConfig.MAX_BLOCK_MS_CONFIG, sendTimeoutMs);
+            config.put(ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, sendTimeoutMs);
+            config.put(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, sendTimeoutMs);
             KafkaTemplate<String, String> template = new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(config));
             return new OutboxRelay(new JdbcTemplate(dataSource), new TransactionTemplate(txManager), template, props,
                     MessagingMetrics.of(meterRegistry.getIfAvailable()));

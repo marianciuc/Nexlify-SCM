@@ -51,14 +51,14 @@ public class RefundService {
     private final Clock clock;
 
     /**
-     * Idempotent by the natural key orderId + reason (billing-commands.md): a resend re-publishes
-     * {@code RefundCompleted} for the parts already refunded and creates nothing new.
+     * Idempotent by orderId + reason (billing-commands.md): a resend only re-publishes {@code RefundCompleted}. Money of a
+     * refund still open is not promised twice. {@code RefundPayment.allHeld} (no amount) returns all the order's money.
      */
     @Transactional
     public List<Refund> refundForOrder(Commands.RefundPayment cmd) {
-        String reasonKey = cmd.reason() == null ? "REFUND" : cmd.reason();
-        List<Refund> previous = refunds.findByOrderId(cmd.orderId()).stream()
-                .filter(r -> reasonKey.equals(r.getReason())).toList();
+        String reasonKey = reasonKey(cmd.reason() == null ? "REFUND" : cmd.reason());
+        List<Refund> existing = refunds.findByOrderId(cmd.orderId());
+        List<Refund> previous = existing.stream().filter(r -> reasonKey.equals(r.getReason())).toList();
         if (!previous.isEmpty()) {
             previous.stream().filter(r -> Refund.REFUNDED.equals(r.getStatus()))
                     .forEach(r -> events.refundCompleted(r.getOrderId(), r.getBuyerCompanyId(), r.getAmount(),
@@ -76,13 +76,19 @@ public class RefundService {
                 .sorted(Comparator.comparing(Payment::getBookedAt, Comparator.nullsFirst(Comparator.naturalOrder())).reversed())
                 .toList();
         boolean dispute = cmd.disputeNumber() != null || (cmd.reason() != null && cmd.reason().toUpperCase().contains("DISPUTE"));
-        BigDecimal left = Amounts.scale(cmd.amount());
+        BigDecimal commanded = cmd.amount();
+        Map<UUID, BigDecimal> open = openRefunds(existing);
+        BigDecimal left = commanded != null ? Amounts.scale(commanded)
+                : settled.stream().map(p -> refundable(p, open)).reduce(Amounts.ZERO, BigDecimal::add);
         List<Refund> parts = new ArrayList<>();
         for (Payment p : settled) {
             if (left.signum() <= 0) {
                 break;
             }
-            BigDecimal part = p.refundable().min(left);
+            BigDecimal part = refundable(p, open).min(left);
+            if (part.signum() <= 0) {
+                continue;
+            }
             left = left.subtract(part);
             Invoice inv = byId.get(p.getInvoiceId());
             parts.add(refundPart(inv, p, part, cmd.reason() == null ? "REFUND" : cmd.reason(),
@@ -103,9 +109,9 @@ public class RefundService {
     private Refund refundPart(Invoice inv, Payment p, BigDecimal amount, String reason, String basisKind,
                               String disputeNumber, boolean automatic) {
         Refund r = new Refund();
-        r.setId(UUID.randomUUID());
         r.setNumber(numbers.next(props.platform().companyId(), "ZW"));
         r.setOrderId(inv.getOrderId());
+        r.setId(refundId(r.getOrderId(), p, reason));
         r.setOrderNumber(inv.getOrderNumber());
         r.setPaymentId(p.getId());
         r.setBasisKind(basisKind);
@@ -114,7 +120,7 @@ public class RefundService {
         r.setBuyerName(inv.getBuyerName());
         r.setAmount(Amounts.scale(amount));
         r.setCardLast4(cardLast4(p));
-        r.setReason(reason.length() > 64 ? reason.substring(0, 64) : reason);
+        r.setReason(reasonKey(reason));
         r.setCreatedAt(clock.instant());
         boolean stripe = p.getMethod() == Payment.Method.STRIPE && p.getStripePaymentIntentId() != null;
         if (automatic && stripe) {
@@ -134,6 +140,35 @@ public class RefundService {
         r.setMode("MANUAL");
         r.setStatus(Refund.TO_DO);
         return refunds.save(r);
+    }
+
+    /** Σ of TO_DO / PROCESSING refunds per payment: promised money that {@code Payment.refundedAmount} does not show yet. */
+    private static Map<UUID, BigDecimal> openRefunds(List<Refund> ofOrder) {
+        return ofOrder.stream()
+                .filter(r -> r.getPaymentId() != null
+                        && (Refund.TO_DO.equals(r.getStatus()) || Refund.PROCESSING.equals(r.getStatus())))
+                .collect(Collectors.toMap(Refund::getPaymentId, Refund::getAmount, BigDecimal::add));
+    }
+
+    private static BigDecimal refundable(Payment p, Map<UUID, BigDecimal> open) {
+        return Amounts.max0(p.refundable().subtract(open.getOrDefault(p.getId(), Amounts.ZERO)));
+    }
+
+    /**
+     * The id is also the gateway's idempotency key, so it must survive a rollback after the gateway call: the redelivered
+     * command finds the same state, asks with the same key and the provider returns the first refund. A further refund of
+     * the same payment starts from a higher committed amount and gets another id.
+     */
+    private UUID refundId(UUID orderId, Payment p, String reason) {
+        BigDecimal committed = p.getRefundedAmount()
+                .add(openRefunds(refunds.findByOrderId(orderId)).getOrDefault(p.getId(), Amounts.ZERO));
+        String key = "refund|" + p.getId() + "|" + reasonKey(reason) + "|" + Amounts.scale(committed).toPlainString();
+        return UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /** As stored in {@code refunds.reason} (VARCHAR 64); part of the natural key. */
+    private static String reasonKey(String reason) {
+        return reason.length() > 64 ? reason.substring(0, 64) : reason;
     }
 
     /** SCR-608 "Wykonaj zwrot": Stripe parts are sent to Stripe, transfer parts are confirmed as done offline. */

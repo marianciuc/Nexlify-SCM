@@ -246,6 +246,51 @@ class RefundServiceTest {
         verify(events).refundCompleted(order, buyer, money("10"), null, "REFUND");
     }
 
+    @Test
+    void redeliveryAfterARollbackAsksTheGatewayWithTheSameIdempotencyKey() {
+        Payment card = stripePayment("100", NOW);
+        when(payments.findByInvoiceIdIn(any())).thenReturn(List.of(card));
+        // pending: nothing changes on the payment, and refunds.findByOrderId stays empty, as after a rolled back transaction
+        when(gateway.refund(eq("pi_1"), any(), anyString())).thenReturn(new PaymentGateway.RefundResult("re_1", "pending"));
+
+        Refund first = service.refundForOrder(Commands.RefundPayment.allHeld(order, "PAYMENT_TIMEOUT")).getFirst();
+        Refund again = service.refundForOrder(Commands.RefundPayment.allHeld(order, "PAYMENT_TIMEOUT")).getFirst();
+
+        assertThat(again.getId()).isEqualTo(first.getId());
+        verify(gateway, org.mockito.Mockito.times(2)).refund("pi_1", money("100"), first.getId().toString());
+    }
+
+    @Test
+    void openRefundsAreNotPromisedTwiceWhateverTheReason() {
+        Payment card = stripePayment("100", NOW);
+        when(payments.findByInvoiceIdIn(any())).thenReturn(List.of(card));
+        Refund open = refund(Refund.TO_DO, "PAYMENT_TIMEOUT", card.getId()); // 10 of the 100
+        when(refunds.findByOrderId(order)).thenReturn(List.of(open));
+        when(gateway.refund(anyString(), any(), anyString())).thenReturn(new PaymentGateway.RefundResult("re_1", "pending"));
+
+        assertThat(service.refundForOrder(new Commands.RefundPayment(order, new BigDecimal("100"), "OTHER", null)))
+                .singleElement().satisfies(r -> assertThat(r.getAmount()).isEqualTo(money("90")));
+        open.setAmount(money("100"));
+        assertThat(service.refundForOrder(new Commands.RefundPayment(order, new BigDecimal("100"), "OTHER", null))).isEmpty();
+        assertThat(service.refundForOrder(Commands.RefundPayment.allHeld(order, "BUYER"))).isEmpty();
+        assertThat(service.refundForOrder(Commands.RefundPayment.allHeld(order, "PAYMENT_TIMEOUT"))).containsExactly(open);
+        verify(refunds, org.mockito.Mockito.times(1)).save(any()); // only the 90 above
+    }
+
+    @Test
+    void cancellationOfAnUnpaidOrderRefundsNothing() {
+        when(payments.findByInvoiceIdIn(any())).thenReturn(List.of());
+        assertThat(service.refundForOrder(Commands.RefundPayment.allHeld(order, "BUYER"))).isEmpty();
+        verifyNoInteractions(gateway, events);
+    }
+
+    @Test
+    void refundPaymentMessageWithoutAnAmountIsRejectedAndNeverMeansEverything() {
+        var payload = tools.jackson.databind.json.JsonMapper.builder().build()
+                .readTree("{\"orderId\":\"" + order + "\",\"reason\":\"PAYMENT_TIMEOUT\"}");
+        assertThatThrownBy(() -> Commands.refundPayment(payload)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     private Payment stripePayment(String amount, Instant bookedAt) {
         Payment p = payment(goods.getId(), Payment.Method.STRIPE, Payment.Status.SUCCEEDED, amount, bookedAt);
         p.setStripePaymentIntentId("pi_1");

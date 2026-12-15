@@ -136,13 +136,16 @@ public class InvoiceService {
 
     /**
      * CancelInvoices (vault 11 §3, §4.4a): open sessions are expired; an unpaid invoice → CANCELLED; a (partly)
-     * paid one gets a correction over the whole remaining amount → CORRECTED (the refund comes as a separate
-     * {@code RefundPayment}). Each invoice answers with {@code InvoiceCancelled}.
+     * paid one gets a correction over the whole remaining amount → CORRECTED (the command's handler then
+     * refunds the money through {@code RefundService}). Each invoice answers with {@code InvoiceCancelled}.
+     *
+     * @return false when the order has no invoices, so there can be no money either
      */
     @Transactional
-    public void cancelForOrder(UUID orderId, String reason) {
+    public boolean cancelForOrder(UUID orderId, String reason) {
         paymentSessions.cancelOpenForOrder(orderId, "CANCELLED");
-        for (Invoice inv : invoices.lockByOrderId(orderId)) {
+        List<Invoice> ofOrder = invoices.lockByOrderId(orderId);
+        for (Invoice inv : ofOrder) {
             if (inv.getKind() != InvoiceKind.GOODS && inv.getKind() != InvoiceKind.TRANSPORT) {
                 continue;
             }
@@ -160,6 +163,7 @@ public class InvoiceService {
             }
             events.invoiceCancelled(inv);
         }
+        return !ofOrder.isEmpty();
     }
 
     /**

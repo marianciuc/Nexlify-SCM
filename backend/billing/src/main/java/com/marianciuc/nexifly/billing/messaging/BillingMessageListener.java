@@ -68,14 +68,18 @@ public class BillingMessageListener {
 
     private void dispatch(String type, JsonNode p) {
         log.info("billing handles {}", type);
+        Commands.RefundPayment refund = null;
         switch (type) {
             case BillingTopics.ISSUE_INVOICES -> invoices.issueForOrder(Commands.issueInvoices(p));
             case BillingTopics.CANCEL_INVOICES -> {
                 Commands.CancelInvoices c = Commands.cancelInvoices(p);
-                invoices.cancelForOrder(c.orderId(), c.reason());
+                boolean invoiced = invoices.cancelForOrder(c.orderId(), c.reason());
+                // Billing owns the payments. orders sends RefundPayment only for money it has seen; after a payment
+                // timeout PaymentReceived may still be on its way, so everything held for the order goes back here.
+                refund = invoiced ? Commands.RefundPayment.allHeld(c.orderId(), c.reason()) : null;
             }
             case BillingTopics.ISSUE_CREDIT_NOTE -> invoices.issueCreditNote(Commands.issueCreditNote(p));
-            case BillingTopics.REFUND_PAYMENT -> refunds.refundForOrder(Commands.refundPayment(p));
+            case BillingTopics.REFUND_PAYMENT -> refund = Commands.refundPayment(p);
             case BillingTopics.ORDER_COMPLETED -> {
                 Commands.OrderCompleted c = Commands.orderCompleted(p);
                 commissions.accrueForCompletedOrder(c.orderId(), c.orderNumber(), c.sellerCompanyId(), c.goodsNet(),
@@ -83,6 +87,9 @@ public class BillingMessageListener {
             }
             case BillingTopics.SHIPMENT_DELIVERED -> invoices.invoiceTransfer(Commands.transferDelivered(p));
             default -> log.debug("ignored {}", type);
+        }
+        if (refund != null) {
+            refunds.refundForOrder(refund);
         }
     }
 }
