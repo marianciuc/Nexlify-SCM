@@ -5,7 +5,7 @@ spring:
   application:
     name: logistic
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=logistic}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify_logistic?currentSchema=logistic}
     username: ${SPRING_DATASOURCE_USERNAME:svc_logistic}
     password: ${SPRING_DATASOURCE_PASSWORD:svc_logistic}  # dev default (compose); real value from Secret
   servlet:

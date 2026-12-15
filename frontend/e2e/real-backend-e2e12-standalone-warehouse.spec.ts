@@ -1,8 +1,6 @@
-import { execFileSync } from 'node:child_process';
-
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
-import { API, AFTER_RELOAD, dltGrowth, dltTotals, gotoSettled, realBackendOnly, ssoLogin, track5xx } from './real-backend-helpers';
+import { API, AFTER_RELOAD, dltGrowth, dltTotals, gotoSettled, realBackendOnly, ssoLogin, track5xx, serviceSql } from './real-backend-helpers';
 
 /**
  * E2E-12 "a new firm with only a warehouse" (WS-1), against the REAL backend:
@@ -28,7 +26,6 @@ const ADMIN_EMAIL = `magazyn-${RUN.toLowerCase()}@e2e12.example`;
 const SUPERVISOR_EMAIL = `kierownik-${RUN.toLowerCase()}@e2e12.example`;
 const ADMIN_PASSWORD = 'Magazyn-E2E-12!x';
 const SUPERVISOR_PASSWORD = 'Kierownik-E2E-12!x';
-const POSTGRES_CONTAINER = process.env.E2E_POSTGRES_CONTAINER ?? 'nexlify-postgres';
 const BROWN = 'Taśma pakowa 48 mm brązowa';
 const CLEAR = 'Taśma pakowa 48 mm przezroczysta';
 const WAREHOUSE = `E${RUN.slice(-4)}`;
@@ -46,11 +43,7 @@ function randomNip(): string {
 }
 
 function inviteToken(email: string): string {
-  const out = execFileSync(
-    'docker',
-    ['exec', POSTGRES_CONTAINER, 'psql', '-U', 'postgres', '-d', 'nexlify', '-tAc', `select invite_token from users.users where email = '${email}'`],
-    { encoding: 'utf8' }
-  ).trim();
+  const out = serviceSql('users', `select invite_token from users.users where email = '${email}'`);
   expect(out, `invite token of ${email}`).not.toBe('');
   return out;
 }

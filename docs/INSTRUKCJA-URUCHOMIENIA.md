@@ -50,7 +50,7 @@ docker compose -f Configuration/compose.yml up -d postgres kafka redis mailpit k
 docker compose -f Configuration/compose.yml ps        # poczekać, aż wszystkie mają status "healthy" (1–3 min)
 ```
 
-Przy pierwszym starcie kontener PostgreSQL sam zakłada bazę, schematy i role usług,
+Przy pierwszym starcie kontener PostgreSQL sam zakłada osobną bazę i rolę dla każdej usługi,
 a Keycloak importuje realm `nexlify` z kontami demonstracyjnymi.
 
 ### 3.2. Usługi backendu (10 aplikacji Spring Boot)

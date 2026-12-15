@@ -5,7 +5,7 @@ spring:
   application:
     name: notification
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=notification}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify_notification?currentSchema=notification}
     username: ${SPRING_DATASOURCE_USERNAME:svc_notification}
     password: ${SPRING_DATASOURCE_PASSWORD:svc_notification}  # dev default (compose); real value from Secret
   flyway:

@@ -5,7 +5,7 @@ spring:
   application:
     name: rfq-service
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=rfq}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify_rfq?currentSchema=rfq}
     username: ${SPRING_DATASOURCE_USERNAME:svc_rfq}
     password: ${SPRING_DATASOURCE_PASSWORD:svc_rfq}  # dev default (compose); real value from Secret
   flyway:

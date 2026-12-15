@@ -1,9 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { inflateSync } from 'node:zlib';
 
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
-import { API, AFTER_RELOAD, api, apiOk, dltGrowth, dltTotals, gotoSettled, poll, realBackendOnly, ssoLogin, track5xx, type ApiSession } from './real-backend-helpers';
+import { API, AFTER_RELOAD, api, apiOk, dltGrowth, dltTotals, gotoSettled, poll, realBackendOnly, ssoLogin, track5xx, serviceSql, type ApiSession } from './real-backend-helpers';
 
 /**
  * E2E-14 "invoices and KSeF" (WS-3), against the REAL backend (KSeF mode `fake`, profile `local`):
@@ -31,7 +30,6 @@ const OPERATOR_EMAIL = `magazynier-${RUN.toLowerCase()}@e2e14.example`;
 const ADMIN_PASSWORD = 'Faktury-E2E-14!x';
 const SUPERVISOR_PASSWORD = 'Kierownik-E2E-14!x';
 const OPERATOR_PASSWORD = 'Magazynier-E2E-14!x';
-const POSTGRES_CONTAINER = process.env.E2E_POSTGRES_CONTAINER ?? 'nexlify-postgres';
 const WAREHOUSE = `K${RUN.slice(-4)}`;
 const SKU = `E14-${RUN}`;
 const PRODUCT = `Segregator A4 E14 ${RUN}`;
@@ -64,11 +62,7 @@ const CUSTOMER_NIP = nipFor(`customer14-${RUN}`);
 const OWN_NIP = nipFor(`own14-${RUN}`);
 
 function inviteToken(email: string): string {
-  const out = execFileSync(
-    'docker',
-    ['exec', POSTGRES_CONTAINER, 'psql', '-U', 'postgres', '-d', 'nexlify', '-tAc', `select invite_token from users.users where email = '${email}'`],
-    { encoding: 'utf8' }
-  ).trim();
+  const out = serviceSql('users', `select invite_token from users.users where email = '${email}'`);
   expect(out, `invite token of ${email}`).not.toBe('');
   return out;
 }

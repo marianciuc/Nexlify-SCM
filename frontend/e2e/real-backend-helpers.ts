@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 /**
@@ -18,6 +20,17 @@ export function realBackendOnly(): void {
   test.skip(process.env.E2E_REAL_BACKEND !== '1', 'set E2E_REAL_BACKEND=1 (needs dev-up.sh + vite with VITE_FIXTURES=false)');
   test.use({ baseURL: BASE, locale: 'pl-PL' });
   test.describe.configure({ mode: 'serial' });
+}
+
+const POSTGRES_CONTAINER = process.env.E2E_POSTGRES_CONTAINER ?? 'nexlify-postgres';
+
+/** SQL in the database of one service (`nexlify_<service>`, ADR-051), for state no API exposes. Returns psql's bare output. */
+export function serviceSql(service: string, sql: string): string {
+  return execFileSync(
+    'docker',
+    ['exec', POSTGRES_CONTAINER, 'psql', '-U', 'postgres', '-d', `nexlify_${service}`, '-v', 'ON_ERROR_STOP=1', '-tAc', sql],
+    { encoding: 'utf8' }
+  ).trim();
 }
 
 const pendingRefresh = new WeakMap<Page, Set<unknown>>();

@@ -35,15 +35,19 @@ docker compose -f Configuration/compose.yml ps     # all "healthy"
 
 | Service | Address | Notes |
 | :-- | :-- | :-- |
-| PostgreSQL 16 | `localhost:5432` | database `nexlify`, one schema + role `svc_<svc>` per service (password `svc_<svc>` by default, override with `SVC_<SVC>_PASSWORD`); database `keycloak`. Created by `Configuration/postgres/init/01-nexlify.sh` on the first start of an empty volume. |
+| PostgreSQL 16 | `localhost:5432` | one database `nexlify_<svc>` per service (schema `<svc>`, role `svc_<svc>`, the only service role that may connect; ADR-051; password `svc_<svc>` by default, override with `SVC_<SVC>_PASSWORD`); database `keycloak`. Created by `Configuration/postgres/init/01-nexlify.sh` on the first start of an empty volume. |
 | Kafka 3.7 (KRaft) | `localhost:9092` (host), `kafka:29092` (containers) | |
 | Redis 7.2 | `localhost:6379` | |
 | Keycloak 26 | `http://localhost:9090` (admin/admin) | realm imported from `Configuration/keycloak/realm-export.json` |
 | Mailpit | SMTP `localhost:1025`, UI `http://localhost:8025` | |
 
 The datasource defaults in each `application.yaml` point at this stack
-(`jdbc:postgresql://localhost:5432/nexlify?currentSchema=<svc>`, user `svc_<svc>`); override with
+(`jdbc:postgresql://localhost:5432/nexlify_<svc>?currentSchema=<svc>`, user `svc_<svc>`); override with
 `SPRING_DATASOURCE_URL/USERNAME/PASSWORD`. To re-run the DB bootstrap, remove the `nexlify_nexlify-postgres` volume.
+A volume from before ADR-051 (one shared database `nexlify`) is moved without data loss, with all services stopped:
+`backend/scripts/dev-down.sh && backend/scripts/db-split.sh copy`, then start the services again. `db-split.sh status` shows
+the result, `db-split.sh back` returns. After services have run on the new databases, switching the URLs back by hand loses
+events, because the Kafka offsets have moved on.
 Consul is gone: services are addressed by env URLs (`*_SERVICE_URL`) in the gateway and by DNS in Kubernetes.
 
 ## Run the whole stack locally (`scripts/dev-up.sh`)

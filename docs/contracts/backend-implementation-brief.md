@@ -13,7 +13,7 @@ Goal: the real backend serves the existing frontend so it works with `VITE_FIXTU
 - Errors: throw `platform-commons` `DomainException` subclasses with codes `<DOMAIN>_<REASON>` (e.g. `ORDER_INVALID_TRANSITION`). Migrate the service's own `GlobalExceptionHandler`/custom exceptions to commons so every error carries `code` + `correlationId`.
 - Pagination: commons page envelope `{content, page, size, totalElements, totalPages}`. Money: commons `Money` → `{"amount":"12.34","currency":"PLN"}` unless the TS type says otherwise (then follow TS).
 - Events: only via commons `OutboxWriter` in the same transaction; consumers idempotent via `IdempotentConsumer`, dispatch by envelope `eventType`. Write only to your own `<domain>-events` topic (orders additionally owns `*-commands`). Topic names/event types from note 06.
-- DB: your schema only (`<svc>` in database `nexlify`, role `svc_<svc>`); Flyway forward-only `V<n>__*.sql`; you may rewrite this service's existing migrations ONLY if they were never meaningful (dev only, no prod data) — prefer adding new ones.
+- DB: your database only (`nexlify_<svc>`, schema `<svc>`, role `svc_<svc>`; ADR-051); Flyway forward-only `V<n>__*.sql`; you may rewrite this service's existing migrations ONLY if they were never meaningful (dev only, no prod data) — prefer adding new ones.
 - Server computes prices/totals; never trust client amounts. Time via `Clock` bean. `BigDecimal` for money.
 - Seed data: add a dev-only Flyway migration under `db/seed` (enabled via profile `local`) with demo data consistent with the frontend fixtures and the shared demo tenants below, so screens are not empty.
 

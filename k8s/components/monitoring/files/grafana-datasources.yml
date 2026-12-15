@@ -16,7 +16,7 @@ datasources:
     url: postgres:5432
     user: svc_analytics
     jsonData:
-      database: nexlify
+      database: nexlify_analytics
       sslmode: disable
       postgresVersion: 1600
     secureJsonData:

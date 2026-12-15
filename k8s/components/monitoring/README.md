@@ -134,7 +134,8 @@ out by itself after recovery (A3b, and A3 above 100 rows, report the wait). `FAI
 accept this event, e.g. it is larger than `max.request.size`; later events of the same topic and key wait behind it.
 
 ```sql
-SET search_path TO orders;   -- the service's schema
+\c nexlify_orders            -- the service's database (ADR-051)
+SET search_path TO orders;   -- and its schema
 SELECT seq, id, topic, message_key, event_type, status, attempts, last_error, created_at
 FROM outbox_events WHERE status <> 'SENT' ORDER BY seq LIMIT 20;
 -- after the cause is fixed: all FAILED events, or one

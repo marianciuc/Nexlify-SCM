@@ -84,7 +84,7 @@ RUN_IDS=1187,1188 perf/.bin/k6 run perf/vrp.js                # read-only metric
   calls `seed/shipments.py`) prints SQL for three far-future dates (2027-03-01/02/03 → 25/50/100 shipments, fixed
   seed, ids `ee0000…`); `--snap http://localhost:8989` moves every point onto the GraphHopper graph so the matrix is
   not a haversine fallback, `--clean` removes the rows:
-  `python3 perf/seed/vrp_pool.py --snap http://localhost:8989 | docker exec -i nexlify-postgres psql -U postgres -d nexlify`,
+  `python3 perf/seed/vrp_pool.py --snap http://localhost:8989 | docker exec -i nexlify-postgres psql -U postgres -d nexlify_logistic`,
   then `DATES=2027-03-01,2027-03-02,2027-03-03 RUNS=3 perf/.bin/k6 run perf/vrp.js`. The first run of a date
   builds the matrix cold (PERF-VRP-1), the next ones run on the warm cache (PERF-VRP-2).
 - **Checkout latency** in the note is the checkout call; the quote that precedes it is measured separately.

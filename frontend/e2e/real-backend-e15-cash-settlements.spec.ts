@@ -1,9 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { inflateSync } from 'node:zlib';
 
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
-import { API, AFTER_RELOAD, api, apiOk, dltGrowth, dltTotals, gotoSettled, poll, realBackendOnly, ssoLogin, track5xx, type ApiSession } from './real-backend-helpers';
+import { API, AFTER_RELOAD, api, apiOk, dltGrowth, dltTotals, gotoSettled, poll, realBackendOnly, ssoLogin, track5xx, serviceSql, type ApiSession } from './real-backend-helpers';
 
 /**
  * E2E-15 "cash desk and settlements" (WS-4), against the REAL backend (KSeF mode `fake`, profile `local`):
@@ -39,7 +38,6 @@ const OPERATOR_EMAIL = `magazynier-${RUN.toLowerCase()}@e2e15.example`;
 const ADMIN_PASSWORD = 'Rozrachunki-E2E-15!x';
 const SUPERVISOR_PASSWORD = 'Kierownik-E2E-15!x';
 const OPERATOR_PASSWORD = 'Magazynier-E2E-15!x';
-const POSTGRES_CONTAINER = process.env.E2E_POSTGRES_CONTAINER ?? 'nexlify-postgres';
 const WAREHOUSE = `R${RUN.slice(-4)}`;
 const SKU = `E15-${RUN}`;
 const PRODUCT = `Teczka zawieszana E15 ${RUN}`;
@@ -81,11 +79,7 @@ const SUPPLIER_NIP = nipFor(`supplier15-${RUN}`);
 const OWN_NIP = nipFor(`own15-${RUN}`);
 
 function inviteToken(email: string): string {
-  const out = execFileSync(
-    'docker',
-    ['exec', POSTGRES_CONTAINER, 'psql', '-U', 'postgres', '-d', 'nexlify', '-tAc', `select invite_token from users.users where email = '${email}'`],
-    { encoding: 'utf8' }
-  ).trim();
+  const out = serviceSql('users', `select invite_token from users.users where email = '${email}'`);
   expect(out, `invite token of ${email}`).not.toBe('');
   return out;
 }
@@ -657,11 +651,7 @@ test.describe('E2E-15 cash desk and settlements (WS-4)', () => {
     const view = await direct(request, issued.id);
     expect(view.payable).toBe('615.00');
 
-    execFileSync(
-      'docker',
-      ['exec', POSTGRES_CONTAINER, 'psql', '-U', 'postgres', '-d', 'nexlify', '-v', 'ON_ERROR_STOP=1', '-c', `update billing.invoices set due_at = due_at - interval '40 days' where number = '${FV2}' and issuer_company_id = (select issuer_company_id from billing.invoices where number = '${FV2}' order by issued_at desc limit 1)`],
-      { encoding: 'utf8' }
-    );
+    serviceSql('billing', `update billing.invoices set due_at = due_at - interval '40 days' where number = '${FV2}' and issuer_company_id = (select issuer_company_id from billing.invoices where number = '${FV2}' order by issued_at desc limit 1)`);
     const aged = await direct(request, issued.id);
     expect(aged.paymentStatus).toBe('UNPAID');
     const aging = await apiOk<Aging>(request, admin, 'GET', '/api/v1/billing/settlements/aging?side=RECEIVABLE');
