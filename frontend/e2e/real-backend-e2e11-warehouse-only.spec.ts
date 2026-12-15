@@ -1,8 +1,6 @@
-import { execFileSync } from 'node:child_process';
-
 import { expect, test, type Page } from '@playwright/test';
 
-import { AFTER_RELOAD, gotoSettled, realBackendOnly, ssoLogin, track5xx } from './real-backend-helpers';
+import { AFTER_RELOAD, gotoSettled, realBackendOnly, ssoLogin, track5xx, serviceSql } from './real-backend-helpers';
 
 /**
  * E2E-11 "warehouse only" (WS-0 plans and modules), against the REAL backend:
@@ -22,7 +20,6 @@ const RUN = Date.now().toString(36).toUpperCase();
 const SCREENS = '../docs/superpowers/w2-screens';
 const EMAIL = `magazyn-${RUN.toLowerCase()}@e2e11.example`;
 const NEW_PASSWORD = 'Magazyn-E2E-11!x';
-const POSTGRES_CONTAINER = process.env.E2E_POSTGRES_CONTAINER ?? 'nexlify-postgres';
 
 /** A checksum-valid NIP (weights 6 5 7 2 3 4 5 6 7, mod 11) from a random 9-digit base. */
 function randomNip(): string {
@@ -38,11 +35,7 @@ function randomNip(): string {
 const NIP = randomNip();
 
 function inviteToken(email: string): string {
-  const out = execFileSync(
-    'docker',
-    ['exec', POSTGRES_CONTAINER, 'psql', '-U', 'postgres', '-d', 'nexlify', '-tAc', `select invite_token from users.users where email = '${email}'`],
-    { encoding: 'utf8' }
-  ).trim();
+  const out = serviceSql('users', `select invite_token from users.users where email = '${email}'`);
   expect(out, 'invite token of the new admin').not.toBe('');
   return out;
 }

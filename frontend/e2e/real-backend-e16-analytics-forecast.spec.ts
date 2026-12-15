@@ -1,8 +1,6 @@
-import { execFileSync } from 'node:child_process';
-
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
-import { API, AFTER_RELOAD, api, apiOk, dltGrowth, dltTotals, gotoSettled, poll, realBackendOnly, session, ssoLogin, track5xx, type ApiSession } from './real-backend-helpers';
+import { API, AFTER_RELOAD, api, apiOk, dltGrowth, dltTotals, gotoSettled, poll, realBackendOnly, session, ssoLogin, track5xx, serviceSql, type ApiSession } from './real-backend-helpers';
 
 /**
  * E2E-16 "analytics and forecast" (WS-5), against the REAL backend:
@@ -38,7 +36,6 @@ const OPERATOR_EMAIL = `magazynier-${RUN.toLowerCase()}@e2e16.example`;
 const ADMIN_PASSWORD = 'Prognoza-E2E-16!x';
 const SUPERVISOR_PASSWORD = 'Kierownik-E2E-16!x';
 const OPERATOR_PASSWORD = 'Magazynier-E2E-16!x';
-const POSTGRES_CONTAINER = process.env.E2E_POSTGRES_CONTAINER ?? 'nexlify-postgres';
 const WAREHOUSE = `F${RUN.slice(-4)}`;
 const SKU = `E16-${RUN}`;
 const PRODUCT = `Folia stretch E16 ${RUN}`;
@@ -71,11 +68,7 @@ const CUSTOMER_NIP = nipFor(`customer16-${RUN}`);
 const OWN_NIP = nipFor(`own16-${RUN}`);
 
 function inviteToken(email: string): string {
-  const out = execFileSync(
-    'docker',
-    ['exec', POSTGRES_CONTAINER, 'psql', '-U', 'postgres', '-d', 'nexlify', '-tAc', `select invite_token from users.users where email = '${email}'`],
-    { encoding: 'utf8' }
-  ).trim();
+  const out = serviceSql('users', `select invite_token from users.users where email = '${email}'`);
   expect(out, `invite token of ${email}`).not.toBe('');
   return out;
 }

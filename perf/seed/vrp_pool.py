@@ -6,13 +6,13 @@ SQL for three far-future pool dates with 25 / 50 / 100 shipments (fixed seed →
 pickups in the four demo depot cities (SZC1, WAW1, POZ1, GDA1), drop-offs inland within ~60 km, window 08:00–17:00,
 200–1500 kg. Ids start with ee0000, numbers with PERF-, so the clean-up touches nothing else.
 
-  python3 perf/seed/vrp_pool.py --snap http://localhost:8989 | docker exec -i nexlify-postgres psql -U postgres -d nexlify
+  python3 perf/seed/vrp_pool.py --snap http://localhost:8989 | docker exec -i nexlify-postgres psql -U postgres -d nexlify_logistic
 
 With --snap every point is moved onto the road graph (GraphHopper /nearest) and a pair is redrawn until car and
 truck can route pickup → drop-off; without it the raw random points are used (some miss the graph → the run falls
 back to haversine, MatrixSource FALLBACK).
   DATES=2027-03-01,2027-03-02,2027-03-03 RUNS=3 perf/.bin/k6 run perf/vrp.js                     # measure
-  python3 perf/seed/vrp_pool.py --clean | docker exec -i nexlify-postgres psql -U postgres -d nexlify
+  python3 perf/seed/vrp_pool.py --clean | docker exec -i nexlify-postgres psql -U postgres -d nexlify_logistic
 """
 import json
 import math

@@ -5,7 +5,7 @@ spring:
   application:
     name: billing-service
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=billing}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify_billing?currentSchema=billing}
     username: ${SPRING_DATASOURCE_USERNAME:svc_billing}
     password: ${SPRING_DATASOURCE_PASSWORD:svc_billing}  # dev default (compose); real value from Secret
   jpa:

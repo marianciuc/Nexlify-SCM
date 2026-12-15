@@ -1,8 +1,6 @@
-import { execFileSync } from 'node:child_process';
-
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
-import { API, AFTER_RELOAD, api, apiLogin, apiOk, gotoSettled, poll, realBackendOnly, ssoLogin, track5xx, type ApiSession } from './real-backend-helpers';
+import { API, AFTER_RELOAD, api, apiLogin, apiOk, gotoSettled, poll, realBackendOnly, ssoLogin, track5xx, serviceSql, type ApiSession } from './real-backend-helpers';
 
 /**
  * E2E-18 — API keys as a way to log in (WS-0b), against the REAL backend.
@@ -28,7 +26,6 @@ const SELLER_ADMIN = 'admin@agropol.pl';
 const SELLER_OTHER_CONNECTION = 'c0000000-0000-0000-0000-000000000201'; // ERP Comarch Optima of the same company
 const NEW_EMAIL = `api-${RUN.toLowerCase()}@e18.example`;
 const NEW_PASSWORD = 'ApiKeys-E2E-18!x';
-const POSTGRES_CONTAINER = process.env.E2E_POSTGRES_CONTAINER ?? 'nexlify-postgres';
 
 const CSV = ['sku;nazwa;ean;cena_netto;moq;magazyn', `E18-${RUN};Towar testowy (E2E-18);;12,50;5;SZC1`, ''].join('\r\n');
 
@@ -60,11 +57,7 @@ function randomNip(): string {
 }
 
 function inviteToken(email: string): string {
-  const out = execFileSync(
-    'docker',
-    ['exec', POSTGRES_CONTAINER, 'psql', '-U', 'postgres', '-d', 'nexlify', '-tAc', `select invite_token from users.users where email = '${email}'`],
-    { encoding: 'utf8' }
-  ).trim();
+  const out = serviceSql('users', `select invite_token from users.users where email = '${email}'`);
   expect(out, `invite token of ${email}`).not.toBe('');
   return out;
 }

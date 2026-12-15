@@ -5,7 +5,7 @@ spring:
   application:
     name: integration-service
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=integration}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify_integration?currentSchema=integration}
     username: ${SPRING_DATASOURCE_USERNAME:svc_integration}
     password: ${SPRING_DATASOURCE_PASSWORD:svc_integration}  # dev default (compose); real value from Secret
   jpa:

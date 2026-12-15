@@ -10,7 +10,7 @@ spring:
       max-file-size: 10MB
       max-request-size: 11MB
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=users}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify_users?currentSchema=users}
     username: ${SPRING_DATASOURCE_USERNAME:svc_users}
     # No default: the dev value lives in application-local.yaml, real values come from the Secret.
     password: ${SPRING_DATASOURCE_PASSWORD:}

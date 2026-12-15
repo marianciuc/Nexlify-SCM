@@ -136,7 +136,7 @@ a2() {
 }
 
 psql_orders() {  # SQL as the orders role (search_path = orders)
-  k exec -i postgres-0 -- sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -q -v ON_ERROR_STOP=1 -U postgres -d nexlify' <<<"SET search_path TO orders; $1"
+  k exec -i postgres-0 -- sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -q -v ON_ERROR_STOP=1 -U postgres -d nexlify_orders' <<<"SET search_path TO orders; $1"
 }
 
 kafka_topics() { k exec kafka-0 -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 "$@"; }

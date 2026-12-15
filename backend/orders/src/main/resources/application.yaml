@@ -5,7 +5,7 @@ spring:
   application:
     name: orders
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=orders}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify_orders?currentSchema=orders}
     username: ${SPRING_DATASOURCE_USERNAME:svc_orders}
     password: ${SPRING_DATASOURCE_PASSWORD:svc_orders}  # dev default (compose); real value from Secret
     driver-class-name: org.postgresql.Driver

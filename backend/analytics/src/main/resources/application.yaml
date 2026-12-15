@@ -5,7 +5,7 @@ spring:
   application:
     name: analytics-service
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify?currentSchema=analytics}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexlify_analytics?currentSchema=analytics}
     username: ${SPRING_DATASOURCE_USERNAME:svc_analytics}
     password: ${SPRING_DATASOURCE_PASSWORD:svc_analytics}  # dev default (compose); real value from Secret
   flyway:
